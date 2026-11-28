@@ -8,6 +8,9 @@ namespace GhostHunter.Gameplay.Player
 
         /// <summary>스태미나가 바닥나 지친 상태 — <see cref="PlayerStamina"/>.</summary>
         Stamina,
+
+        /// <summary>입 안·입 밖에 문 재물의 무게 — <see cref="GhostHunter.Gameplay.Loot.PlayerMouth"/>(theft-system.md §3.3).</summary>
+        MouthLoad,
     }
 
     /// <summary>

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace GhostHunter.Gameplay.Player
 {
-    /// <summary>F키 한 번에 대한 헤드라이트 반응.</summary>
+    /// <summary>헤드라이트 키(G) 한 번에 대한 반응.</summary>
     public enum HeadlampToggleResult
     {
         TurnedOn,
@@ -38,7 +38,7 @@ namespace GhostHunter.Gameplay.Player
         public bool IsOn { get; private set; }
         public bool IsEmpty => Charge <= 0f;
 
-        /// <summary>F키 입력. 켜져 있으면 끄고, 꺼져 있으면 배터리가 남아 있을 때만 켠다.</summary>
+        /// <summary>헤드라이트 키(G) 입력. 켜져 있으면 끄고, 꺼져 있으면 배터리가 남아 있을 때만 켠다.</summary>
         public HeadlampToggleResult Toggle(bool canTurnOn)
         {
             if (IsOn)

@@ -16,7 +16,8 @@ namespace GhostHunter.Tests.EditMode
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
         private const string InputReaderPath = "Assets/Scripts/Gameplay/Player/PlayerInputReader.cs";
         private const string SanityStatePath = "Assets/Scripts/Gameplay/Sanity/SanityNetworkState.cs";
-        private const string GrabControllerPath = "Assets/Scripts/Gameplay/Interaction/GrabController.cs";
+        private const string MouthPath = "Assets/Scripts/Gameplay/Loot/PlayerMouth.cs";
+        private const string ShovePath = "Assets/Scripts/Gameplay/Interaction/PlayerShoveController.cs";
         private const string DoorInteractablePath = "Assets/Scripts/Gameplay/Interaction/DoorInteractable.cs";
         private const string QuickSlotWheelUiPath = "Assets/Scripts/UI/QuickSlotWheelUi.cs";
 
@@ -127,16 +128,14 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
-        public void GrabController는_서버에서_사망한_요청자를_거절한다()
+        public void 입과_밀치기는_서버에서_사망한_요청자를_거절한다()
         {
-            string source = File.ReadAllText(GrabControllerPath);
+            string mouth = File.ReadAllText(MouthPath);
+            Assert.IsTrue(mouth.Contains("!Alive"), "물기·뱉기 RPC에 생존 검사가 없습니다.");
+            Assert.IsTrue(mouth.Contains("ServerDropAll()"), "사망 시 입 안 재물을 쏟는 경로가 없습니다.");
 
-            Assert.IsTrue(
-                source.Contains("_sanity != null && !_sanity.HasSanity"),
-                "Grab/Aim/Release RPC에 생존 검사가 없습니다.");
-            Assert.IsTrue(
-                source.Contains("ServerForceRelease(OwnerClientId)"),
-                "사망 시 홀드를 강제 해제하는 경로가 없습니다.");
+            string shove = File.ReadAllText(ShovePath);
+            Assert.IsTrue(shove.Contains("!Alive"), "밀치기 RPC에 생존 검사가 없습니다.");
         }
 
         [Test]

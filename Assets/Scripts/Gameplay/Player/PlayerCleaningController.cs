@@ -5,6 +5,7 @@ using GhostHunter.Gameplay.Interaction;
 using GhostHunter.Gameplay.Sanity;
 using Unity.Netcode;
 using UnityEngine;
+using GhostHunter.Gameplay.Loot;
 
 namespace GhostHunter.Gameplay.Player
 {
@@ -19,7 +20,7 @@ namespace GhostHunter.Gameplay.Player
         [SerializeField] private QuickSlotLoadout _loadout;
         [SerializeField] private CleaningSettings _settings;
         [SerializeField] private Transform _mopView;
-        private GrabController _grab;
+        private PlayerMouth _mouth;
         private SanityNetworkState _sanity;
         private MoleBurrowController _burrow;
         private PlayerLighter _lighter;
@@ -38,7 +39,7 @@ namespace GhostHunter.Gameplay.Player
 
         private void Awake()
         {
-            _grab = GetComponent<GrabController>();
+            _mouth = GetComponent<PlayerMouth>();
             _sanity = GetComponent<SanityNetworkState>();
             _burrow = GetComponent<MoleBurrowController>();
             _lighter = GetComponent<PlayerLighter>();
@@ -179,7 +180,7 @@ namespace GhostHunter.Gameplay.Player
             && !_input.IsSkillInputLocked && !_input.IsWheelInputLocked && CanUseOnServer();
 
         private bool CanUseOnServer() => (_sanity == null || _sanity.HasSanity)
-            && (_grab == null || !_grab.IsHolding) && (_burrow == null || !_burrow.IsBurrowed);
+            && (_mouth == null || !_mouth.IsDragging) && (_burrow == null || !_burrow.IsBurrowed);
 
         /// <summary>라이터는 산 사람만 고른다(상점, 2026-09-29). 나머지 슬롯은 모두 기본 지급이다.</summary>
         public bool IsSlotOwned(int index)

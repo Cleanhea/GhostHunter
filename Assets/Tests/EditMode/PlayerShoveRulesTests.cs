@@ -65,14 +65,19 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
-        public void 밀치기_힘은_살짝_누르면_최소_비율_끝까지_누르면_최대다()
+        public void 밀치기는_차징_없이_한_번에_최대_속도로_민다()
         {
-            FurnitureThrowSettings settings = ScriptableObject.CreateInstance<FurnitureThrowSettings>();
+            var settings = ScriptableObject.CreateInstance<GhostHunter.Gameplay.Loot.MouthCarrySettings>();
             try
             {
-                Assert.AreEqual(0.3f, settings.ShoveForceRatio(0f), 0.0001f);
-                Assert.AreEqual(1f, settings.ShoveForceRatio(1f), 0.0001f);
-                Assert.Greater(settings.ShoveForceRatio(1f), settings.ShoveForceRatio(0.5f));
+                Vector3 velocity = PlayerShoveRules.KnockbackVelocity(
+                    Vector3.forward, 1f, settings.ShoveMaxSpeed, settings.ShoveUpwardSpeed);
+                Assert.AreEqual(settings.ShoveMaxSpeed, new Vector3(velocity.x, 0f, velocity.z).magnitude, 0.0001f);
+                Assert.AreEqual(settings.ShoveUpwardSpeed, velocity.y, 0.0001f);
+                string source = System.IO.File.ReadAllText(
+                    "Assets/Scripts/Gameplay/Interaction/PlayerShoveController.cs");
+                Assert.IsTrue(source.Contains("AttackPressedThisFrame"), "누르는 순간 민다");
+                Assert.IsFalse(source.Contains("AttackReleasedThisFrame"), "떼기를 기다리는 차징이 남아 있다");
             }
             finally
             {

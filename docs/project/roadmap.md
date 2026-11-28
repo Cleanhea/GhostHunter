@@ -7,6 +7,8 @@
 
 ## 0. 시스템별 현재 상태
 
+**입 운반·도둑질 콘셉트 전환(2026-11-27, 구현·자동 검증, 실기·Steam 2인 미검증):** 「도둑질 시스템 기획서」 1.1(F 물기·R 뱉기)을 [theft-system.md](theft-system.md)로 옮기고 구현했다. 사용자 결정: 이삿짐 센터 → **도둑질**, 가구·귀중품 모두 재물, 좌클릭 가구 잡기·차징 투척·2인 부양 운반·시체 잡기·두더지 도구 **삭제**, 좌클릭은 **한 번 클릭 밀치기**만, 헤드라이트 F→**G**, 개발 가구 리셋 R→**F5**, 재물 용량·무게는 **크기로 자동 계산**([TEMP]). `PlayerMouth`(입 안 `NetworkList`·끄는 가구·감속)·`FurnitureGrabTarget` 상태 Idle/InMouth/Dragged·서버 끌림 물리·귀중품 입 안/놓임/정산 RPC·반출 정산(잔액·정신력·"+ n$")·우하단 안내·중앙 하단 용량 게이지. 가구 프리팹·씬 91개에서 `FurnitureHoverMotor`·`FurnitureLauncher`·`ChargeGaugeUI`·도구 컴포넌트 제거. 검증: 컴파일 성공, **EditMode 767/767**, **PlayMode 214/217** — 실패 3건은 변경과 무관: `InGameLobbyFlowTests` Stage2 2건이 드레스룸 통로 기존 막힘 지점(−10.47, 0.05, 1.02, [stage2.md](stage2.md)), `DinoTestSceneFlowTests` 원 도망 1건은 재실행 통과(간헐). 새 `MouthCarryRulesTests`·`MouthCarryFlowTests`·바뀐 `TheftFlowTests`·`LiftPrefabFlowTests` 통과. 볼 부풂 연출 없음(모델에 볼 없음, TH-Q13), 물기·뱉기 애니메이션 없음, 실제 조작감·Steam 2인 미확인 → [architecture/theft-system.md](../architecture/theft-system.md). **같은 날 사용자 결정 — 입에 넣을지 끌지는 가구마다 직접 지정:** 가구 프리팹 `FurnitureGrabTarget` 에 운반 방식(Auto/Mouth/Drag)·용량·무게·가치 칸, 지정 없으면 크기로 자동(현재 63종 중 29종 입·34종 끌기, [theft-system.md §5.1](theft-system.md)). 검증: EditMode 769/769, 관련 PlayMode 72/72 통과. **이어서 사용자 요청("입과 가구가 떨어진 채 초능력처럼 끌려온다"):** 끌기를 용수철 당김에서 문 점을 입에 매다는 관절(`ConfigurableJoint`, 회전 자유)로 바꾸고, 클라이언트는 화면에서 문 점을 운반자 입에 맞춰 그린다. 검증: EditMode 769/769, PlayMode 72/72(문 점–입 거리 0.2m 안, 물러나는 내내 0.5m 안). 실제 끌리는 모습·Steam 지연 화면은 미확인.
+
 **인게임 로비 카지노 맵(2026-11-21, 구현·자동 검증, 원본 에디터 화면 미확인):** 사용자 요청으로 회색 박스 대기 장소를 로우폴리 카지노 홀(20×14m)로 바꿨다 — 붉은 문양 카펫·러너, 빨강/금 기둥 6, 룰렛 2·블랙잭 2 테이블과 의자 16, 슬롯머신 16(빨강/파랑)·스툴, 샹들리에·펜던트 등, 간판(CASINO·CASHIER·SLOTS·ROULETTE·BLACKJACK·GOOD LUCK), 실시간 라이트 16·Bloom 볼륨. 상점·출발 단말기는 캐셔 카운터가 되었고 동작은 그대로다. 메시 14·프리팹 11·재질 30종을 직접 생성(`Assets/Mesh|Prefabs|Materials/Casino`). **도박 규칙은 `TBD`**(테이블·슬롯은 장식). 검증: 전체 EditMode 795/795(신규 `InGameLobbyStructureTests` 3건 포함), PlayMode `InGameLobbyFlowTests` 8/10(실패 2건 = 기존 Stage2 드레스룸 통로 막힘, 같은 지점), 검증 복제본 배치 렌더 PNG로 화면 확인. 원본 에디터 화면·Steam 다인은 확인 필요 → [stage-system.md §1.1.1](stage-system.md).
 
 **Stage2 2층·지붕·리프트·문 정비(2026-11-16, 구현·자동 검증, 화면 미검증):** 사용자 보고(리프트가 멀리 있음·2층 가구가 떠 있음·문이 안 열림)를 고쳤다. SH3D 숨김 레벨 2 때문에 없던 2층 바닥(2.80m)·외벽·천장/지붕·1층 평지붕과 파라펫을 넣고, 떠 있던 탁상 조명 밑 협탁·10cm 뜬 난간·지붕을 뚫던 샹들리에를 고쳤다. 리프트는 2층 동쪽 리프트 입구 앞(맨 위 발판 = 2층 바닥, `LiftSettings_Stage2` 2.56m), 원본 여닫이문 7곳은 원본 문짝을 쓴 상호작용 문 프리팹 3종, 의식 방 양개문은 아치형. 원본 OBJ `isReadable`(빌드 귀신 NavMesh). EditMode 792/792, 관련 PlayMode 29/31(실패 2건 = 기존 드레스룸 통로 막힘, 그 경로만 빼면 10/10 — 귀신 2층 경로 포함). **드레스룸 앞 침실 옷장 2개는 정적 메시라 치울 수 없다 — 조정 여부 사용자 확인 대기** → [stage2.md](stage2.md).
@@ -61,7 +63,7 @@ F1 HUD "Host → 박치기 시험장 (Local)". 정면 벽·25° 벽·의자·낮
 ① 서버 잡기 검사가 플레이어 발~가구 **피벗** 거리(2.4m)라, 표면은 2m 안인데 피벗이 먼 큰 가구(침대·책상 45~62%, 리프트 57%, 소파·선반 34%)를
 서 있는 자리에 따라 조용히 거부했다 → 조준 원점~**콜라이더 표면** 기준(`FurnitureGrabTarget.DistanceToSurface`)으로 바꿨다.
 ② 거부된 뒤 0.5초 안에 떼면 `FurnitureTargeter` 가 거부된 가구에 묶여 다음 가구도 못 잡았다 → `GrabController.ReleaseGrab` 이 풀어 준다.
-회귀 테스트 `GrabReachRuleTests`·`GrabReachFlowTests`(수정 전 코드에서 두 흐름 테스트 실패 확인). 상세: [throw-system.md §2](../architecture/throw-system.md).
+회귀 테스트 `GrabReachRuleTests`·`GrabReachFlowTests`(수정 전 코드에서 두 흐름 테스트 실패 확인). 상세: throw-system.md §2(삭제됨 — 던지기 개편 예정).
 
 **리프트(2026-11-06, 구현·자동 검증, 화면 미검증):** 기획서 「리프트 시스템」 1.0(최유민)을 [lift-system.md](lift-system.md)로 옮기고 구현했다 —
 상승·하강 버튼(우클릭)·층 높이 정지 포인트·이동 중 입력 무시·막히면 그 자리에서 종료(다음 입력은 가장 가까운 정지 포인트)·1인 좌클릭으로
@@ -75,7 +77,7 @@ F1 HUD "Host → 박치기 시험장 (Local)". 정면 벽·25° 벽·의자·낮
 열린 문 통과), 조준 윤곽선·차지 게이지가 가구와 같다. 이전의 짧은 클릭 고정 충격량·0.3초 홀드 운반과 전용 시체 설정 5개는 없앴다.
 `PlayerVisuals`가 잡기 상태를 복제하고 시체 RPC 4개로 바뀌어 `NetProtocolVersion` 8→9. 컴파일 오류 0, 전체 EditMode **616/616**·PlayMode **185/185** 통과.
 **2인 실입력·클라이언트 체감·스킨 메시 윤곽선 모양은 미검증**, 시체 질량(1kg)이 가구보다 가벼운 점은 플레이 테스트 대기 →
-[death-system.md](../architecture/death-system.md), [throw-system.md §7](../architecture/throw-system.md).
+[death-system.md](../architecture/death-system.md), throw-system.md §7(삭제됨 — 던지기 개편 예정).
 
 **분해 가능 가구 목표 집계(2026-11-03, 구현·자동 검증):** 사용자 확정으로 Stage1 시작 때 집 안의 분해 가능 가구(침대·옷장·선반·식탁) 중
 N개(임시 2, MD-3)를 무작위로 목표 가구로 지정하고, 짐더미·온전한 모양 모두 반출 구역에 들어오면 완료로 센다.
@@ -111,7 +113,7 @@ C# 오류·경고 0. 보호 파일 425개 보존. 실제 Stage1 이동 체감·�
 입력·시체·밀치기 PlayMode 13건 추가, 소스 분기 모양에 묶인 EditMode 2건은 실제 입력 검사로 대체했다.
 컴파일 오류·경고 0, 전체 EditMode **589/589**·PlayMode **146/146** 통과(실패·스킵 0).
 보호 에셋/설정 425개 해시 보존. 실제 조작감·Steam 2PC 미검증. 5단계 결과는 위 현재 기록을 따른다 →
-[player-controller.md](../architecture/player-controller.md), [throw-system.md](../architecture/throw-system.md), [testing.md](../workflow/testing.md).
+[player-controller.md](../architecture/player-controller.md), throw-system.md(삭제됨 — 던지기 개편 예정), [testing.md](../workflow/testing.md).
 
 **리팩토링 3단계 — 상점 계산 통합(2026-11-02, 구현·자동 검증 완료):** 구매·수리의 잔액·촛불·장비 변경을
 `StageShopRules.TryPurchase`·`TryRepair`로 공통화했다. Steam·Local 경로는 같은 계산을 사용하며 기존 참가자 검사·
@@ -182,8 +184,8 @@ B안(`PlanBFurnitureSpawnSetup` — 가구 풀·후보·서버 생성기·앞마
 | 플레이어 캐릭터 모델·애니메이션 | 모델·Animator·Player 프리팹 배선은 저장된 에셋이 원본(설치 메뉴는 ADR-0020으로 삭제). Humanoid 리타깃, 웅크리기·엎드리기 애니메이션 없음 |
 | 가구 내구도·충돌 파손 | 기획 0.4(2026-09-16). 내구도 0에서 가구를 파괴하지 않는다(FD-10 재확정) — 파괴는 `FurnitureDefinition.DestroyAtZeroDurability` 스위치로 보존(기본 꺼짐). 조립 완성품은 0을 포함한 부품 내구도 평균. Unity 실행·Host/Client 검증 대기 |
 | 플레이어 스킬(탐지·굴착) | 초안. 미결정 15건(MS-1~15) |
-| 2인 가구 운반 | 2026-10-04 — 조준점 중간 순간 추종을 **두 손잡이 운반**(각자 잡은 점을 들고, 두 사람 위치로 방향이 돈다)·속도 서보로 교체, 운반 중 마찰 낮추기·문틀 끼임 보조·두 홀더/열린 문짝 충돌 끄기. EditMode·PlayMode(문틀 물리 시뮬레이션 5개) 통과, 실제 2인 접속 체감 미검증 → [throw-system.md §3](../architecture/throw-system.md) |
-| 플레이어 밀치기(맨손) | 2026-11-01 — 좌클릭 누름 차징·뗌 밀치기(가구 투척과 같은 조작), 조준선에서 가장 가까운 것이 2m 안의 살아 있는 플레이어일 때만. 서버가 시작 시각으로 차지를 재고 거리·쿨다운을 검증해 속도를 정하고, 대상 소유자가 `CharacterController` 에 넉백으로 더한다(ADR-0008 연장). 코드·EditMode 테스트 추가, **실제 2인 접속 체감·연출(모션·소리·화면)·튜닝값 미검증** → [throw-system.md §6](../architecture/throw-system.md) |
+| 2인 가구 운반 | 2026-10-04 — 조준점 중간 순간 추종을 **두 손잡이 운반**(각자 잡은 점을 들고, 두 사람 위치로 방향이 돈다)·속도 서보로 교체, 운반 중 마찰 낮추기·문틀 끼임 보조·두 홀더/열린 문짝 충돌 끄기. EditMode·PlayMode(문틀 물리 시뮬레이션 5개) 통과, 실제 2인 접속 체감 미검증 → throw-system.md §3(삭제됨 — 던지기 개편 예정) |
+| 플레이어 밀치기(맨손) | 2026-11-01 — 좌클릭 누름 차징·뗌 밀치기(가구 투척과 같은 조작), 조준선에서 가장 가까운 것이 2m 안의 살아 있는 플레이어일 때만. 서버가 시작 시각으로 차지를 재고 거리·쿨다운을 검증해 속도를 정하고, 대상 소유자가 `CharacterController` 에 넉백으로 더한다(ADR-0008 연장). 코드·EditMode 테스트 추가, **실제 2인 접속 체감·연출(모션·소리·화면)·튜닝값 미검증** → throw-system.md §6(삭제됨 — 던지기 개편 예정) |
 | 헤드라이트(손전등 0.1 → 기본 장착 헤드라이트) | **2026-10-29 드릴카 자동 충전 폐지 → 배터리 팩(E 홀드, 초당 10→30%p, 공유 잔량 200%)로 충전([headlamp-system.md §8](headlamp-system.md)). 자동 테스트 통과, 실제 화면·Host/Client 미검증. 미결정 BP-1~4·HL-4.** 코드·Player 프리팹 배선(2026-09-28). F키 토글·배터리 0.3/s(2026-10-29 원문 복원)·드릴카 충전 5/s·15 이하 깜빡임·배터리 UI(드릴카 충전 중에만 표시 2026-10-29, `ICON_HeadLight_on/off` 아이콘 2026-10-04)·땅굴/은신 규칙 연결(정신력 어둠 노출은 2026-10-29 삭제). 효과음 3종(on/off/broken) 2026-11-01 연결(귀로 확인 전), 화면 밝기·그림자·Host/Client 미검증, 임시 선택 HL-1 → [headlamp-system.md](headlamp-system.md) |
 | 일시정지 메뉴·나가기·연결 끊김 | 구현됨. 수동 검증·선행 검증 D-1 대기 |
 | 설정 창 | 2026-10-03 — Title·ESC 메뉴 공용 창(오디오·마이크·조작·화면). 전체/음성/플레이어별 음량, 마이크 켜기·송신 방식·입력 레벨 막대·Steam 음성 설정, 감도·상하 반전, 화면 모드·해상도·수직 동기화·프레임 제한. EditMode 408건 중 406 통과(기존 MoleSkillWiringTests 2건), 외형·실기 미검증. 효과음·환경음 음량 슬라이더는 2026-10-29 추가(오디오 탭), 밝기는 다음 후보. **같은 날 2차:** 마이크 캡처를 Unity Microphone + Opus(Concentus)로 교체(ADR-0022) — 입력 장치·게인·노이즈 게이트(기본 켬)·내 목소리 듣기를 게임 안에서. EditMode 416건 중 414 통과(같은 기존 2건)·PlayMode 94/94. 실제 마이크·Steam 2PC 미검증, **맥 빌드 전 마이크 권한 문구 필요** → [settings-menu.md](../architecture/settings-menu.md) |
@@ -661,7 +663,7 @@ B안(`PlanBFurnitureSpawnSetup` — 가구 풀·후보·서버 생성기·앞마
 - [ ] 가구 여러 개 배치 후 연쇄 충돌 확인
 - [ ] Continuous Dynamic 충돌 검증 (벽 관통 없는지)
 - [ ] 네트워크 대역폭 확인 (Network Profiler)
-- [ ] 튜닝 결과를 [gdd.md §7](gdd.md) · [throw-system](../architecture/throw-system.md) · [furniture-physics](../architecture/furniture-physics.md) 수치에 반영
+- [ ] 튜닝 결과를 [gdd.md §7](gdd.md) · throw-system(삭제됨 — 던지기 개편 예정) · [furniture-physics](../architecture/furniture-physics.md) 수치에 반영
 
 ---
 

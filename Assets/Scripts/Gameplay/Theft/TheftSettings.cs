@@ -19,7 +19,7 @@ namespace GhostHunter.Gameplay.Theft
         [Header("UI 기준 해상도 (원문 1920×1080)")]
         [SerializeField] private Vector2 _referenceResolution = new(1920f, 1080f);
 
-        [Header("\"E 훔치기\" 안내 (원문 §3-1 — 이미지 실측 근사값)")]
+        [Header("물기 안내 \"F 입에 넣기\" · \"입 안 공간 부족\" (원문 §3-1 — 1.0 의 \"E 훔치기\" 자리·치수를 그대로 쓴다)")]
         [Tooltip("오른쪽 여백(px, 1080p). 원문: 패널 왼쪽 위 (1410, 869), 크기 132×50 → 오른쪽 378.")]
         [SerializeField, Min(0f)] private float _promptRightMargin = 378f;
 
@@ -30,6 +30,25 @@ namespace GhostHunter.Gameplay.Theft
 
         [Tooltip("[TEMP] 안내 글자 크기(px, 1080p). 원문에 없다.")]
         [SerializeField, Min(8)] private int _promptFontSize = 20;
+
+        [Header("입 안 용량 게이지 (원문 §3-2 — 화면 중앙 하단 하얀 막대)")]
+        [Tooltip("게이지 배경색. 원문 #5e5e5e.")]
+        [SerializeField] private Color _gaugeBackground = new(0x5e / 255f, 0x5e / 255f, 0x5e / 255f, 1f);
+
+        [Tooltip("게이지 채움색. 원문 #FFFFFF.")]
+        [SerializeField] private Color _gaugeFill = Color.white;
+
+        [Tooltip("[TEMP] 게이지 크기(px, 1080p 기준).")]
+        [SerializeField] private Vector2 _gaugeSize = new(360f, 12f);
+
+        [Tooltip("[TEMP] 게이지 아래 여백(px).")]
+        [SerializeField, Min(0f)] private float _gaugeBottomMargin = 64f;
+
+        [Tooltip("[TEMP] 게이지 위 \"사용 / 최대\" 숫자 크기.")]
+        [SerializeField, Min(8)] private int _gaugeFontSize = 16;
+
+        [Tooltip("[TEMP] 공간이 부족해 거절됐을 때 \"입 안 공간 부족\"을 붙잡아 두는 시간(초).")]
+        [SerializeField, Min(0f)] private float _noSpaceFlashSeconds = 1f;
 
         [Header("\"+ n$\" 가격 표시 (원문 §3-2)")]
         [Tooltip("원문 #54d6ad.")]
@@ -79,6 +98,12 @@ namespace GhostHunter.Gameplay.Theft
         public float PromptBottomMargin => _promptBottomMargin;
         public Vector2 PromptSize => _promptSize;
         public int PromptFontSize => _promptFontSize;
+        public Color GaugeBackground => _gaugeBackground;
+        public Color GaugeFill => _gaugeFill;
+        public Vector2 GaugeSize => _gaugeSize;
+        public float GaugeBottomMargin => _gaugeBottomMargin;
+        public int GaugeFontSize => _gaugeFontSize;
+        public float NoSpaceFlashSeconds => _noSpaceFlashSeconds;
         public Color PriceColor => _priceColor;
         public float PriceOffsetBelowCenter => _priceOffsetBelowCenter;
         public int PriceFontSize => _priceFontSize;

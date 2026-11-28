@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using GhostHunter.Gameplay.Furniture;
+using GhostHunter.Gameplay.Loot;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -24,7 +25,7 @@ namespace GhostHunter.Tests.PlayMode
     /// </summary>
     public abstract class NetworkFurnitureFixture
     {
-        /// <summary>접속하지 않은 두 번째 홀더. 2인 잡기 규칙만 검사할 때 쓴다.</summary>
+        /// <summary>접속하지 않은 다른 플레이어 번호. 남이 물고 있는 상황만 검사할 때 쓴다.</summary>
         protected const ulong PartnerClientId = 999;
 
         private const float StartTimeoutSeconds = 15f;
@@ -34,28 +35,34 @@ namespace GhostHunter.Tests.PlayMode
         private GameObject _furnitureTemplate;
         private GameObject _playerTemplate;
         private GameObject _playerInstance;
-        private FurnitureThrowSettings _settings;
+        private MouthCarrySettings _settings;
         private FurnitureDefinition _definition;
         private uint _nextPrefabHash = 0x5F000001;
 
         protected NetworkManager Network { get; private set; }
 
-        protected FurnitureThrowSettings Settings => _settings;
+        protected MouthCarrySettings Settings => _settings;
+
+        /// <summary>호스트 플레이어의 입(설정만 배선 — 정신력·도둑질 없음).</summary>
+        protected PlayerMouth HostMouth => _playerInstance != null ? _playerInstance.GetComponent<PlayerMouth>() : null;
 
         /// <summary>가구 템플릿이 공유하는 정의. 내구도 0 파손 같은 규칙 스위치를 테스트에서 켠다.</summary>
         protected FurnitureDefinition Definition => _definition;
 
         protected ulong HostClientId => Network.LocalClientId;
 
-        /// <summary>호스트 플레이어의 눈높이. 홀더 조준의 시작점으로 쓴다.</summary>
+        /// <summary>호스트 플레이어의 눈높이. 조준의 시작점으로 쓴다.</summary>
         protected Vector3 AimOrigin => _playerInstance.transform.position + Vector3.up * 1.65f;
 
         protected Vector3 AimDirection => Vector3.forward;
 
+        /// <summary>호스트 플레이어 루트. 끌기 테스트가 걸어가는 대신 직접 옮긴다.</summary>
+        protected Transform HostPlayer => _playerInstance.transform;
+
         [UnitySetUp]
         public IEnumerator SetUpSession()
         {
-            _settings = ScriptableObject.CreateInstance<FurnitureThrowSettings>();
+            _settings = ScriptableObject.CreateInstance<MouthCarrySettings>();
             _definition = ScriptableObject.CreateInstance<FurnitureDefinition>();
 
             _playerTemplate = CreatePlayerTemplate();
@@ -144,6 +151,7 @@ namespace GhostHunter.Tests.PlayMode
             var template = new GameObject("TestPlayerTemplate");
             template.SetActive(false);
             AssignPrefabHash(template.AddComponent<NetworkObject>());
+            SetPrivateField(template.AddComponent<PlayerMouth>(), "_settings", _settings);
             return template;
         }
 
@@ -164,16 +172,16 @@ namespace GhostHunter.Tests.PlayMode
 
             var physics = template.AddComponent<FurnitureNetworkPhysics>();
             var target = template.AddComponent<FurnitureGrabTarget>();
-            var hover = template.AddComponent<FurnitureHoverMotor>();
-            var launcher = template.AddComponent<FurnitureLauncher>();
 
             SetPrivateField(physics, "_definition", _definition);
             SetPrivateField(target, "_settings", _settings);
-            SetPrivateField(hover, "_settings", _settings);
-            SetPrivateField(launcher, "_settings", _settings);
 
             return template;
         }
+
+        /// <summary>호스트가 가구 표면 한 점을 물고 끌기 시작한다(1m 정육면체는 최대 용량을 넘어 끌기 대상이다).</summary>
+        protected bool ServerDrag(FurnitureGrabTarget target)
+            => target.ServerBeginDrag(HostClientId, target.transform.position, HostMouth);
 
         /// <summary>
         /// <c>GlobalObjectIdHash</c> 는 에디터가 에셋 경로로 굽는 internal 필드다. 런타임에

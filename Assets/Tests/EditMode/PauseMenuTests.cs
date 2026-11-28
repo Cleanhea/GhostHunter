@@ -80,20 +80,16 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
-        public void 메뉴가_잠그기_전에_가구를_먼저_놓는다()
+        public void 메뉴는_입력만_잠그고_입에_문_재물은_놓지_않는다()
         {
             Assert.IsTrue(File.Exists(PauseMenuControllerPath), $"{PauseMenuControllerPath} 파일이 없습니다.");
 
             string source = File.ReadAllText(PauseMenuControllerPath);
 
-            int release = source.IndexOf("ForceRelease()", StringComparison.Ordinal);
-            int lockInput = source.IndexOf("SetGameplayInputLocked(true)", StringComparison.Ordinal);
-
-            Assert.Greater(release, -1, "메뉴가 GrabController.ForceRelease() 를 부르지 않습니다.");
-            Assert.Greater(lockInput, -1, "메뉴가 입력을 잠그지 않습니다.");
-            Assert.Less(release, lockInput,
-                "입력을 잠근 뒤에 가구를 놓으면 해제 입력 프레임이 오지 않아 가구가 계속 떠 있습니다 " +
-                "→ pause-menu.md §6.5 (PM-15).");
+            Assert.Greater(source.IndexOf("SetGameplayInputLocked(true)", StringComparison.Ordinal), -1,
+                "메뉴가 입력을 잠그지 않습니다.");
+            Assert.AreEqual(-1, source.IndexOf("ForceRelease()", StringComparison.Ordinal),
+                "입 운반은 놓기 입력을 기다리지 않는다 — 메뉴가 재물을 강제로 놓게 하면 안 된다 → pause-menu.md §6.5.");
         }
     }
 }

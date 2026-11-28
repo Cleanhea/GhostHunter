@@ -13,11 +13,15 @@ namespace GhostHunter.Gameplay.Theft
     {
         private readonly Dictionary<int, Valuable> _valuables = new();
         private readonly List<int> _stolenIds = new();
+        private readonly HashSet<int> _inMouth = new();
+        private readonly Dictionary<int, ValuablePlacement> _placements = new();
         private bool _indexed;
 
         public int StolenMoney { get; private set; }
 
         public IReadOnlyList<int> StolenIds => _stolenIds;
+        public IReadOnlyCollection<int> InMouthIds => _inMouth;
+        public IReadOnlyCollection<ValuablePlacement> Placements => _placements.Values;
 
         public bool TryGetValuable(int id, out Valuable valuable)
         {
@@ -25,31 +29,61 @@ namespace GhostHunter.Gameplay.Theft
             return _valuables.TryGetValue(id, out valuable) && valuable != null;
         }
 
-        public bool ServerTrySteal(int id, out int price)
+        public bool ServerTake(int id)
         {
-            price = 0;
-            if (!TryGetValuable(id, out Valuable valuable) || valuable.IsStolen)
+            if (!TryGetValuable(id, out Valuable valuable) || !valuable.IsAvailable)
                 return false;
-            price = valuable.Price;
-            valuable.MarkStolen();
-            _stolenIds.Add(id);
-            StolenMoney += price;
+            ApplyTaken(id);
             return true;
         }
 
-        public void ApplyStolen(int id)
+        public void ApplyTaken(int id)
         {
-            if (!TryGetValuable(id, out Valuable valuable) || valuable.IsStolen)
+            if (!TryGetValuable(id, out Valuable valuable) || valuable.IsDelivered)
                 return;
-            valuable.MarkStolen();
+            valuable.MarkInMouth();
+            _inMouth.Add(id);
+            _placements.Remove(id);
+        }
+
+        public void ApplyPlaced(int id, Vector3 position, float yaw)
+        {
+            if (!TryGetValuable(id, out Valuable valuable) || valuable.IsDelivered)
+                return;
+            valuable.PlaceAt(position, yaw);
+            _inMouth.Remove(id);
+            _placements[id] = new ValuablePlacement { Id = id, Position = position, Yaw = yaw };
+        }
+
+        public bool ServerDeliver(int id)
+        {
+            if (!TryGetValuable(id, out Valuable valuable) || valuable.IsDelivered)
+                return false;
+            ApplyDelivered(id);
+            return true;
+        }
+
+        public void ApplyDelivered(int id)
+        {
+            if (!TryGetValuable(id, out Valuable valuable) || valuable.IsDelivered)
+                return;
+            valuable.MarkDelivered();
+            _inMouth.Remove(id);
+            _placements.Remove(id);
             _stolenIds.Add(id);
+        }
+
+        public void ServerAddLootMoney(int price)
+        {
+            if (price > 0)
+                StolenMoney += price;
         }
 
         public void ServerRestore(IReadOnlyList<int> stolenIds, int stolenMoney)
         {
             if (stolenIds != null)
                 foreach (int id in stolenIds)
-                    ApplyStolen(id);
+                    ApplyDelivered(id);
             StolenMoney = Mathf.Max(StolenMoney, stolenMoney);
         }
 
@@ -65,7 +99,7 @@ namespace GhostHunter.Gameplay.Theft
                     continue;
                 if (_valuables.TryGetValue(valuable.Id, out Valuable other) && other != null)
                 {
-                    Debug.LogError($"귀중품 '{valuable.name}' 이 '{other.name}' 과 같은 자리라 번호가 겹칩니다 — 하나는 훔칠 수 없습니다.",
+                    Debug.LogError($"귀중품 '{valuable.name}' 이 '{other.name}' 과 같은 자리라 번호가 겹칩니다 — 하나는 물 수 없습니다.",
                         valuable);
                     continue;
                 }

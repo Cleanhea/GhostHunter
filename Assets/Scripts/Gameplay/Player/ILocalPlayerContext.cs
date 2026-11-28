@@ -1,4 +1,5 @@
 using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Sanity;
 
 namespace GhostHunter.Gameplay.Player
@@ -7,7 +8,8 @@ namespace GhostHunter.Gameplay.Player
     public interface ILocalPlayerContext
     {
         FurnitureTargeter Targeter { get; }
-        GrabController GrabController { get; }
+        /// <summary>입 운반(물기·뱉기·끌기) — 퀵슬롯 휠이 끄는 중인지 본다.</summary>
+        PlayerMouth Mouth { get; }
         PlayerInteractor Interactor { get; }
         MoleBurrowController BurrowController { get; }
         DetectionSkillController DetectionController { get; }
@@ -21,7 +23,7 @@ namespace GhostHunter.Gameplay.Player
         SanityNetworkState Sanity { get; }
 
         void Register(FurnitureTargeter targeter);
-        void Register(GrabController grabController);
+        void Register(PlayerMouth mouth);
         void Register(PlayerInteractor interactor);
         void Register(MoleBurrowController burrowController);
         void Register(DetectionSkillController detectionController);
@@ -31,7 +33,7 @@ namespace GhostHunter.Gameplay.Player
         void Register(SanityNetworkState sanity);
 
         void Unregister(FurnitureTargeter targeter);
-        void Unregister(GrabController grabController);
+        void Unregister(PlayerMouth mouth);
         void Unregister(PlayerInteractor interactor);
         void Unregister(MoleBurrowController burrowController);
         void Unregister(DetectionSkillController detectionController);

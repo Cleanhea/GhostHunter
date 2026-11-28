@@ -1,4 +1,4 @@
-using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Theft;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,9 +8,12 @@ namespace GhostHunter.UI
     /// <summary>
     /// 도둑질 UI(theft-system.md §4). Player 프리팹에 붙어 있고 <b>로컬 소유 플레이어에서만</b> 캔버스를 만든다.
     /// <list type="bullet">
-    /// <item>귀중품을 조준하면 우측 하단에 "E 훔치기"(1920×1080 기준 132×50, 오른쪽 378·아래 161 여백).</item>
-    /// <item>서버가 도둑질을 확정하면 화면 가운데 아래에 "+ n$"(#54d6ad).</item>
-    /// <item>동시에 화면 테두리 2초 빛(#c2fcf3) — 전역 셰이더 값을 넣으면 <see cref="TheftRecoveryGlowFeature"/> 가 그린다.</item>
+    /// <item>재물을 조준하면 우측 하단에 "F 입에 넣기"(입에 안 들어가는 큰 재물은 "F 물고 끌기"), 공간이 모자라면
+    /// 같은 자리에 "입 안 공간 부족"(1.0 의 "E 훔치기" 자리 — 오른쪽 378·아래 161 여백, 높이 50).</item>
+    /// <item>화면 중앙 하단에 입 안 용량 게이지 — 재물 개수가 아니라 "사용 용량 / 최대 용량"을 연속으로 채운다
+    /// (배경 #5e5e5e, 채움 #FFFFFF). 입이 비어 있고 조준한 재물도 없으면 숨긴다.</item>
+    /// <item>반출 구역에 재물을 뱉어 정산되면 화면 가운데 아래에 "+ n$"(#54d6ad)와 화면 테두리 2초 빛(#c2fcf3) —
+    /// 전역 셰이더 값을 넣으면 <see cref="TheftRecoveryGlowFeature"/> 가 그린다.</item>
     /// </list>
     /// 폰트는 원문 Noto Sans KR Bold 지만 저장소에 폰트 에셋이 없어 [TEMP] 기본 폰트 굵게로 쓴다.
     /// </summary>
@@ -18,31 +21,51 @@ namespace GhostHunter.UI
     public sealed class TheftHud : MonoBehaviour
     {
         private const int CanvasSortingOrder = 205;
+        private const string SwallowLabel = "입에 넣기";
+        private const string DragLabel = "물고 끌기";
+        private const string NoSpaceLabel = "입 안 공간 부족";
 
         [SerializeField] private PlayerTheft _theft;
-        [SerializeField] private PlayerInteractor _interactor;
+        [SerializeField] private PlayerMouth _mouth;
 
         private readonly HudUiFactory _ui = new();
         private TheftSettings _settings;
         private Canvas _canvas;
         private GameObject _prompt;
+        private RectTransform _promptRect;
+        private GameObject _promptKey;
+        private RectTransform _promptLabelRect;
+        private Text _promptLabel;
+        private GameObject _gauge;
+        private RectTransform _gaugeFill;
+        private Text _gaugeText;
         private Text _price;
         private RectTransform _priceRect;
         private float _stolenAt = float.NegativeInfinity;
+        private float _rejectedAt = float.NegativeInfinity;
         private bool _subscribed;
         private bool _glowActive;
 
-        /// <summary>테스트·디버그용 — 지금 "E 훔치기" 안내가 보이는가.</summary>
+        /// <summary>테스트·디버그용 — 지금 물기 안내가 보이는가.</summary>
         public bool IsPromptVisible => _prompt != null && _prompt.activeSelf;
+
+        /// <summary>테스트·디버그용 — 지금 안내 문구("입에 넣기" 등).</summary>
+        public string PromptText => _promptLabel != null ? _promptLabel.text : string.Empty;
+
+        /// <summary>테스트·디버그용 — 지금 용량 게이지가 보이는가.</summary>
+        public bool IsGaugeVisible => _gauge != null && _gauge.activeSelf;
+
+        /// <summary>테스트·디버그용 — 게이지 숫자("30 / 100").</summary>
+        public string GaugeText => _gaugeText != null ? _gaugeText.text : string.Empty;
 
         /// <summary>테스트·디버그용 — 마지막으로 띄운 가격 문구.</summary>
         public string PriceText => _price != null ? _price.text : string.Empty;
 
         private void Awake()
         {
-            if (_theft == null || _interactor == null || _theft.Settings == null)
+            if (_theft == null || _mouth == null || _theft.Settings == null)
             {
-                Debug.LogError($"{nameof(TheftHud)}: 도둑질·상호작용 컴포넌트가 Player 프리팹에 배선되지 않았습니다.", this);
+                Debug.LogError($"{nameof(TheftHud)}: 도둑질·입 컴포넌트가 Player 프리팹에 배선되지 않았습니다.", this);
                 enabled = false;
                 return;
             }
@@ -80,13 +103,69 @@ namespace GhostHunter.UI
             if (!_subscribed)
             {
                 _theft.LocalStealConfirmed += OnStealConfirmed;
+                _mouth.LocalBiteRejected += OnBiteRejected;
                 _subscribed = true;
             }
 
-            bool showPrompt = _interactor.CurrentValuable != null;
-            if (_prompt.activeSelf != showPrompt)
-                _prompt.SetActive(showPrompt);
+            UpdatePrompt();
+            UpdateGauge();
+            UpdatePrice();
+        }
 
+        private void UpdatePrompt()
+        {
+            PlayerMouth.Prompt prompt = _mouth.CurrentPrompt;
+            bool flashing = Time.time - _rejectedAt < _settings.NoSpaceFlashSeconds
+                && (_mouth.TargetFurniture != null || _mouth.TargetValuable != null);
+            if (flashing)
+                prompt = PlayerMouth.Prompt.NoSpace;
+
+            bool show = prompt != PlayerMouth.Prompt.None;
+            if (_prompt.activeSelf != show)
+                _prompt.SetActive(show);
+            if (!show)
+                return;
+
+            bool withKey = prompt != PlayerMouth.Prompt.NoSpace;
+            string label = prompt switch
+            {
+                PlayerMouth.Prompt.Drag => DragLabel,
+                PlayerMouth.Prompt.NoSpace => NoSpaceLabel,
+                _ => SwallowLabel,
+            };
+            if (_promptLabel.text == label && _promptKey.activeSelf == withKey)
+                return;
+
+            _promptLabel.text = label;
+            _promptKey.SetActive(withKey);
+            // 문구 길이에 맞춰 패널 폭을 늘린다(오른쪽 끝은 원문 여백에 고정).
+            float height = _settings.PromptSize.y;
+            float keySize = Mathf.Round(height * 0.56f);
+            float padding = Mathf.Round((height - keySize) * 0.5f);
+            float left = withKey ? padding * 2f + keySize : padding * 1.5f;
+            _promptLabelRect.offsetMin = new Vector2(left, 0f);
+            float width = left + _promptLabel.preferredWidth + padding * 1.5f;
+            _promptRect.sizeDelta = new Vector2(Mathf.Max(_settings.PromptSize.x, width), height);
+        }
+
+        private void UpdateGauge()
+        {
+            int used = _mouth.UsedCapacity;
+            int max = Mathf.Max(1, _mouth.MaxCapacity);
+            bool show = used > 0 || _mouth.CurrentPrompt != PlayerMouth.Prompt.None || _mouth.IsDragging;
+            if (_gauge.activeSelf != show)
+                _gauge.SetActive(show);
+            if (!show)
+                return;
+
+            _gaugeFill.anchorMax = new Vector2(Mathf.Clamp01(used / (float)max), 1f);
+            string text = $"{used} / {max}";
+            if (_gaugeText.text != text)
+                _gaugeText.text = text;
+        }
+
+        private void UpdatePrice()
+        {
             float elapsed = Time.time - _stolenAt;
             float alpha = _settings.PriceAlphaAt(elapsed);
             bool showPrice = alpha > 0f;
@@ -123,11 +202,16 @@ namespace GhostHunter.UI
                 _price.text = $"+ {price}$";
         }
 
+        private void OnBiteRejected() => _rejectedAt = Time.time;
+
         private void Unsubscribe()
         {
-            if (!_subscribed || _theft == null)
+            if (!_subscribed)
                 return;
-            _theft.LocalStealConfirmed -= OnStealConfirmed;
+            if (_theft != null)
+                _theft.LocalStealConfirmed -= OnStealConfirmed;
+            if (_mouth != null)
+                _mouth.LocalBiteRejected -= OnBiteRejected;
             _subscribed = false;
         }
 
@@ -145,8 +229,8 @@ namespace GhostHunter.UI
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Sprite white = _ui.CreateWhiteSprite("TheftHudWhite");
 
-            // "E 훔치기" — 우측 하단. 원문 패널 외곽 132×50, 오른쪽 378·아래 161(1080p).
-            RectTransform prompt = HudUiFactory.CreateRect("StealPrompt", _canvas.transform);
+            // 물기 안내 — 우측 하단. 오른쪽 378·아래 161(1080p), 높이 50. 폭은 문구에 맞춰 늘어난다.
+            RectTransform prompt = HudUiFactory.CreateRect("BitePrompt", _canvas.transform);
             prompt.anchorMin = prompt.anchorMax = new Vector2(1f, 0f);
             prompt.pivot = new Vector2(1f, 0f);
             prompt.sizeDelta = _settings.PromptSize;
@@ -171,16 +255,55 @@ namespace GhostHunter.UI
             Outline keyOutline = key.gameObject.AddComponent<Outline>();
             keyOutline.effectColor = new Color(1f, 1f, 1f, 0.9f);
             keyOutline.effectDistance = new Vector2(1.5f, -1.5f);
-            CreateText("Key", key, font, "E", _settings.PromptFontSize, TextAnchor.MiddleCenter, Color.white, stretch: true);
+            CreateText("Key", key, font, "F", _settings.PromptFontSize, TextAnchor.MiddleCenter, Color.white, stretch: true);
+            _promptKey = key.gameObject;
 
             RectTransform labelRect = HudUiFactory.CreateRect("LabelArea", prompt);
             labelRect.anchorMin = new Vector2(0f, 0f);
             labelRect.anchorMax = new Vector2(1f, 1f);
             labelRect.offsetMin = new Vector2(padding * 2f + keySize, 0f);
             labelRect.offsetMax = new Vector2(-padding, 0f);
-            CreateText("Label", labelRect, font, "훔치기", _settings.PromptFontSize, TextAnchor.MiddleLeft, Color.white, stretch: true);
+            _promptLabel = CreateText("Label", labelRect, font, string.Empty, _settings.PromptFontSize,
+                TextAnchor.MiddleLeft, Color.white, stretch: true);
+            _promptLabelRect = labelRect;
+            _promptRect = prompt;
             _prompt = prompt.gameObject;
             _prompt.SetActive(false);
+
+            // 입 안 용량 게이지 — 화면 중앙 하단 하얀 막대(배경 #5e5e5e). 위에 "사용 / 최대".
+            RectTransform gauge = HudUiFactory.CreateRect("MouthGauge", _canvas.transform);
+            gauge.anchorMin = gauge.anchorMax = new Vector2(0.5f, 0f);
+            gauge.pivot = new Vector2(0.5f, 0f);
+            gauge.sizeDelta = _settings.GaugeSize;
+            gauge.anchoredPosition = new Vector2(0f, _settings.GaugeBottomMargin);
+            Image background = gauge.gameObject.AddComponent<Image>();
+            background.sprite = white;
+            background.color = _settings.GaugeBackground;
+            background.raycastTarget = false;
+
+            RectTransform fill = HudUiFactory.CreateRect("Fill", gauge);
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = new Vector2(0f, 1f);
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
+            Image fillImage = fill.gameObject.AddComponent<Image>();
+            fillImage.sprite = white;
+            fillImage.color = _settings.GaugeFill;
+            fillImage.raycastTarget = false;
+            _gaugeFill = fill;
+
+            RectTransform textRect = HudUiFactory.CreateRect("Amount", gauge);
+            textRect.anchorMin = new Vector2(0f, 1f);
+            textRect.anchorMax = new Vector2(1f, 1f);
+            textRect.pivot = new Vector2(0.5f, 0f);
+            textRect.sizeDelta = new Vector2(0f, _settings.GaugeFontSize * 1.6f);
+            textRect.anchoredPosition = new Vector2(0f, 4f);
+            _gaugeText = CreateText("Text", textRect, font, string.Empty, _settings.GaugeFontSize,
+                TextAnchor.LowerCenter, Color.white, stretch: true);
+            Shadow gaugeShadow = _gaugeText.gameObject.AddComponent<Shadow>();
+            gaugeShadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
+            gaugeShadow.effectDistance = new Vector2(1f, -1f);
+            _gauge = gauge.gameObject;
+            _gauge.SetActive(false);
 
             // "+ n$" — 화면 가로 가운데, 세로 중앙선에서 원문 61px 아래가 글자 위쪽.
             RectTransform priceRect = HudUiFactory.CreateRect("StolenPrice", _canvas.transform);

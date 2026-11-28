@@ -24,7 +24,7 @@ namespace GhostHunter.UI
 
         private static readonly string[] Titles =
         {
-            "가구 밀치기",
+            "가구 물기",
             "얼룩 청소",
             "가구 반출",
             "목표 완료",
@@ -32,20 +32,20 @@ namespace GhostHunter.UI
 
         private static readonly string[] Bodies =
         {
-            "[Tab] 맨손을 고르고 가구를 조준한 뒤 좌클릭을 누르고 있다가 놓으세요.\n벽이나 바닥에 세게 부딪힌 가구는 내구도가 줄어듭니다.",
+            "가구를 조준하고 [F]로 물어 보세요. 작은 가구는 입 안에 넣고, 입에 안 들어가는 큰 가구는 한쪽을 물고 끕니다.\n[R]로 뱉거나 놓습니다. 많이 물수록 느려집니다.",
             "[Tab] 대걸레를 고르고 얼룩을 조준해 좌클릭으로 닦으세요.\n[Q] 탐지로 닦아야 할 얼룩과 반출할 가구를 찾을 수 있습니다.",
-            "두 사람이 같은 가구를 좌클릭으로 붙잡으면 함께 옮깁니다.\n휠로 돌리고, 휠 클릭으로 기울이기를 바꿔 드릴카 옆 초록 반출 구역까지 옮기세요.",
+            "반출할 가구를 [F]로 물어 드릴카 옆 반출 구역까지 옮기고 [R]로 뱉어 내려놓으세요.\n귀중품도 반출 구역에 뱉어 넣으면 돈이 됩니다.",
             "드릴카 출구에서 [E]로 정산하세요.\n정산이 끝나면 인게임 로비에서 Stage1 으로 출발합니다.",
         };
 
-        private static readonly string[] Keys = { "W A S D", "Shift", "Space", "E", "F", "Tab", "Q", "Esc" };
-        private static readonly string[] Actions = { "이동", "달리기", "점프", "상호작용", "헤드램프", "도구 선택", "탐지", "메뉴" };
+        private static readonly string[] Keys = { "W A S D", "Shift", "Space", "E", "F", "R", "G", "Esc" };
+        private static readonly string[] Actions = { "이동", "달리기", "점프", "상호작용", "물기", "뱉기", "헤드램프", "메뉴" };
 
         [SerializeField] private FurnitureSpawnController _furniture;
 
         private ICleaningService _cleaning;
         private ILocalPlayerContext _localPlayer;
-        private FurnitureLauncher[] _launchers;
+        private FurnitureGrabTarget[] _furnitureTargets;
 
         private Canvas _canvas;
         private CanvasGroup _group;
@@ -74,9 +74,9 @@ namespace GhostHunter.UI
                 return;
             }
 
-            _launchers = new FurnitureLauncher[_furniture.Items.Length];
-            for (int i = 0; i < _launchers.Length; i++)
-                _launchers[i] = _furniture.Items[i].GetComponent<FurnitureLauncher>();
+            _furnitureTargets = new FurnitureGrabTarget[_furniture.Items.Length];
+            for (int i = 0; i < _furnitureTargets.Length; i++)
+                _furnitureTargets[i] = _furniture.Items[i].GetComponent<FurnitureGrabTarget>();
             BuildCanvas();
         }
 
@@ -102,7 +102,7 @@ namespace GhostHunter.UI
                 _dismissedStep = _shownCard;
         }
 
-        /// <summary>팀 진행으로 지금 단계를 정한다. 단계는 앞으로만 간다(밀치기 연습 → 청소 → 반출 → 완료).</summary>
+        /// <summary>팀 진행으로 지금 단계를 정한다. 단계는 앞으로만 간다(물기 연습 → 청소 → 반출 → 완료).</summary>
         private void RefreshStep()
         {
             _refreshRemaining -= Time.unscaledDeltaTime;
@@ -114,8 +114,8 @@ namespace GhostHunter.UI
                 return;
 
             bool practiced = false;
-            foreach (FurnitureLauncher launcher in _launchers)
-                if (launcher != null && launcher.HasLaunched)
+            foreach (FurnitureGrabTarget target in _furnitureTargets)
+                if (target != null && target.HasBeenCarried)
                     practiced = true;
 
             CleaningTaskProgress progress = _cleaning.TaskProgress;

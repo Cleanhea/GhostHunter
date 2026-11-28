@@ -1,0 +1,142 @@
+using UnityEngine;
+
+namespace GhostHunter.Gameplay.Loot
+{
+    /// <summary>
+    /// 입 운반(물기·뱉기·끌기)과 맨손 밀치기의 튜닝 값 → docs/project/theft-system.md §3·§4.
+    /// 기획서 원문에 있는 값(최대 용량 100, 무게 1점당 3%·최대 60%, 볼 단계 30·60·90, 길게 누름 2초)과
+    /// 원문에 없어 임시로 둔 값([TEMP])을 함께 담는다. [TEMP] 값은 기획이 정해지면 바꾼다.
+    /// 파일·에셋 GUID는 옛 FurnitureThrowSettings 것을 그대로 이어받았다(가구 프리팹·Player 프리팹 참조 유지).
+    /// </summary>
+    [CreateAssetMenu(
+        fileName = "MouthCarrySettings_Default",
+        menuName = "GhostHunter/Mouth Carry Settings")]
+    public sealed class MouthCarrySettings : ScriptableObject
+    {
+        [Header("물기 (F)")]
+        [Tooltip("[TEMP] 재물을 조준·물 수 있는 최대 거리(m, 눈 → 재물 표면). 옛 가구 잡기 사거리 2m를 이어받았다.")]
+        [SerializeField, Min(0.1f)] private float _biteRange = 2f;
+
+        [Tooltip("입 안 최대 용량. 원문 값 100.")]
+        [SerializeField, Min(1)] private int _mouthCapacity = 100;
+
+        [Header("재물 크기·무게 자동 계산 [TEMP] — 재물마다 덮어쓸 수 있다")]
+        [Tooltip("[TEMP] 재물 경계 상자 부피 1㎥당 점유 용량. 결과가 최대 용량을 넘으면 입 밖에 물고 끈다.")]
+        [SerializeField, Min(0f)] private float _capacityPerCubicMeter = 250f;
+
+        [Tooltip("[TEMP] 자동 계산한 점유 용량의 최솟값.")]
+        [SerializeField, Min(1)] private int _minimumCapacity = 1;
+
+        [Tooltip("[TEMP] 가구 질량 1kg당 무게 점수. 귀중품은 0점.")]
+        [SerializeField, Min(0f)] private float _weightPerKilogram = 0.25f;
+
+        [Header("이동 속도")]
+        [Tooltip("총 무게 1점당 기본 이동 속도 감소율. 원문 값 3%.")]
+        [SerializeField, Range(0f, 1f)] private float _speedPenaltyPerWeight = 0.03f;
+
+        [Tooltip("이동 속도 감소율 상한. 원문 값 60%.")]
+        [SerializeField, Range(0f, 1f)] private float _maxSpeedPenalty = 0.6f;
+
+        [Header("볼 부풂 단계 (입 안 용량 합계 기준, 원문 값)")]
+        [SerializeField, Min(0)] private int _cheekStage1 = 30;
+        [SerializeField, Min(0)] private int _cheekStage2 = 60;
+        [SerializeField, Min(0)] private int _cheekStage3 = 90;
+
+        [Header("뱉기 (R)")]
+        [Tooltip("R을 누르고 있는 동안 다음 재물을 뱉는 간격(초). 원문 값 2초.")]
+        [SerializeField, Min(0.1f)] private float _spitRepeatInterval = 2f;
+
+        [Tooltip("[TEMP] 뱉은 재물이 눈앞에서 나오는 거리(m, 재물 반지름에 더한다).")]
+        [SerializeField, Min(0f)] private float _spitDistance = 0.5f;
+
+        [Tooltip("[TEMP] 뱉은 가구가 앞으로 받는 속도(m/s).")]
+        [SerializeField, Min(0f)] private float _spitForwardSpeed = 3f;
+
+        [Tooltip("[TEMP] 뱉은 가구가 위로 받는 속도(m/s).")]
+        [SerializeField, Min(0f)] private float _spitUpwardSpeed = 1.5f;
+
+        [Tooltip("[TEMP] 뱉은 귀중품이 떨어지는 수평 거리(m).")]
+        [SerializeField, Min(0f)] private float _valuableSpitDistance = 1f;
+
+        [Tooltip("서버가 받아들이는 뱉기 요청 최소 간격(초). 연타는 허용하되 한 프레임 중복을 막는다.")]
+        [SerializeField, Min(0f)] private float _spitServerMinInterval = 0.1f;
+
+        [Header("끌기 — 문 점이 입에 매달리고 나머지는 바닥에 끌린다 [TEMP]")]
+        [Tooltip("[TEMP] 입 위치 — 발에서 위로(m).")]
+        [SerializeField, Min(0f)] private float _mouthHeight = 0.8f;
+
+        [Tooltip("[TEMP] 입 위치 — 몸 중심에서 앞으로(m).")]
+        [SerializeField, Min(0f)] private float _mouthForward = 0.3f;
+
+        [Tooltip("[TEMP] 물었을 때 문 점이 입까지 당겨 올라오는 시간(초). 이후로는 입에 붙어 있다.")]
+        [SerializeField, Min(0f)] private float _dragSnapSeconds = 0.2f;
+
+        [Tooltip("[TEMP] 문 점을 입에 붙여 두는 관절의 단단함(1/s², 질량에 곱한다). 클수록 입에서 덜 늘어진다.")]
+        [SerializeField, Min(1f)] private float _dragStiffness = 600f;
+
+        [Tooltip("[TEMP] 관절 감쇠비. 1이면 출렁임 없이 붙는다.")]
+        [SerializeField, Range(0f, 2f)] private float _dragDampingRatio = 0.9f;
+
+        [Tooltip("[TEMP] 관절이 낼 수 있는 최대 가속도(m/s², 질량에 곱한다). 넘으면 늘어나다가 놓친다.")]
+        [SerializeField, Min(1f)] private float _dragMaxAcceleration = 80f;
+
+        [Tooltip("[TEMP] 끄는 동안 가구 회전 감쇠. 매달린 가구가 팽이처럼 돌지 않게 한다.")]
+        [SerializeField, Min(0f)] private float _dragAngularDamping = 1.5f;
+
+        [Tooltip("[TEMP] 문 점이 입에서 이 거리(m)보다 벌어진 채(벽·문틀에 걸림) 아래 시간이 지나면 놓친다.")]
+        [SerializeField, Min(0.1f)] private float _dragBreakDistance = 1f;
+
+        [Tooltip("[TEMP] 위 거리를 넘은 채 버티는 시간(초).")]
+        [SerializeField, Min(0f)] private float _dragBreakSeconds = 0.4f;
+
+        [Header("가치 — 가구 자동 가격 [TEMP]")]
+        [Tooltip("[TEMP] 가구 점유 용량이 이 값 이하면 $2, 다음 값 이하면 $3, 최대 용량 이하면 $5, 넘으면(끄는 가구) $10.")]
+        [SerializeField, Min(1)] private int _priceTwoMaxCapacity = 25;
+        [SerializeField, Min(1)] private int _priceThreeMaxCapacity = 50;
+
+        [Header("플레이어 밀치기 (맨손, 좌클릭 한 번)")]
+        [Tooltip("다른 플레이어를 밀칠 수 있는 최대 거리(m, 눈 → 대상 몸 표면).")]
+        [SerializeField, Min(0.1f)] private float _shoveMaxDistance = 2f;
+
+        [Tooltip("밀쳤을 때 대상이 받는 수평 속도(m/s). 감속은 PlayerMoveSettings 의 넉백 감속을 따른다.")]
+        [SerializeField, Min(0f)] private float _shoveMaxSpeed = 9f;
+
+        [Tooltip("밀쳤을 때 대상이 위로 받는 속도(m/s). 바닥에서 살짝 뜨게 해 마찰 없이 밀리게 한다.")]
+        [SerializeField, Min(0f)] private float _shoveUpwardSpeed = 2f;
+
+        [Tooltip("밀치기 뒤 다시 밀칠 수 있을 때까지의 대기(초). 서버가 검사한다.")]
+        [SerializeField, Min(0f)] private float _shoveCooldown = 0.6f;
+
+        public float BiteRange => _biteRange;
+        public int MouthCapacity => _mouthCapacity;
+        public float CapacityPerCubicMeter => _capacityPerCubicMeter;
+        public int MinimumCapacity => _minimumCapacity;
+        public float WeightPerKilogram => _weightPerKilogram;
+        public float SpeedPenaltyPerWeight => _speedPenaltyPerWeight;
+        public float MaxSpeedPenalty => _maxSpeedPenalty;
+        public int CheekStage1 => _cheekStage1;
+        public int CheekStage2 => _cheekStage2;
+        public int CheekStage3 => _cheekStage3;
+        public float SpitRepeatInterval => _spitRepeatInterval;
+        public float SpitDistance => _spitDistance;
+        public float SpitForwardSpeed => _spitForwardSpeed;
+        public float SpitUpwardSpeed => _spitUpwardSpeed;
+        public float ValuableSpitDistance => _valuableSpitDistance;
+        public float SpitServerMinInterval => _spitServerMinInterval;
+        public float MouthHeight => _mouthHeight;
+        public float MouthForward => _mouthForward;
+        public float DragSnapSeconds => _dragSnapSeconds;
+        public float DragStiffness => _dragStiffness;
+        public float DragDampingRatio => _dragDampingRatio;
+        public float DragMaxAcceleration => _dragMaxAcceleration;
+        public float DragAngularDamping => _dragAngularDamping;
+        public float DragBreakDistance => _dragBreakDistance;
+        public float DragBreakSeconds => _dragBreakSeconds;
+        public int PriceTwoMaxCapacity => _priceTwoMaxCapacity;
+        public int PriceThreeMaxCapacity => Mathf.Max(_priceTwoMaxCapacity, _priceThreeMaxCapacity);
+        public float ShoveMaxDistance => _shoveMaxDistance;
+        public float ShoveMaxSpeed => _shoveMaxSpeed;
+        public float ShoveUpwardSpeed => _shoveUpwardSpeed;
+        public float ShoveCooldown => _shoveCooldown;
+    }
+}

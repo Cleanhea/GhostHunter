@@ -1915,8 +1915,6 @@ GameObject:
   - component: {fileID: 549956224332655347}
   - component: {fileID: 4964875693983131163}
   - component: {fileID: 8380921943994557202}
-  - component: {fileID: 5820621743528657310}
-  - component: {fileID: 1014288544843731501}
   - component: {fileID: 6269678582327056444}
   - component: {fileID: 5092528116722438229}
   - component: {fileID: 8670037709901718802}
@@ -2081,34 +2079,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5bc2ee1ebbae1684baf815d458f42f89, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Furniture.FurnitureGrabTarget
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &5820621743528657310
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8185623813556637056}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1014288544843731501
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8185623813556637056}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Furniture.FurnitureLauncher
   ShowTopMostFoldoutHeaderGroup: 1
   _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &6269678582327056444

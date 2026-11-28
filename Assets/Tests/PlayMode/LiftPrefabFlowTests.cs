@@ -82,7 +82,7 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 실제_프리팹의_본체를_밀면_수평으로_미끄러지고_뒤집히지_않으며_발판이_따라온다()
+        public IEnumerator 실제_프리팹의_본체를_물고_끌면_따라오고_발판도_따라온다()
         {
             SpawnPrefabLift(new Vector3(0f, 0f, 3f));
             yield return new WaitForSeconds(0.5f);
@@ -93,43 +93,35 @@ namespace GhostHunter.Tests.PlayMode
             Vector3 start = body.position;
             float platformOffset = _lift.Platform.position.z - start.z;
 
-            // 살짝 눌러 바로 떼기 — 위쪽을 조준하고 밀어도 위로 뜨지 않는다.
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
-            target.ServerRelease(HostClientId, new Vector3(0f, 0.8f, 1f), false);
-            yield return new WaitForSeconds(2f);
+            // 리프트 본체는 입에 안 들어가 한쪽을 물고 끈다. 플레이어가 뒤로 3m 물러나면 따라와야 한다.
+            Assert.IsTrue(ServerDrag(target));
+            for (int i = 0; i < 60; i++)
+            {
+                HostPlayer.position += Vector3.back * 0.05f;
+                yield return new WaitForFixedUpdate();
+            }
+            yield return new WaitForSeconds(1.5f);
 
-            float tap = body.position.z - start.z;
-            Assert.Greater(tap, 0.02f, "살짝 눌러도 조금은 밀려야 한다");
-            Assert.AreEqual(start.y, body.position.y, 0.05f, "공중에 떴다");
-
-            // 최대 차지(1초)로 밀기.
-            Vector3 beforeFull = body.position;
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
-            yield return new WaitForSeconds(1.1f);
-            target.ServerRelease(HostClientId, new Vector3(0f, 0.8f, 1f), false);
-            yield return new WaitForSeconds(3f);
-
-            float full = body.position.z - beforeFull.z;
-            Debug.Log($"[LiftProbe] 밀기 이동 거리 — 살짝 {tap:F2}m, 최대 차지 {full:F2}m");
-            Assert.Greater(full, 1.0f, "최대 차지로 밀어도 멀리 가지 않았다");
-            Assert.Less(full, 8f, "너무 멀리 미끄러진다");
-            Assert.AreEqual(start.y, body.position.y, 0.05f, "공중에 떴다");
-            Assert.Less(Quaternion.Angle(Quaternion.identity, body.rotation), 0.5f, "회전했다/뒤집혔다");
+            float moved = start.z - body.position.z;
+            Debug.Log($"[LiftProbe] 끌기 이동 거리 {moved:F2}m");
+            Assert.AreEqual(FurnitureState.Dragged, target.State, "끄는 도중 놓쳤다");
+            Assert.Greater(moved, 1.5f, "물고 물러났는데 본체가 따라오지 않았다");
+            Assert.AreEqual(start.y, body.position.y, 0.15f, "바닥에 끌리지 않고 떴다");
             Assert.AreEqual(platformOffset, _lift.Platform.position.z - body.position.z, 0.15f, "발판이 본체를 따라오지 못했다");
+
+            target.ServerReleaseDrag();
+            Assert.AreEqual(FurnitureState.Idle, target.State);
         }
 
         [UnityTest]
-        public IEnumerator 실제_프리팹은_두_번째_홀더를_받지_않는다()
+        public IEnumerator 실제_프리팹은_입에_들어가지_않아_끌기_대상이다()
         {
             SpawnPrefabLift(new Vector3(0f, 0f, 3f));
             yield return null;
 
             var target = _instance.GetComponent<FurnitureGrabTarget>();
-            Assert.AreEqual(1, target.MaxHoldersAllowed);
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
-            Assert.IsFalse(target.CanGrab(PartnerClientId));
-            Assert.IsFalse(target.ServerTryAddHolder(PartnerClientId, AimOrigin, AimDirection));
-            Assert.AreEqual(FurnitureState.ThrowReady, target.State);
+            Assert.Greater(target.Metrics.Capacity, target.Settings.MouthCapacity,
+                "리프트 본체가 입 안에 들어가면 안 된다 — 한쪽을 물고 끈다");
         }
     }
 }

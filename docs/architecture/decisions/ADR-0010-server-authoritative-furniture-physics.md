@@ -3,7 +3,7 @@
 - **상태**: Accepted
 - **날짜**: 2026-08-19
 - **결정자**: MinGiHong
-- **관련**: [ADR-0001](ADR-0001-steam-p2p-facepunch-transport.md), [ADR-0008](ADR-0008-owner-authoritative-player-movement.md), [../networking.md](../networking.md), [../throw-system.md](../throw-system.md)
+- **관련**: [ADR-0001](ADR-0001-steam-p2p-facepunch-transport.md), [ADR-0008](ADR-0008-owner-authoritative-player-movement.md), [../networking.md](../networking.md), ../throw-system.md(삭제됨 — 던지기 개편 예정)
 
 ## 배경 (Context)
 

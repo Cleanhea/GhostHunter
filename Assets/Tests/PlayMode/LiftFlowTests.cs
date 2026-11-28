@@ -282,43 +282,19 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 정의가_홀더를_1명으로_제한하면_두_번째_홀더는_거절된다()
+        public IEnumerator 누가_끄는_가구는_다른_사람이_물_수_없다()
         {
-            SetPrivateField(Definition, "_maxHolders", 1);
             FurnitureGrabTarget target = SpawnFurniture();
             yield return null;
 
-            Assert.AreEqual(1, target.MaxHoldersAllowed);
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
-            Assert.IsFalse(target.HasFreeSlot);
-            Assert.IsFalse(target.CanGrab(PartnerClientId), "두 번째 홀더는 조준 불가여야 한다");
-            Assert.IsFalse(target.ServerTryAddHolder(PartnerClientId, AimOrigin, AimDirection));
-            Assert.AreEqual(FurnitureState.ThrowReady, target.State, "Held 로 올라가 부양하면 안 된다");
-        }
-
-        [UnityTest]
-        public IEnumerator 수평_발사만_켜면_위로_뜨지_않고_회전도_주지_않는다()
-        {
-            SetPrivateField(Definition, "_horizontalLaunchOnly", true);
-            SetPrivateField(Definition, "_launchSpeedScale", 0.25f);
-            FurnitureGrabTarget target = SpawnFurniture();
-            yield return null;
-
-            Rigidbody body = target.GetComponent<Rigidbody>();
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
-            target.ServerRelease(HostClientId, new Vector3(0f, 0.9f, 1f), false);
-
-            // 힘은 다음 물리 스텝에 속도로 반영된다. 그 스텝의 중력(−0.2m/s)만 아래로 섞인다.
-            yield return new WaitForFixedUpdate();
-            yield return new WaitForFixedUpdate();
-
-            Vector3 velocity = body.linearVelocity;
-            Assert.LessOrEqual(velocity.y, 0.01f, "위쪽 조준이어도 위로 뜨면 안 된다");
-            Assert.AreEqual(Vector3.zero, body.angularVelocity, "수평으로만 미는 본체는 회전하지 않는다");
-
-            float expected = Settings.OneHolderForce * Settings.ForceRatio(0f) * 0.25f;
-            Assert.AreEqual(expected, velocity.z, 0.05f, "발사 속도 배율이 적용되지 않았다");
-            Assert.AreEqual(0f, velocity.x, 0.01f);
+            Assert.IsTrue(target.CanBite);
+            Assert.IsTrue(ServerDrag(target));
+            Assert.AreEqual(FurnitureState.Dragged, target.State);
+            Assert.IsFalse(target.CanBite, "끄는 중인 가구는 물 수 없어야 한다");
+            Assert.IsFalse(target.ServerEnterMouth(PartnerClientId));
+            Assert.IsFalse(target.ServerBeginDrag(PartnerClientId, target.transform.position, HostMouth));
+            target.ServerReleaseDrag();
+            Assert.IsTrue(target.CanBite);
         }
     }
 }

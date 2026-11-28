@@ -16,7 +16,6 @@ namespace GhostHunter.Gameplay.Furniture
         [SerializeField] private Color _blockedColor = Color.gray;
         [SerializeField] private Color _mineColor = new(0.1f, 1f, 0.9f);
         [SerializeField] private Color _partnerColor = new(1f, 0.45f, 0.1f);
-        [SerializeField] private Color _cooperativeColor = new(1f, 0.9f, 0.1f);
 
         private FurnitureGrabTarget _target;
         private MaterialPropertyBlock _propertyBlock;
@@ -32,14 +31,12 @@ namespace GhostHunter.Gameplay.Furniture
 
         public override void OnNetworkSpawn()
         {
-            _target.Holders.OnListChanged += HandleHoldersChanged;
             _target.StateChanged += HandleStateChanged;
             Refresh();
         }
 
         public override void OnNetworkDespawn()
         {
-            _target.Holders.OnListChanged -= HandleHoldersChanged;
             _target.StateChanged -= HandleStateChanged;
         }
 
@@ -62,11 +59,6 @@ namespace GhostHunter.Gameplay.Furniture
             Refresh();
         }
 
-        private void HandleHoldersChanged(NetworkListEvent<ulong> changeEvent)
-        {
-            Refresh();
-        }
-
         private void HandleStateChanged(FurnitureState previous, FurnitureState current)
         {
             Refresh();
@@ -81,27 +73,16 @@ namespace GhostHunter.Gameplay.Furniture
             Color color = _targetableColor;
             ulong localClientId = NetworkManager != null ? NetworkManager.LocalClientId : ulong.MaxValue;
 
-            if (_target.HolderCount >= 2)
+            // 입 안 가구는 숨어 있다. 끄는 가구는 내가 끌면 내 색, 남이 끌면 동료 색. 그 밖에는 조준했을 때만 보인다.
+            if (_target.IsDragged)
             {
                 show = true;
-                color = _cooperativeColor;
+                color = _target.Carrier == localClientId ? _mineColor : _partnerColor;
             }
-            else if (_target.ContainsHolder(localClientId))
+            else if (_isTargeted && !_target.IsInMouth)
             {
                 show = true;
-                color = _mineColor;
-            }
-            else if (_target.HolderCount == 1)
-            {
-                show = true;
-                color = _partnerColor;
-            }
-            else if (_isTargeted)
-            {
-                show = true;
-                color = _target.State == FurnitureState.Launched
-                    ? _blockedColor
-                    : _targetableColor;
+                color = _target.CanBite ? _targetableColor : _blockedColor;
             }
 
             SetRenderersEnabled(show);

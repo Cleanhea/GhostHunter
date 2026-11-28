@@ -60,8 +60,8 @@ namespace GhostHunter.Tests.PlayMode
             Bind(map, "_spectateDescendAction", "<Keyboard>/c");
             Bind(map, "_spectateToggleAction", "<Keyboard>/t");
             Bind(map, "_spectateNextAction", "<Keyboard>/n");
-            Bind(map, "_rotateFurnitureModeAction", "<Mouse>/middleButton");
-            Set("_rotateFurnitureAction", map.AddAction("Rotate", InputActionType.Value, "<Mouse>/scroll"));
+            Bind(map, "_biteAction", "<Keyboard>/x");
+            Bind(map, "_spitAction", "<Keyboard>/k");
             _input.SetSkillInputMode(SkillInputMode.UndergroundMove);
             _actions.Enable();
         }
@@ -109,8 +109,9 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsTrue(_input.UseDriverPressedThisFrame);
             Assert.IsTrue(_input.PronePressedThisFrame);
             Assert.IsTrue(_input.DetectPressedThisFrame);
-            Assert.IsTrue(_input.FurnitureRotateModePressedThisFrame);
-            Assert.AreEqual(120f, _input.FurnitureRotateScroll);
+            Assert.IsTrue(_input.BitePressedThisFrame);
+            Assert.IsTrue(_input.SpitPressedThisFrame);
+            Assert.IsTrue(_input.SpitHeld);
             Assert.IsTrue(_input.QuickSlotPressedThisFrame);
             Assert.IsTrue(_input.CrouchHeld);
             Assert.IsTrue(_input.SprintHeld);
@@ -273,7 +274,7 @@ namespace GhostHunter.Tests.PlayMode
         {
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState(
                 Key.W, Key.Space, Key.E, Key.LeftCtrl, Key.LeftShift, Key.B, Key.R,
-                Key.Z, Key.Q, Key.G, Key.C, Key.T, Key.N, Key.F, Key.V, Key.M));
+                Key.Z, Key.Q, Key.G, Key.C, Key.T, Key.N, Key.F, Key.V, Key.M, Key.X, Key.K));
             InputSystem.QueueStateEvent(_mouse, new MouseState
             {
                 delta = new Vector2(12f, 4f), scroll = new Vector2(0f, 120f)
@@ -306,8 +307,9 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsFalse(_input.DetectPressedThisFrame);
             Assert.IsFalse(_input.UseDriverPressedThisFrame);
             Assert.IsFalse(_input.UseDriverHeld);
-            Assert.IsFalse(_input.FurnitureRotateModePressedThisFrame);
-            Assert.AreEqual(0f, _input.FurnitureRotateScroll);
+            Assert.IsFalse(_input.BitePressedThisFrame);
+            Assert.IsFalse(_input.SpitPressedThisFrame);
+            Assert.IsFalse(_input.SpitHeld);
             Assert.IsFalse(_input.ConsumeJump());
         }
 

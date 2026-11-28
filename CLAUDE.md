@@ -30,7 +30,7 @@ Facepunch.Steamworks 2.5.2 · UniTask 2.5.11 · PhysX · Force Text 직렬화.
 | 스테이지 시작·종료·정산·호스트 이전 | `project/stage-system.md`, 구현 시 `architecture/networking.md`·ADR-0017 |
 | 플레이어 이동·시점·입력·캐릭터 모델 | `architecture/player-controller.md` |
 | 사망·시체·전멸 / 관전 | `project/death-system.md`·`architecture/death-system.md` / `project/spectator-system.md` |
-| 잡기·부양·발사 / 가구 물리 | `architecture/throw-system.md` / `architecture/furniture-physics.md` |
+| 가구 물리 | `architecture/furniture-physics.md` |
 | 가구 내구도 | `project/furniture-durability-system.md` |
 | 가구 분해·조립 | `architecture/furniture-multidriver.md`, `project/furniture-multidriver-system.md` |
 | 청소 | `project/cleaning-system.md`, `architecture/cleaning-system.md` |
@@ -38,7 +38,7 @@ Facepunch.Steamworks 2.5.2 · UniTask 2.5.11 · PhysX · Force Text 직렬화.
 | 플레이어 스킬 | `project/mole-skill-system.md` |
 | 헤드라이트(손전등)·배터리·충전 UI | `project/headlamp-system.md`, `architecture/headlamp.md` |
 | 리프트(승강 발판)·리프트 본체 밀기·버튼 | `project/lift-system.md`, `architecture/lift-system.md` |
-| 도둑질(귀중품 훔치기)·+n$ 표시·정신력 회복 테두리 | `project/theft-system.md`, `architecture/theft-system.md` |
+| 도둑질·입 운반(F 물기·R 뱉기·끌기)·밀치기·+n$·정신력 회복 테두리 | `project/theft-system.md`, `architecture/theft-system.md` |
 | 일시정지·나가기·끊김 / 퀵슬롯 | `architecture/pause-menu.md` / `architecture/quick-slot.md` (기획은 `project/` 같은 이름) |
 | 음성 채팅 | `project/voice-chat-system.md`, `architecture/voice-chat.md` |
 | 효과음·환경음(3D 사운드)·큐·충돌음 | `architecture/audio-system.md`, ADR-0023 |

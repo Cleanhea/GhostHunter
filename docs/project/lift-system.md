@@ -1,5 +1,7 @@
 # 리프트 시스템 기획서
 
+> **2026-11-27 변경:** 본체는 좌클릭 차징 밀기가 아니라 **F로 물고 끈다**(입 운반 — [theft-system.md](theft-system.md)). 아래 LF-7(1인 차지 밀기)·"가구 던지기" 연결 행은 옛 규칙이다. 구현은 [architecture/lift-system.md §5](../architecture/lift-system.md).
+
 > 원문: 「리프트 시스템 기획서」 **1.0** (최유민, 2026-11-02). 0.1은 「도르레 시스템 기획서」(2026-10-26)였다. 원문의 게임명 표기 "Holy Moley!"는 이 저장소의 게임이다.
 > 구현 구조: [architecture/lift-system.md](../architecture/lift-system.md)
 > 원문에 없어서 구현자가 정한 값과 선택은 전부 **[TEMP]** 로 표시한다 — 기획자 확인 전까지 확정이 아니다.
@@ -110,7 +112,7 @@
 
 | 시스템 | 관계 |
 | --- | --- |
-| 가구 던지기 | 본체 밀기는 가구 던지기 파이프라인(타겟팅·차지·`FurnitureGrabTarget`)을 그대로 쓴다. 가구 정의 `FurnitureDefinition_Lift`가 홀더 1명·수평 발사·속도 배율을 정한다 → [throw-system.md](../architecture/throw-system.md) |
+| 가구 던지기 | 본체 밀기는 가구 던지기 파이프라인(타겟팅·차지·`FurnitureGrabTarget`)을 그대로 쓴다. 가구 정의 `FurnitureDefinition_Lift`가 홀더 1명·수평 발사·속도 배율을 정한다 → throw-system.md(삭제됨 — 던지기 개편 예정) |
 | 반출·정산 | 리프트는 반출 대상 가구가 아니다(`RandomFurnitureItem` 없음). 발판에 가구를 실어 내린 뒤 드릴카 반출 구역으로 옮기는 기존 흐름은 그대로다 → [stage-system.md](stage-system.md) |
 | 귀신 | 귀신은 작은 소품(Light 등급)만 흔든다. 리프트는 Heavy 등급이라 대상이 아니다 |
 | 호스트 이전 | 복구 스냅샷에 리프트 높이를 넣지 않았다. 호스트가 바뀌면 맨 아래로 돌아간다 [TEMP] |

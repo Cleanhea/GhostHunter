@@ -41,7 +41,6 @@ namespace GhostHunter.UI
 
             DrawCrosshair();
             DrawInteractPrompt();
-            DrawTestHoldStatus();
             DrawInstructions();
         }
 
@@ -76,29 +75,9 @@ namespace GhostHunter.UI
             if (targeter == null || targeter.CurrentTarget == null)
                 return Color.white;
 
-            ulong localClientId = targeter.NetworkManager != null
-                ? targeter.NetworkManager.LocalClientId
-                : ulong.MaxValue;
-
-            return targeter.CurrentTarget.CanGrab(localClientId)
+            return targeter.CurrentTarget.CanBite
                 ? new Color(0.2f, 1f, 0.8f)
                 : new Color(1f, 0.35f, 0.35f);
-        }
-
-        private void DrawTestHoldStatus()
-        {
-            GrabController grab = _localPlayer.GrabController;
-            if (grab == null)
-                return;
-
-            string message = grab.IsTestHoldLatched
-                ? "<color=#55ffbb><b>F12 입력 고정: ON</b></color>"
-                : "<b>F12</b> 입력 고정: OFF";
-
-            GUI.Box(
-                new Rect(Screen.width - 230f, 10f, 220f, 38f),
-                message,
-                _hintStyle);
         }
 
         private void DrawInstructions()
@@ -106,8 +85,8 @@ namespace GhostHunter.UI
             string message = _localPlayer.Targeter == null
                 ? "<b>GhostHunter Prototype</b>\n왼쪽 HUD에서 Local 모드 → Host를 눌러 시작"
                 : "<b>WASD</b> 이동  ·  <b>Space</b> 점프  ·  <b>마우스</b> 시점  ·  <b>E</b> 문 여닫기\n" +
-                  "<b>좌클릭 누름</b> 투척 준비(플레이어를 보면 밀치기)  ·  <b>떼기</b> 밀기/던지기  ·  " +
-                  "<b>2인 동시 누름</b> 잡고 옮기기(<b>휠</b> 회전)  ·  <b>R</b> 가구 리셋(호스트)  ·  <b>Esc</b> 커서";
+                  "<b>F</b> 재물 물기  ·  <b>R</b> 뱉기(길게: 2초마다 하나씩)  ·  <b>좌클릭</b> 플레이어 밀치기  ·  " +
+                  "<b>G</b> 헤드라이트  ·  <b>F5</b> 가구 리셋(호스트)  ·  <b>Esc</b> 커서";
 
             if (_localPlayer.CleaningController != null && _localPlayer.CleaningController.IsMopEquipped)
                 message = "<b>대걸레</b>  ·  얼룩 조준 후 <b>좌클릭</b>으로 닦기\n"

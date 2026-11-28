@@ -64,13 +64,13 @@ namespace GhostHunter.Tests.PlayMode
             // 2026-09-16 사용자 요청 — 기본값은 "파괴하지 않음"이다(FurnitureDefinition 기본값).
             var physics = ReadyFurniture();
             var target = physics.GetComponent<FurnitureGrabTarget>();
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
+            Assert.IsTrue(ServerDrag(target));
             physics.ServerSetDurability(3);
             physics.ServerApplyCollisionSpeed(20f);
             Assert.AreEqual(0, physics.Durability);
             Assert.IsFalse(physics.IsBroken);
             Assert.IsTrue(physics.IsAvailable);
-            Assert.AreEqual(1, target.HolderCount, "0이 되어도 들고 있던 홀더를 떼지 않습니다.");
+            Assert.IsTrue(target.IsDragged, "0이 되어도 끌고 있던 운반자를 떼지 않습니다.");
             Assert.IsFalse(physics.GetComponent<Renderer>().forceRenderingOff);
             Assert.IsTrue(physics.GetComponent<Collider>().enabled);
             Assert.IsFalse(physics.Rigidbody.isKinematic);
@@ -80,20 +80,19 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 운반_중_파손되면_발사하지_않고_두_홀더를_즉시_해제한다()
+        public IEnumerator 끄는_중_파손되면_운반자를_즉시_해제한다()
         {
             // 사라짐은 기본값이 꺼짐(FD-10 재확정 2026-09-16)이라 이 경로를 검증하려면 설정에서 켠다.
             SetPrivateField(Definition, "_destroyAtZeroDurability", true);
             var physics = ReadyFurniture();
             var target = physics.GetComponent<FurnitureGrabTarget>();
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
-            Assert.IsTrue(target.ServerTryAddHolder(PartnerClientId, AimOrigin, AimDirection));
+            Assert.IsTrue(ServerDrag(target));
             physics.ServerSetDurability(3);
             physics.ServerApplyCollisionSpeed(20f);
             Assert.IsTrue(physics.IsBroken);
-            Assert.AreEqual(0, target.HolderCount);
+            Assert.AreEqual(FurnitureGrabTarget.NoCarrier, target.Carrier);
             Assert.AreEqual(FurnitureState.Idle, target.State);
-            Assert.IsFalse(target.CanGrab(HostClientId));
+            Assert.IsFalse(target.CanBite);
             Assert.IsTrue(physics.GetComponent<Renderer>().forceRenderingOff);
             Assert.IsFalse(physics.GetComponent<Collider>().enabled);
             Assert.IsTrue(physics.Rigidbody.isKinematic);

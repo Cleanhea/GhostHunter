@@ -59,7 +59,7 @@ namespace GhostHunter.Gameplay.Furniture
 
         /// <summary>
         /// 내구도 0에서 가구를 없앨지 여부(FD-10). <see cref="FurnitureDefinition"/>가 정하며 기본값은
-        /// **끔**이다(2026-09-16 사용자 요청) — 끈 동안에는 0이 되어도 사라지지 않고 잡기·던지기·조립에
+        /// **끔**이다(2026-09-16 사용자 요청) — 끈 동안에는 0이 되어도 사라지지 않고 운반·조립에
         /// 계속 쓸 수 있다. 사라지는 처리는 이 한 플래그로만 켜고 끈다.
         /// </summary>
         public bool DestroysAtZeroDurability => _definition != null && _definition.DestroyAtZeroDurability;
@@ -69,9 +69,12 @@ namespace GhostHunter.Gameplay.Furniture
         /// <summary>서버가 보관해 숨긴 가구인가(부활 의식 방 비우기).</summary>
         public bool IsStowed => _stowed.Value;
 
-        public bool IsAvailable => IsSpawned && !IsBroken && !_stowed.Value
+        public bool IsAvailable => IsSpawned && !IsBroken && !_stowed.Value && !IsInMouth
             && (_poolItem == null || _poolItem.IsActive)
             && (_randomItem == null || _randomItem.IsPresent);
+
+        /// <summary>누군가의 입 안에 저장돼 숨은 가구인가(theft-system.md). 숨김·콜라이더·물리 끄기는 보관과 같다.</summary>
+        public bool IsInMouth => _grabTarget != null && _grabTarget.IsInMouth;
 
         /// <summary>스폰된 모든 가구. 개발 HUD의 내구도 라벨처럼 읽기 전용으로 순회한다.</summary>
         public static IReadOnlyList<FurnitureNetworkPhysics> All => Registry;
@@ -180,7 +183,7 @@ namespace GhostHunter.Gameplay.Furniture
         }
 
         /// <summary>
-        /// 서버 전용 — 가구를 보관한다: 모든 피어에서 숨기고 콜라이더·물리를 끈다. 잡혀 있으면 놓게 한다.
+        /// 서버 전용 — 가구를 보관한다: 모든 피어에서 숨기고 콜라이더·물리를 끈다. 물려 있으면 놓게 한다.
         /// 부활 의식 방을 비우는 데 쓴다(분해 풀이 없는 가구도 치울 수 있게). 스테이지 동안 되돌리지 않는다.
         /// </summary>
         public void ServerStow()
@@ -200,7 +203,7 @@ namespace GhostHunter.Gameplay.Furniture
             if (!IsServer || !IsAvailable || _definition == null
                 || Time.timeAsDouble < _protectedUntil
                 || (!_definition.DamageWhileHeld && _grabTarget != null
-                    && _grabTarget.State == FurnitureState.Held))
+                    && _grabTarget.State == FurnitureState.Dragged))
                 return;
 
             int damage = FurnitureCollisionDamage.Calculate(speed, _definition.DamageMinimumSpeed,
@@ -314,7 +317,7 @@ namespace GhostHunter.Gameplay.Furniture
             bool available = IsAvailable;
             foreach (Renderer renderer in _renderers)
                 if (renderer != null)
-                    renderer.forceRenderingOff = IsBroken || _stowed.Value;
+                    renderer.forceRenderingOff = IsBroken || _stowed.Value || IsInMouth;
             for (int i = 0; i < _colliders.Length; i++)
                 if (_colliders[i] != null)
                     _colliders[i].enabled = available && _colliderEnabled[i];
@@ -325,8 +328,7 @@ namespace GhostHunter.Gameplay.Furniture
             }
             _rigidbody.isKinematic = !IsServer || !available;
             _rigidbody.detectCollisions = available;
-            _rigidbody.useGravity = available
-                && (_grabTarget == null || _grabTarget.State != FurnitureState.Held);
+            _rigidbody.useGravity = available;
             if (_randomItem != null)
                 _randomItem.RefreshTargetVisibility();
             if (_poolItem != null)
@@ -337,7 +339,7 @@ namespace GhostHunter.Gameplay.Furniture
 
         private void SetDurability(int durability)
         {
-            // 없애지 않는 설정에서는 0이 되어도 들고 있던 홀더를 떼지 않는다 — 그냥 계속 쓰는 가구다.
+            // 없애지 않는 설정에서는 0이 되어도 물고 있던 운반자를 떼지 않는다 — 그냥 계속 쓰는 가구다.
             if (durability == 0 && DestroysAtZeroDurability && _grabTarget != null)
                 _grabTarget.ServerResetForPool();
             _durability.Value = durability;

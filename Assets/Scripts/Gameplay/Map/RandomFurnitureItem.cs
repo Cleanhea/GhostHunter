@@ -25,7 +25,7 @@ namespace GhostHunter.Gameplay.Map
         private NetworkTransform _networkTransform;
         private Rigidbody _body;
         private FurnitureNetworkPhysics _physics;
-        private FurnitureLauncher _launcher;
+        private FurnitureGrabTarget _grab;
         private Renderer[] _renderers;
         private Collider[] _colliders;
         private Light[] _lights;
@@ -54,7 +54,7 @@ namespace GhostHunter.Gameplay.Map
                 LinearVelocity = _body != null ? _body.linearVelocity : Vector3.zero,
                 AngularVelocity = _body != null ? _body.angularVelocity : Vector3.zero,
                 Durability = _physics != null ? _physics.Durability : 100,
-                HasLaunched = _launcher != null && _launcher.HasLaunched,
+                HasLaunched = _grab != null && _grab.HasBeenCarried,
             };
         }
 
@@ -71,8 +71,8 @@ namespace GhostHunter.Gameplay.Map
                 _physics.ServerRestoreStageDurability(snapshot.Durability);
                 _physics.ServerProtectPlacement();
             }
-            if (_launcher != null)
-                _launcher.ServerRestoreLaunchRecord(snapshot.HasLaunched);
+            if (_grab != null)
+                _grab.ServerRestoreCarryRecord(snapshot.HasLaunched);
             ApplyPresentation(IsPresent, IsWorkTarget);
             if (IsPresent && _body != null && !_body.isKinematic)
             {
@@ -83,7 +83,7 @@ namespace GhostHunter.Gameplay.Map
         }
 
         /// <summary>
-        /// 서버가 반출 구역에 들어온 목표 가구를 한 번만 완료 처리한다. 잡고 있던 플레이어를 놓게 하고
+        /// 서버가 반출 구역에 들어온 목표 가구를 한 번만 완료 처리한다. 물고 있던 플레이어를 놓게 하고
         /// 보관 위치로 치운다. 정산 집계를 위해 배치·목표 플래그는 남긴다.
         /// </summary>
         public bool ServerCompleteDelivery()
@@ -106,7 +106,7 @@ namespace GhostHunter.Gameplay.Map
             _networkTransform = GetComponent<NetworkTransform>();
             _body = GetComponent<Rigidbody>();
             _physics = GetComponent<FurnitureNetworkPhysics>();
-            _launcher = GetComponent<FurnitureLauncher>();
+            _grab = GetComponent<FurnitureGrabTarget>();
             _renderers = GetComponentsInChildren<Renderer>(true);
             _colliders = GetComponentsInChildren<Collider>(true);
             _lights = GetComponentsInChildren<Light>(true);

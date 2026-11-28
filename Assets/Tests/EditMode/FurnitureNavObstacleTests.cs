@@ -13,7 +13,6 @@ namespace GhostHunter.Tests.EditMode
     /// </summary>
     public sealed class FurnitureNavObstacleTests
     {
-        private const string ThrowSettingsPath = "Assets/Settings/Gameplay/FurnitureThrowSettings_Default.asset";
 
         private readonly List<Object> _created = new();
 
@@ -102,18 +101,6 @@ namespace GhostHunter.Tests.EditMode
                 var asset = AssetDatabase.LoadAssetAtPath<GhostPrototypeSettings>(path);
                 Assert.IsTrue(asset.CollideWithFurniture, $"{path} 가 가구 충돌을 끄고 있다");
             }
-        }
-
-        [Test]
-        public void 운반_중에도_홀더_몸과_가구는_충돌한다()
-        {
-            var created = ScriptableObject.CreateInstance<FurnitureThrowSettings>();
-            _created.Add(created);
-            Assert.IsFalse(created.CarryIgnoresHolders, "코드 기본값");
-
-            var asset = AssetDatabase.LoadAssetAtPath<FurnitureThrowSettings>(ThrowSettingsPath);
-            Assert.IsNotNull(asset, ThrowSettingsPath);
-            Assert.IsFalse(asset.CarryIgnoresHolders, "기본 설정 에셋");
         }
 
         private GameObject Create(string name, Vector3 position, Quaternion rotation)

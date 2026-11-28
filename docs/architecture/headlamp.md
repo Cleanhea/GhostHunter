@@ -11,7 +11,7 @@
 | `HeadlampBattery` | `Assets/Scripts/Gameplay/Player/HeadlampBattery.cs` | 전원·배터리·깜빡임 규칙 순수 클래스 — EditMode `HeadlampBatteryTests` |
 | `HeadlampSettings` | `Assets/Settings/Gameplay/HeadlampSettings_Default.asset` | 배터리·깜빡임·조명·효과음 튜닝값 |
 | `HeadlampChargeHud` | `Assets/Scripts/UI/HeadlampChargeHud.cs` | Player 프리팹. 로컬 소유자만 캔버스를 만들고 드릴카에서 충전되는 동안(`IsCharging && 배터리 < 최대`) 배터리 게이지를 띄운다. `MoleSkillUiSettings`로 두더지 스킬 UI와 같은 크기·색. 원 안은 목업 `ICON_HeadLight.png` 배치(위 `nn%`, 아래 아이콘), 켜져 있으면 초록·`ICON_HeadLight_on`, 꺼져 있으면 흰색·`ICON_HeadLight_off` — 검증 `ProjectWiringTests.Player_프리팹의_헤드라이트_충전_HUD_에_on_off_아이콘이_배선되어_있다` |
-| 입력 | `Player/Headlamp` (F) | `PlayerInputReader.HeadlampPressedThisFrame` |
+| 입력 | `Player/Headlamp` (**G** — 2026-11-27 F 를 물기에 내주며 옮김) | `PlayerInputReader.HeadlampPressedThisFrame` |
 | `BatteryPack` | `Assets/Scripts/Gameplay/Interaction/BatteryPack.cs`, 프리팹 `Assets/Prefabs/Map/BatteryPack.prefab` | **배터리 팩(2026-10-29, §8)** — 네트워크 오브젝트. 공유 잔량 `NetworkVariable<float>`(서버 쓰기), 청구 RPC·서버 검증·지급 RPC, 앞면 패널 글자(`TextMesh`, 코드 생성) |
 | `PlayerBatteryCharger` | `Assets/Scripts/Gameplay/Player/PlayerBatteryCharger.cs` | Player 프리팹(소유자만 동작). E 홀드·조건 판정, 충전량 적립·청구, 지급 수신, 조준 프롬프트(`OnGUI`) |
 | `BatteryPackCharging` | `Assets/Scripts/Gameplay/Player/BatteryPackCharging.cs` | 충전 속도 규칙 순수 클래스(10→+5/초→30, 해제 시 초기화) — EditMode `BatteryPackChargingTests` |

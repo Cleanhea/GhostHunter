@@ -7,6 +7,7 @@ using GhostHunter.Gameplay.Recovery;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
+using GhostHunter.Gameplay.Loot;
 
 namespace GhostHunter.Gameplay.Ghost
 {
@@ -912,7 +913,7 @@ namespace GhostHunter.Gameplay.Ghost
                     else if (speed >= _settings.WalkSpeedThreshold)
                         weight = _settings.ActivityWalkWeight;
                 }
-                if (player.TryGetComponent(out GrabController grab) && grab.IsHolding)
+                if (player.TryGetComponent(out PlayerMouth mouth) && (mouth.IsDragging || mouth.ItemCount > 0))
                     weight += _settings.ActivityCarryWeight;
                 _activity.Add(GhostRoamMemory.FloorOf(position.y), weight * elapsed);
             }

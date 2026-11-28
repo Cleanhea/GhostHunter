@@ -2,7 +2,7 @@ namespace GhostHunter.Gameplay.Player
 {
     /// <summary>
     /// 굴착 스킬이 <see cref="PlayerInputReader"/> 에 거는 조작 제한 단계(두더지 스킬 기획서 §5.5.1).
-    /// 두 단계 모두 점프·달리기·엎드리기·던지기·상호작용·탐지는 막고, 굴착 키(T)와 헤드라이트(F)는 살린다.
+    /// 두 단계 모두 점프·달리기·엎드리기·물기·뱉기·밀치기·상호작용·탐지는 막고, 굴착 키(T)와 헤드라이트(G)는 살린다.
     /// </summary>
     public enum SkillInputMode
     {

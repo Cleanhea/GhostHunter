@@ -1,12 +1,15 @@
+using GhostHunter.Gameplay.Loot;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Theft
 {
     /// <summary>
-    /// 훔칠 수 있는 귀중품 하나(theft-system.md). 조준하고 E를 누르면 서버가 확정하고, 확정되면 모든 피어에서 사라진다
-    /// (TH-Q3 확정 — 한 번만 훔칠 수 있다). 네트워크 오브젝트가 아니다 — 씬 배치 <c>NetworkObject</c> 해시 문제를 피하려고
-    /// 같은 씬 파일에서 모든 피어가 똑같이 계산하는 <see cref="Id"/>(씬 이름 + 시작 위치)로 서로를 가리킨다.
-    /// 상태(훔쳤는지)는 <see cref="StageTheftService"/> 가 들고, 전달은 <see cref="PlayerTheft"/> RPC 가 한다.
+    /// 입으로 옮기는 귀중품 하나(theft-system.md). 조준하고 F를 누르면 입 안에 저장되고(모든 피어에서 숨는다), R로 뱉으면
+    /// 그 자리 바닥에 놓인다. 반출 구역에 뱉어 넣으면 정산되고 사라진다(한 번만 정산된다).
+    /// 네트워크 오브젝트가 아니다 — 씬 배치 <c>NetworkObject</c> 해시 문제를 피하려고 같은 씬 파일에서 모든 피어가 똑같이
+    /// 계산하는 <see cref="Id"/>(씬 이름 + <b>처음</b> 위치)로 서로를 가리킨다. 뱉어서 옮겨진 뒤에도 번호는 그대로다.
+    /// 물리 몸이 없어 뱉으면 서버가 정한 착지점에 바로 놓인다. 상태는 <see cref="StageTheftService"/> 가 들고, 전달은
+    /// <see cref="PlayerTheft"/> RPC 가 한다.
     ///
     /// <b>[TEMP] 외형:</b> 귀중품 아트가 없어 프리팹의 <see cref="_size"/> 로 상자 메시를 코드에서 만든다(스케일 1 규칙).
     /// 가구 위가 아니라 고정된 바닥·붙박이 위에 둔다 — 가구에 얹으면 가구가 움직일 때 공중에 남는다.
@@ -21,6 +24,12 @@ namespace GhostHunter.Gameplay.Theft
         [Tooltip("[TEMP] 코드로 만드는 상자 외형·콜라이더 크기(m). 원점이 바닥 가운데다.")]
         [SerializeField] private Vector3 _size = new(0.24f, 0.1f, 0.16f);
 
+        [Tooltip("입 안 점유 용량. 0이면 크기(부피)로 자동 계산한다 [TEMP].")]
+        [SerializeField, Min(0)] private int _capacityOverride;
+
+        [Tooltip("무게 점수. 귀중품은 기본 0점(원문 예: 시계 0점). 1점당 이동 속도 3% 감소.")]
+        [SerializeField, Min(0)] private int _weight;
+
         [SerializeField] private MeshFilter _meshFilter;
         [SerializeField] private MeshRenderer _renderer;
         [SerializeField] private BoxCollider _collider;
@@ -30,7 +39,15 @@ namespace GhostHunter.Gameplay.Theft
         private int _id;
 
         public int Price => (int)_price;
-        public bool IsStolen { get; private set; }
+
+        /// <summary>누군가의 입 안에 있다(숨어 있다).</summary>
+        public bool IsInMouth { get; private set; }
+
+        /// <summary>반출 구역에 뱉어 넣어 정산됐다(숨어 있고 다시 물 수 없다).</summary>
+        public bool IsDelivered { get; private set; }
+
+        /// <summary>바닥에 놓여 있어 물 수 있다.</summary>
+        public bool IsAvailable => !IsInMouth && !IsDelivered;
         public Collider Collider => _collider;
         public Vector3 Size => _size;
 
@@ -71,16 +88,52 @@ namespace GhostHunter.Gameplay.Theft
                 Destroy(_runtimeMesh);
         }
 
-        /// <summary>훔쳐진 귀중품을 숨긴다(모든 피어). 다시 부르면 아무것도 하지 않는다.</summary>
-        public void MarkStolen()
+        /// <summary>점유 용량·무게·가치. 용량은 크기(부피)로 자동 계산한다([TEMP]).</summary>
+        public int Capacity => _capacityOverride > 0 ? _capacityOverride : LootRules.CapacityFromVolume(_size.x * _size.y * _size.z, 250f, 1);
+
+        public LootMetrics Metrics(MouthCarrySettings settings)
         {
-            if (IsStolen)
+            int capacity = _capacityOverride > 0 || settings == null
+                ? Capacity
+                : LootRules.CapacityFromVolume(_size.x * _size.y * _size.z, settings.CapacityPerCubicMeter, settings.MinimumCapacity);
+            return new LootMetrics(capacity, _weight, Price);
+        }
+
+        /// <summary>입 안에 넣는다(모든 피어) — 숨긴다.</summary>
+        public void MarkInMouth()
+        {
+            if (IsDelivered)
                 return;
-            IsStolen = true;
+            IsInMouth = true;
+            SetVisible(false);
+        }
+
+        /// <summary>뱉어진 자리(바닥 점, 방향)에 다시 놓는다(모든 피어).</summary>
+        public void PlaceAt(Vector3 position, float yaw)
+        {
+            if (IsDelivered)
+                return;
+            IsInMouth = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            SetVisible(true);
+        }
+
+        /// <summary>반출 정산된 귀중품을 숨긴다(모든 피어). 다시 부르면 아무것도 하지 않는다.</summary>
+        public void MarkDelivered()
+        {
+            if (IsDelivered)
+                return;
+            IsDelivered = true;
+            IsInMouth = false;
+            SetVisible(false);
+        }
+
+        private void SetVisible(bool visible)
+        {
             if (_renderer != null)
-                _renderer.enabled = false;
+                _renderer.enabled = visible;
             if (_collider != null)
-                _collider.enabled = false;
+                _collider.enabled = visible;
         }
 
         /// <summary>씬 이름과 위치(mm 반올림)의 FNV-1a 해시.</summary>

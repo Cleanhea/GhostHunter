@@ -1005,8 +1005,6 @@ GameObject:
   - component: {fileID: 31180020}
   - component: {fileID: 31180019}
   - component: {fileID: 31180018}
-  - component: {fileID: 31180017}
-  - component: {fileID: 31180016}
   - component: {fileID: 31180015}
   m_Layer: 9
   m_Name: Nightstand_0.45x0.4
@@ -1059,34 +1057,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &31180016
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 31180013}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &31180017
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 31180013}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &31180018
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1498,8 +1468,6 @@ GameObject:
   - component: {fileID: 36548178}
   - component: {fileID: 36548177}
   - component: {fileID: 36548176}
-  - component: {fileID: 36548175}
-  - component: {fileID: 36548174}
   - component: {fileID: 36548173}
   m_Layer: 9
   m_Name: Dresser_1.2x0.5
@@ -1548,34 +1516,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &36548174
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 36548171}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &36548175
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 36548171}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &36548176
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3217,8 +3157,6 @@ GameObject:
   - component: {fileID: 77803965}
   - component: {fileID: 77803964}
   - component: {fileID: 77803963}
-  - component: {fileID: 77803962}
-  - component: {fileID: 77803961}
   - component: {fileID: 77803960}
   m_Layer: 9
   m_Name: CoffeeTable_1.25x0.65
@@ -3271,34 +3209,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &77803961
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 77803958}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &77803962
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 77803958}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &77803963
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4812,8 +4722,6 @@ GameObject:
   - component: {fileID: 107388924}
   - component: {fileID: 107388923}
   - component: {fileID: 107388922}
-  - component: {fileID: 107388921}
-  - component: {fileID: 107388920}
   - component: {fileID: 107388919}
   m_Layer: 9
   m_Name: ToyChest_0.9x0.45
@@ -4858,34 +4766,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &107388920
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 107388917}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &107388921
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 107388917}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &107388922
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5105,8 +4985,6 @@ GameObject:
   - component: {fileID: 108354140}
   - component: {fileID: 108354139}
   - component: {fileID: 108354138}
-  - component: {fileID: 108354137}
-  - component: {fileID: 108354136}
   - component: {fileID: 108354135}
   m_Layer: 9
   m_Name: LivingConsole_1.6x0.45
@@ -5155,34 +5033,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &108354136
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 108354133}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &108354137
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 108354133}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &108354138
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5787,8 +5637,6 @@ GameObject:
   - component: {fileID: 121194557}
   - component: {fileID: 121194556}
   - component: {fileID: 121194555}
-  - component: {fileID: 121194554}
-  - component: {fileID: 121194553}
   - component: {fileID: 121194552}
   m_Layer: 9
   m_Name: Wardrobe_1.2x0.6
@@ -5837,34 +5685,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &121194553
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 121194550}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &121194554
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 121194550}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &121194555
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6494,8 +6314,6 @@ GameObject:
   - component: {fileID: 140874437}
   - component: {fileID: 140874436}
   - component: {fileID: 140874435}
-  - component: {fileID: 140874434}
-  - component: {fileID: 140874433}
   - component: {fileID: 140874432}
   m_Layer: 9
   m_Name: Wardrobe_1.5x0.6
@@ -6544,34 +6362,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &140874433
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 140874430}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &140874434
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 140874430}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &140874435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7730,8 +7520,6 @@ GameObject:
   - component: {fileID: 170205611}
   - component: {fileID: 170205610}
   - component: {fileID: 170205609}
-  - component: {fileID: 170205608}
-  - component: {fileID: 170205607}
   - component: {fileID: 170205606}
   m_Layer: 9
   m_Name: Crate_0.45
@@ -7776,34 +7564,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &170205607
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 170205604}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &170205608
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 170205604}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &170205609
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8721,8 +8481,6 @@ GameObject:
   - component: {fileID: 196032323}
   - component: {fileID: 196032322}
   - component: {fileID: 196032321}
-  - component: {fileID: 196032320}
-  - component: {fileID: 196032319}
   - component: {fileID: 196032318}
   m_Layer: 9
   m_Name: CoffeeTable_1.25x0.65
@@ -8775,34 +8533,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &196032319
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 196032316}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &196032320
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 196032316}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &196032321
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11074,8 +10804,6 @@ GameObject:
   - component: {fileID: 251183251}
   - component: {fileID: 251183250}
   - component: {fileID: 251183249}
-  - component: {fileID: 251183248}
-  - component: {fileID: 251183247}
   - component: {fileID: 251183246}
   m_Layer: 9
   m_Name: Shelving_2.6x0.55
@@ -11130,34 +10858,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &251183247
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 251183244}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &251183248
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 251183244}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &251183249
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11392,8 +11092,6 @@ GameObject:
   - component: {fileID: 254110456}
   - component: {fileID: 254110455}
   - component: {fileID: 254110454}
-  - component: {fileID: 254110453}
-  - component: {fileID: 254110452}
   - component: {fileID: 254110451}
   m_Layer: 9
   m_Name: TrashBin_0.3 (1)
@@ -11438,34 +11136,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &254110452
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 254110449}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &254110453
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 254110449}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &254110454
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12757,8 +12427,6 @@ GameObject:
   - component: {fileID: 291340970}
   - component: {fileID: 291340969}
   - component: {fileID: 291340968}
-  - component: {fileID: 291340967}
-  - component: {fileID: 291340966}
   - component: {fileID: 291340965}
   m_Layer: 9
   m_Name: LivingConsole_1.6x0.45
@@ -12807,34 +12475,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &291340966
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 291340963}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &291340967
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 291340963}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &291340968
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12976,8 +12616,6 @@ GameObject:
   - component: {fileID: 308402647}
   - component: {fileID: 308402646}
   - component: {fileID: 308402645}
-  - component: {fileID: 308402644}
-  - component: {fileID: 308402643}
   - component: {fileID: 308402642}
   m_Layer: 9
   m_Name: Dresser_1.2x0.5
@@ -13026,34 +12664,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &308402643
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 308402640}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &308402644
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 308402640}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &308402645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15395,8 +15005,6 @@ GameObject:
   - component: {fileID: 346413399}
   - component: {fileID: 346413398}
   - component: {fileID: 346413397}
-  - component: {fileID: 346413396}
-  - component: {fileID: 346413395}
   - component: {fileID: 346413394}
   m_Layer: 9
   m_Name: BedsideTable_0.5x0.4
@@ -15449,34 +15057,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &346413395
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 346413392}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &346413396
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 346413392}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &346413397
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17377,8 +16957,6 @@ GameObject:
   - component: {fileID: 420382049}
   - component: {fileID: 420382048}
   - component: {fileID: 420382047}
-  - component: {fileID: 420382046}
-  - component: {fileID: 420382045}
   - component: {fileID: 420382044}
   m_Layer: 9
   m_Name: SingleBed_1.0x2.0
@@ -17429,34 +17007,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &420382045
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 420382042}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &420382046
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 420382042}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &420382047
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18311,8 +17861,6 @@ GameObject:
   - component: {fileID: 441355887}
   - component: {fileID: 441355886}
   - component: {fileID: 441355885}
-  - component: {fileID: 441355884}
-  - component: {fileID: 441355883}
   - component: {fileID: 441355882}
   m_Layer: 9
   m_Name: Nightstand_0.45x0.4
@@ -18365,34 +17913,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &441355883
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 441355880}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &441355884
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 441355880}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &441355885
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19664,8 +19184,6 @@ GameObject:
   - component: {fileID: 462029976}
   - component: {fileID: 462029975}
   - component: {fileID: 462029974}
-  - component: {fileID: 462029973}
-  - component: {fileID: 462029972}
   - component: {fileID: 462029971}
   m_Layer: 9
   m_Name: Book_Stack_0.22
@@ -19710,34 +19228,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &462029972
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 462029969}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &462029973
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 462029969}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &462029974
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20359,7 +19849,6 @@ GameObject:
   m_Component:
   - component: {fileID: 475167867}
   - component: {fileID: 475167866}
-  - component: {fileID: 475167865}
   m_Layer: 0
   m_Name: PrototypeUI
   m_TagString: Untagged
@@ -20367,18 +19856,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &475167865
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 475167864}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 82db85ff0e892f74aa37d4aea8c6c27b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.UI.ChargeGaugeUI
 --- !u!114 &475167866
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20716,8 +20193,6 @@ GameObject:
   - component: {fileID: 478913774}
   - component: {fileID: 478913773}
   - component: {fileID: 478913772}
-  - component: {fileID: 478913771}
-  - component: {fileID: 478913770}
   - component: {fileID: 478913769}
   m_Layer: 9
   m_Name: Crate_0.62
@@ -20762,34 +20237,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &478913770
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 478913767}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &478913771
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 478913767}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &478913772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21212,8 +20659,6 @@ GameObject:
   - component: {fileID: 485841522}
   - component: {fileID: 485841521}
   - component: {fileID: 485841520}
-  - component: {fileID: 485841519}
-  - component: {fileID: 485841518}
   - component: {fileID: 485841517}
   m_Layer: 9
   m_Name: Vanity_1.0x0.5
@@ -21266,34 +20711,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &485841518
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 485841515}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &485841519
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 485841515}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &485841520
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21990,8 +21407,6 @@ GameObject:
   - component: {fileID: 508197938}
   - component: {fileID: 508197937}
   - component: {fileID: 508197936}
-  - component: {fileID: 508197935}
-  - component: {fileID: 508197934}
   - component: {fileID: 508197933}
   m_Layer: 9
   m_Name: Television
@@ -22038,34 +21453,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &508197934
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 508197931}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &508197935
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 508197931}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &508197936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22207,8 +21594,6 @@ GameObject:
   - component: {fileID: 509636702}
   - component: {fileID: 509636701}
   - component: {fileID: 509636700}
-  - component: {fileID: 509636699}
-  - component: {fileID: 509636698}
   - component: {fileID: 509636697}
   m_Layer: 9
   m_Name: Chair_0.5x0.5
@@ -22259,34 +21644,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &509636698
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 509636695}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &509636699
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 509636695}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &509636700
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22791,8 +22148,6 @@ GameObject:
   - component: {fileID: 523867517}
   - component: {fileID: 523867516}
   - component: {fileID: 523867515}
-  - component: {fileID: 523867514}
-  - component: {fileID: 523867513}
   - component: {fileID: 523867512}
   m_Layer: 9
   m_Name: Cup_0.12
@@ -22837,34 +22192,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &523867513
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 523867510}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &523867514
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 523867510}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &523867515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23698,8 +23025,6 @@ GameObject:
   - component: {fileID: 543806163}
   - component: {fileID: 543806162}
   - component: {fileID: 543806161}
-  - component: {fileID: 543806160}
-  - component: {fileID: 543806159}
   - component: {fileID: 543806158}
   m_Layer: 9
   m_Name: Dresser_0.8x0.45
@@ -23748,34 +23073,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &543806159
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 543806156}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &543806160
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 543806156}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &543806161
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24320,8 +23617,6 @@ GameObject:
   - component: {fileID: 552441787}
   - component: {fileID: 552441786}
   - component: {fileID: 552441785}
-  - component: {fileID: 552441784}
-  - component: {fileID: 552441783}
   - component: {fileID: 552441782}
   m_Layer: 9
   m_Name: BedsideTable_Head_0.5x0.4
@@ -24374,34 +23669,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &552441783
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 552441780}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &552441784
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 552441780}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &552441785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25019,8 +24286,6 @@ GameObject:
   - component: {fileID: 565212816}
   - component: {fileID: 565212815}
   - component: {fileID: 565212814}
-  - component: {fileID: 565212813}
-  - component: {fileID: 565212812}
   - component: {fileID: 565212811}
   m_Layer: 9
   m_Name: Crate_0.6
@@ -25065,34 +24330,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &565212812
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 565212809}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &565212813
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 565212809}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &565212814
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25839,8 +25076,6 @@ GameObject:
   - component: {fileID: 583040612}
   - component: {fileID: 583040611}
   - component: {fileID: 583040610}
-  - component: {fileID: 583040609}
-  - component: {fileID: 583040608}
   - component: {fileID: 583040607}
   m_Layer: 9
   m_Name: SingleBed_1.1x2.0
@@ -25891,34 +25126,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &583040608
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 583040605}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &583040609
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 583040605}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &583040610
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26463,8 +25670,6 @@ GameObject:
   - component: {fileID: 601605058}
   - component: {fileID: 601605057}
   - component: {fileID: 601605056}
-  - component: {fileID: 601605055}
-  - component: {fileID: 601605054}
   - component: {fileID: 601605053}
   m_Layer: 9
   m_Name: Crate_0.6
@@ -26509,34 +25714,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &601605054
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 601605051}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &601605055
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 601605051}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &601605056
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26756,8 +25933,6 @@ GameObject:
   - component: {fileID: 603175026}
   - component: {fileID: 603175025}
   - component: {fileID: 603175024}
-  - component: {fileID: 603175023}
-  - component: {fileID: 603175022}
   - component: {fileID: 603175021}
   m_Layer: 9
   m_Name: SingleBed_1.0x2.0
@@ -26808,34 +25983,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &603175022
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 603175019}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &603175023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 603175019}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &603175024
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27495,8 +26642,6 @@ GameObject:
   - component: {fileID: 620241753}
   - component: {fileID: 620241752}
   - component: {fileID: 620241751}
-  - component: {fileID: 620241750}
-  - component: {fileID: 620241749}
   - component: {fileID: 620241748}
   m_Layer: 9
   m_Name: DiningTable_1.55x0.85
@@ -27549,34 +26694,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &620241749
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 620241746}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &620241750
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 620241746}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &620241751
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28126,8 +27243,6 @@ GameObject:
   - component: {fileID: 622157044}
   - component: {fileID: 622157043}
   - component: {fileID: 622157042}
-  - component: {fileID: 622157041}
-  - component: {fileID: 622157040}
   - component: {fileID: 622157039}
   m_Layer: 9
   m_Name: Book_Stack_0.22
@@ -28172,34 +27287,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &622157040
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 622157037}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &622157041
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 622157037}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &622157042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29295,8 +28382,6 @@ GameObject:
   - component: {fileID: 638819182}
   - component: {fileID: 638819181}
   - component: {fileID: 638819180}
-  - component: {fileID: 638819179}
-  - component: {fileID: 638819178}
   - component: {fileID: 638819177}
   m_Layer: 9
   m_Name: TrashBin_0.3
@@ -29341,34 +28426,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &638819178
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 638819175}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &638819179
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 638819175}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &638819180
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31381,8 +30438,6 @@ GameObject:
   - component: {fileID: 696276947}
   - component: {fileID: 696276946}
   - component: {fileID: 696276945}
-  - component: {fileID: 696276944}
-  - component: {fileID: 696276943}
   - component: {fileID: 696276942}
   m_Layer: 9
   m_Name: Book_Stack_0.22
@@ -31427,34 +30482,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &696276943
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 696276940}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &696276944
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 696276940}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &696276945
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31903,8 +30930,6 @@ GameObject:
   - component: {fileID: 707836547}
   - component: {fileID: 707836546}
   - component: {fileID: 707836545}
-  - component: {fileID: 707836544}
-  - component: {fileID: 707836543}
   - component: {fileID: 707836542}
   m_Layer: 9
   m_Name: Crate_0.62
@@ -31949,34 +30974,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &707836543
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 707836540}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &707836544
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 707836540}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &707836545
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32637,8 +31634,6 @@ GameObject:
   - component: {fileID: 719035759}
   - component: {fileID: 719035758}
   - component: {fileID: 719035757}
-  - component: {fileID: 719035756}
-  - component: {fileID: 719035755}
   - component: {fileID: 719035754}
   m_Layer: 9
   m_Name: Crate_0.45
@@ -32683,34 +31678,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &719035755
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 719035752}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &719035756
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 719035752}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &719035757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33046,8 +32013,6 @@ GameObject:
   - component: {fileID: 719990243}
   - component: {fileID: 719990242}
   - component: {fileID: 719990241}
-  - component: {fileID: 719990240}
-  - component: {fileID: 719990239}
   - component: {fileID: 719990238}
   m_Layer: 9
   m_Name: Book_Stack_0.22
@@ -33092,34 +32057,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &719990239
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 719990236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &719990240
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 719990236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &719990241
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -36414,8 +35351,6 @@ GameObject:
   - component: {fileID: 784382071}
   - component: {fileID: 784382070}
   - component: {fileID: 784382069}
-  - component: {fileID: 784382068}
-  - component: {fileID: 784382067}
   - component: {fileID: 784382066}
   m_Layer: 9
   m_Name: SingleBed_1.1x2.0
@@ -36466,34 +35401,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &784382067
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 784382064}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &784382068
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 784382064}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &784382069
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37265,8 +36172,6 @@ GameObject:
   - component: {fileID: 799031647}
   - component: {fileID: 799031646}
   - component: {fileID: 799031645}
-  - component: {fileID: 799031644}
-  - component: {fileID: 799031643}
   - component: {fileID: 799031642}
   m_Layer: 9
   m_Name: Dresser_1.2x0.5
@@ -37315,34 +36220,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &799031643
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 799031640}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &799031644
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 799031640}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &799031645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38860,8 +37737,6 @@ GameObject:
   - component: {fileID: 826000645}
   - component: {fileID: 826000644}
   - component: {fileID: 826000643}
-  - component: {fileID: 826000642}
-  - component: {fileID: 826000641}
   - component: {fileID: 826000640}
   m_Layer: 9
   m_Name: Bookshelf_0.9x0.3
@@ -38916,34 +37791,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &826000641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 826000638}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &826000642
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 826000638}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &826000643
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39965,8 +38812,6 @@ GameObject:
   - component: {fileID: 848685160}
   - component: {fileID: 848685159}
   - component: {fileID: 848685158}
-  - component: {fileID: 848685157}
-  - component: {fileID: 848685156}
   - component: {fileID: 848685155}
   m_Layer: 9
   m_Name: LaundryBasket_0.5x0.4
@@ -40011,34 +38856,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &848685156
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 848685153}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &848685157
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 848685153}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &848685158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42051,8 +40868,6 @@ GameObject:
   - component: {fileID: 911951003}
   - component: {fileID: 911951002}
   - component: {fileID: 911951001}
-  - component: {fileID: 911951000}
-  - component: {fileID: 911950999}
   - component: {fileID: 911950998}
   m_Layer: 9
   m_Name: Television
@@ -42099,34 +40914,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &911950999
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 911950996}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &911951000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 911950996}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &911951001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42853,8 +41640,6 @@ GameObject:
   - component: {fileID: 926209454}
   - component: {fileID: 926209453}
   - component: {fileID: 926209452}
-  - component: {fileID: 926209451}
-  - component: {fileID: 926209450}
   - component: {fileID: 926209449}
   m_Layer: 9
   m_Name: Sofa_2.2x0.9
@@ -42909,34 +41694,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &926209450
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 926209447}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &926209451
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 926209447}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &926209452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43955,8 +42712,6 @@ GameObject:
   - component: {fileID: 954243084}
   - component: {fileID: 954243083}
   - component: {fileID: 954243082}
-  - component: {fileID: 954243081}
-  - component: {fileID: 954243080}
   - component: {fileID: 954243079}
   m_Layer: 9
   m_Name: Chair_0.5x0.5
@@ -44007,34 +42762,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &954243080
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 954243077}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &954243081
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 954243077}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &954243082
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44289,8 +43016,6 @@ GameObject:
   - component: {fileID: 955058176}
   - component: {fileID: 955058175}
   - component: {fileID: 955058174}
-  - component: {fileID: 955058173}
-  - component: {fileID: 955058172}
   - component: {fileID: 955058171}
   m_Layer: 9
   m_Name: DeskChair_0.55x0.55
@@ -44341,34 +43066,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &955058172
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 955058169}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &955058173
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 955058169}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &955058174
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45298,8 +43995,6 @@ GameObject:
   - component: {fileID: 972086759}
   - component: {fileID: 972086758}
   - component: {fileID: 972086757}
-  - component: {fileID: 972086756}
-  - component: {fileID: 972086755}
   - component: {fileID: 972086754}
   m_Layer: 9
   m_Name: Bookshelf_0.9x0.3
@@ -45354,34 +44049,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &972086755
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 972086752}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &972086756
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 972086752}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &972086757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47756,8 +46423,6 @@ GameObject:
   - component: {fileID: 1026000933}
   - component: {fileID: 1026000932}
   - component: {fileID: 1026000931}
-  - component: {fileID: 1026000930}
-  - component: {fileID: 1026000929}
   - component: {fileID: 1026000928}
   m_Layer: 9
   m_Name: Crate_0.62
@@ -47802,34 +46467,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1026000929
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1026000926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1026000930
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1026000926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1026000931
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -48548,8 +47185,6 @@ GameObject:
   - component: {fileID: 1037535056}
   - component: {fileID: 1037535055}
   - component: {fileID: 1037535054}
-  - component: {fileID: 1037535053}
-  - component: {fileID: 1037535052}
   - component: {fileID: 1037535051}
   m_Layer: 9
   m_Name: CosmeticBox_0.25
@@ -48594,34 +47229,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1037535052
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1037535049}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1037535053
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1037535049}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1037535054
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -49429,8 +48036,6 @@ GameObject:
   - component: {fileID: 1054772231}
   - component: {fileID: 1054772230}
   - component: {fileID: 1054772229}
-  - component: {fileID: 1054772228}
-  - component: {fileID: 1054772227}
   - component: {fileID: 1054772226}
   m_Layer: 9
   m_Name: Cup_0.12
@@ -49486,34 +48091,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1054772227
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1054772224}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1054772228
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1054772224}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1054772229
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -49812,8 +48389,6 @@ GameObject:
   - component: {fileID: 1056835146}
   - component: {fileID: 1056835145}
   - component: {fileID: 1056835144}
-  - component: {fileID: 1056835143}
-  - component: {fileID: 1056835142}
   - component: {fileID: 1056835141}
   m_Layer: 9
   m_Name: DeskChair_0.55x0.55
@@ -49864,34 +48439,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1056835142
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1056835139}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1056835143
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1056835139}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1056835144
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -50658,8 +49205,6 @@ GameObject:
   - component: {fileID: 1073515427}
   - component: {fileID: 1073515426}
   - component: {fileID: 1073515425}
-  - component: {fileID: 1073515424}
-  - component: {fileID: 1073515423}
   - component: {fileID: 1073515422}
   m_Layer: 9
   m_Name: Cup_0.12
@@ -50704,34 +49249,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1073515423
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1073515420}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1073515424
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1073515420}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1073515425
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51041,8 +49558,6 @@ GameObject:
   - component: {fileID: 1080809246}
   - component: {fileID: 1080809245}
   - component: {fileID: 1080809244}
-  - component: {fileID: 1080809243}
-  - component: {fileID: 1080809242}
   - component: {fileID: 1080809241}
   m_Layer: 9
   m_Name: Sofa_2.2x0.9
@@ -51097,34 +49612,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1080809242
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1080809239}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1080809243
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1080809239}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1080809244
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51785,8 +50272,6 @@ GameObject:
   - component: {fileID: 1093691751}
   - component: {fileID: 1093691750}
   - component: {fileID: 1093691749}
-  - component: {fileID: 1093691748}
-  - component: {fileID: 1093691747}
   - component: {fileID: 1093691746}
   m_Layer: 9
   m_Name: Wardrobe_1.2x0.6
@@ -51835,34 +50320,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1093691747
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1093691744}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1093691748
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1093691744}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1093691749
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52209,8 +50666,6 @@ GameObject:
   - component: {fileID: 1104553585}
   - component: {fileID: 1104553584}
   - component: {fileID: 1104553583}
-  - component: {fileID: 1104553582}
-  - component: {fileID: 1104553581}
   - component: {fileID: 1104553580}
   m_Layer: 9
   m_Name: StorageChest_0.9x0.45
@@ -52255,34 +50710,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1104553581
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1104553578}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1104553582
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1104553578}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1104553583
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -53992,8 +52419,6 @@ GameObject:
   - component: {fileID: 1150816429}
   - component: {fileID: 1150816428}
   - component: {fileID: 1150816427}
-  - component: {fileID: 1150816426}
-  - component: {fileID: 1150816425}
   - component: {fileID: 1150816424}
   m_Layer: 9
   m_Name: Book_Stack_0.22
@@ -54038,34 +52463,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1150816425
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1150816422}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1150816426
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1150816422}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1150816427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55998,8 +54395,6 @@ GameObject:
   - component: {fileID: 1186792159}
   - component: {fileID: 1186792158}
   - component: {fileID: 1186792157}
-  - component: {fileID: 1186792156}
-  - component: {fileID: 1186792155}
   - component: {fileID: 1186792154}
   m_Layer: 9
   m_Name: Chair_0.5x0.5
@@ -56050,34 +54445,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1186792155
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1186792152}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1186792156
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1186792152}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1186792157
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -58068,8 +56435,6 @@ GameObject:
   - component: {fileID: 1222511502}
   - component: {fileID: 1222511501}
   - component: {fileID: 1222511500}
-  - component: {fileID: 1222511499}
-  - component: {fileID: 1222511498}
   - component: {fileID: 1222511497}
   m_Layer: 9
   m_Name: Shelving_1.65x0.45
@@ -58124,34 +56489,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1222511498
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1222511495}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1222511499
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1222511495}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1222511500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -58293,8 +56630,6 @@ GameObject:
   - component: {fileID: 1222560880}
   - component: {fileID: 1222560879}
   - component: {fileID: 1222560878}
-  - component: {fileID: 1222560877}
-  - component: {fileID: 1222560876}
   - component: {fileID: 1222560875}
   m_Layer: 9
   m_Name: Wardrobe_1.2x0.6
@@ -58343,34 +56678,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1222560876
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1222560873}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1222560877
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1222560873}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1222560878
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60498,8 +58805,6 @@ GameObject:
   - component: {fileID: 1291232165}
   - component: {fileID: 1291232164}
   - component: {fileID: 1291232163}
-  - component: {fileID: 1291232162}
-  - component: {fileID: 1291232161}
   - component: {fileID: 1291232160}
   m_Layer: 9
   m_Name: Desk_1.0x0.5
@@ -60552,34 +58857,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1291232161
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1291232158}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1291232162
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1291232158}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1291232163
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -62814,8 +61091,6 @@ GameObject:
   - component: {fileID: 1344574531}
   - component: {fileID: 1344574530}
   - component: {fileID: 1344574529}
-  - component: {fileID: 1344574528}
-  - component: {fileID: 1344574527}
   - component: {fileID: 1344574526}
   m_Layer: 9
   m_Name: Cup_0.12
@@ -62860,34 +61135,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1344574527
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1344574524}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1344574528
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1344574524}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1344574529
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -63220,8 +61467,6 @@ GameObject:
   - component: {fileID: 1355321779}
   - component: {fileID: 1355321778}
   - component: {fileID: 1355321777}
-  - component: {fileID: 1355321776}
-  - component: {fileID: 1355321775}
   - component: {fileID: 1355321774}
   m_Layer: 9
   m_Name: BedsideTable_Foot_0.5x0.4
@@ -63274,34 +61519,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1355321775
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1355321772}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1355321776
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1355321772}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1355321777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -63742,8 +61959,6 @@ GameObject:
   - component: {fileID: 1367456298}
   - component: {fileID: 1367456297}
   - component: {fileID: 1367456296}
-  - component: {fileID: 1367456295}
-  - component: {fileID: 1367456294}
   - component: {fileID: 1367456293}
   m_Layer: 9
   m_Name: VanityStool_0.45x0.45
@@ -63794,34 +62009,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1367456294
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1367456291}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1367456295
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1367456291}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1367456296
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -64076,8 +62263,6 @@ GameObject:
   - component: {fileID: 1370180339}
   - component: {fileID: 1370180338}
   - component: {fileID: 1370180337}
-  - component: {fileID: 1370180336}
-  - component: {fileID: 1370180335}
   - component: {fileID: 1370180334}
   m_Layer: 9
   m_Name: Wardrobe_1.2x0.6
@@ -64126,34 +62311,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1370180335
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1370180332}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1370180336
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1370180332}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1370180337
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -66549,8 +64706,6 @@ GameObject:
   - component: {fileID: 1427479008}
   - component: {fileID: 1427479007}
   - component: {fileID: 1427479006}
-  - component: {fileID: 1427479005}
-  - component: {fileID: 1427479004}
   - component: {fileID: 1427479003}
   m_Layer: 9
   m_Name: DiningTable_1.55x0.85
@@ -66603,34 +64758,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1427479004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427479001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1427479005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427479001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1427479006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -67382,8 +65509,6 @@ GameObject:
   - component: {fileID: 1442237562}
   - component: {fileID: 1442237561}
   - component: {fileID: 1442237560}
-  - component: {fileID: 1442237559}
-  - component: {fileID: 1442237558}
   - component: {fileID: 1442237557}
   m_Layer: 9
   m_Name: Shelving_1.65x0.45
@@ -67438,34 +65563,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1442237558
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1442237555}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1442237559
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1442237555}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1442237560
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69111,8 +67208,6 @@ GameObject:
   - component: {fileID: 1483440709}
   - component: {fileID: 1483440708}
   - component: {fileID: 1483440707}
-  - component: {fileID: 1483440706}
-  - component: {fileID: 1483440705}
   - component: {fileID: 1483440704}
   m_Layer: 9
   m_Name: LaundryBasket_0.5x0.4
@@ -69157,34 +67252,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1483440705
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1483440702}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1483440706
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1483440702}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1483440707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69809,8 +67876,6 @@ GameObject:
   - component: {fileID: 1500995987}
   - component: {fileID: 1500995986}
   - component: {fileID: 1500995985}
-  - component: {fileID: 1500995984}
-  - component: {fileID: 1500995983}
   - component: {fileID: 1500995982}
   m_Layer: 9
   m_Name: DeskChair_0.55x0.55
@@ -69861,34 +67926,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1500995983
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1500995980}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1500995984
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1500995980}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1500995985
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -70323,8 +68360,6 @@ GameObject:
   - component: {fileID: 1505813346}
   - component: {fileID: 1505813345}
   - component: {fileID: 1505813344}
-  - component: {fileID: 1505813343}
-  - component: {fileID: 1505813342}
   - component: {fileID: 1505813341}
   m_Layer: 9
   m_Name: Desk_1.2x0.6
@@ -70377,34 +68412,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1505813342
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1505813339}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1505813343
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1505813339}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1505813344
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -70748,8 +68755,6 @@ GameObject:
   - component: {fileID: 1509119038}
   - component: {fileID: 1509119037}
   - component: {fileID: 1509119036}
-  - component: {fileID: 1509119035}
-  - component: {fileID: 1509119034}
   - component: {fileID: 1509119033}
   m_Layer: 9
   m_Name: VanityStool_0.45x0.45
@@ -70800,34 +68805,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1509119034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1509119031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1509119035
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1509119031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1509119036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -71505,8 +69482,6 @@ GameObject:
   - component: {fileID: 1518764850}
   - component: {fileID: 1518764849}
   - component: {fileID: 1518764848}
-  - component: {fileID: 1518764847}
-  - component: {fileID: 1518764846}
   - component: {fileID: 1518764845}
   m_Layer: 9
   m_Name: Nightstand_0.45x0.4
@@ -71559,34 +69534,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1518764846
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1518764843}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1518764847
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1518764843}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1518764848
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -72394,8 +70341,6 @@ GameObject:
   - component: {fileID: 1536101184}
   - component: {fileID: 1536101183}
   - component: {fileID: 1536101182}
-  - component: {fileID: 1536101181}
-  - component: {fileID: 1536101180}
   - component: {fileID: 1536101179}
   m_Layer: 9
   m_Name: Desk_1.2x0.6
@@ -72448,34 +70393,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1536101180
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1536101177}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1536101181
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1536101177}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1536101182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -75901,8 +73818,6 @@ GameObject:
   - component: {fileID: 1615981172}
   - component: {fileID: 1615981171}
   - component: {fileID: 1615981170}
-  - component: {fileID: 1615981169}
-  - component: {fileID: 1615981168}
   - component: {fileID: 1615981167}
   m_Layer: 9
   m_Name: Bookshelf_0.9x0.3
@@ -75957,34 +73872,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1615981168
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1615981165}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1615981169
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1615981165}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1615981170
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -77543,8 +75430,6 @@ GameObject:
   - component: {fileID: 1654905666}
   - component: {fileID: 1654905665}
   - component: {fileID: 1654905664}
-  - component: {fileID: 1654905663}
-  - component: {fileID: 1654905662}
   - component: {fileID: 1654905661}
   m_Layer: 9
   m_Name: Bookshelf_0.9x0.3
@@ -77599,34 +75484,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1654905662
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1654905659}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1654905663
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1654905659}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1654905664
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79324,8 +77181,6 @@ GameObject:
   - component: {fileID: 1702297226}
   - component: {fileID: 1702297225}
   - component: {fileID: 1702297224}
-  - component: {fileID: 1702297223}
-  - component: {fileID: 1702297222}
   - component: {fileID: 1702297221}
   m_Layer: 9
   m_Name: Crate_0.45
@@ -79381,34 +77236,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1702297222
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1702297219}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1702297223
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1702297219}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1702297224
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79910,8 +77737,6 @@ GameObject:
   - component: {fileID: 1710102385}
   - component: {fileID: 1710102384}
   - component: {fileID: 1710102383}
-  - component: {fileID: 1710102382}
-  - component: {fileID: 1710102381}
   - component: {fileID: 1710102380}
   m_Layer: 9
   m_Name: Chair_0.5x0.5
@@ -79962,34 +77787,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1710102381
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1710102378}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1710102382
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1710102378}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1710102383
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83580,8 +81377,6 @@ GameObject:
   - component: {fileID: 1792185186}
   - component: {fileID: 1792185185}
   - component: {fileID: 1792185184}
-  - component: {fileID: 1792185183}
-  - component: {fileID: 1792185182}
   - component: {fileID: 1792185181}
   m_Layer: 9
   m_Name: Crate_0.45
@@ -83637,34 +81432,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1792185182
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1792185179}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1792185183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1792185179}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1792185184
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86101,8 +83868,6 @@ GameObject:
   - component: {fileID: 1848559314}
   - component: {fileID: 1848559313}
   - component: {fileID: 1848559312}
-  - component: {fileID: 1848559311}
-  - component: {fileID: 1848559310}
   - component: {fileID: 1848559309}
   m_Layer: 9
   m_Name: TrashBin_0.3
@@ -86147,34 +83912,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1848559310
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1848559307}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1848559311
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1848559307}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1848559312
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -87962,8 +85699,6 @@ GameObject:
   - component: {fileID: 1888876241}
   - component: {fileID: 1888876240}
   - component: {fileID: 1888876239}
-  - component: {fileID: 1888876238}
-  - component: {fileID: 1888876237}
   - component: {fileID: 1888876236}
   m_Layer: 9
   m_Name: Wardrobe_1.5x0.6
@@ -88012,34 +85747,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1888876237
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1888876234}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1888876238
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1888876234}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1888876239
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -88955,8 +86662,6 @@ GameObject:
   - component: {fileID: 1904539533}
   - component: {fileID: 1904539532}
   - component: {fileID: 1904539531}
-  - component: {fileID: 1904539530}
-  - component: {fileID: 1904539529}
   - component: {fileID: 1904539528}
   m_Layer: 9
   m_Name: Desk_1.0x0.5
@@ -89009,34 +86714,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1904539529
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1904539526}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1904539530
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1904539526}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1904539531
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -90018,8 +87695,6 @@ GameObject:
   - component: {fileID: 1937379379}
   - component: {fileID: 1937379378}
   - component: {fileID: 1937379377}
-  - component: {fileID: 1937379376}
-  - component: {fileID: 1937379375}
   - component: {fileID: 1937379374}
   m_Layer: 9
   m_Name: Desk_1.2x0.6
@@ -90072,34 +87747,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1937379375
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1937379372}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1937379376
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1937379372}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1937379377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -91081,7 +88728,6 @@ MonoBehaviour:
   - {fileID: 1442237564}
   - {fileID: 478913779}
   - {fileID: 1702297220}
-  _resetKey: 32
 --- !u!4 &1950932145
 Transform:
   m_ObjectHideFlags: 0
@@ -91224,8 +88870,6 @@ GameObject:
   - component: {fileID: 1955842493}
   - component: {fileID: 1955842492}
   - component: {fileID: 1955842491}
-  - component: {fileID: 1955842490}
-  - component: {fileID: 1955842489}
   - component: {fileID: 1955842488}
   m_Layer: 9
   m_Name: Chair_0.5x0.5
@@ -91276,34 +88920,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1955842489
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1955842486}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1955842490
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1955842486}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1955842491
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -91558,8 +89174,6 @@ GameObject:
   - component: {fileID: 1958389700}
   - component: {fileID: 1958389699}
   - component: {fileID: 1958389698}
-  - component: {fileID: 1958389697}
-  - component: {fileID: 1958389696}
   - component: {fileID: 1958389695}
   m_Layer: 9
   m_Name: Dresser_0.8x0.45
@@ -91608,34 +89222,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1958389696
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1958389693}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1958389697
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1958389693}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1958389698
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -91780,8 +89366,6 @@ GameObject:
   - component: {fileID: 1964376523}
   - component: {fileID: 1964376522}
   - component: {fileID: 1964376521}
-  - component: {fileID: 1964376520}
-  - component: {fileID: 1964376519}
   - component: {fileID: 1964376518}
   m_Layer: 9
   m_Name: TrashBin_0.3
@@ -91826,34 +89410,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1964376519
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1964376516}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1964376520
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1964376516}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1964376521
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -92166,8 +89722,6 @@ GameObject:
   - component: {fileID: 1968430102}
   - component: {fileID: 1968430101}
   - component: {fileID: 1968430100}
-  - component: {fileID: 1968430099}
-  - component: {fileID: 1968430098}
   - component: {fileID: 1968430097}
   m_Layer: 9
   m_Name: StorageChest_0.9x0.45
@@ -92212,34 +89766,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1968430098
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1968430095}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1968430099
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1968430095}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1968430100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -92639,8 +90165,6 @@ GameObject:
   - component: {fileID: 1978081401}
   - component: {fileID: 1978081400}
   - component: {fileID: 1978081399}
-  - component: {fileID: 1978081398}
-  - component: {fileID: 1978081397}
   - component: {fileID: 1978081396}
   m_Layer: 9
   m_Name: Chair_0.5x0.5
@@ -92691,34 +90215,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1978081397
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1978081394}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1978081398
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1978081394}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1978081399
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -93661,8 +91157,6 @@ GameObject:
   - component: {fileID: 1988288573}
   - component: {fileID: 1988288572}
   - component: {fileID: 1988288571}
-  - component: {fileID: 1988288570}
-  - component: {fileID: 1988288569}
   - component: {fileID: 1988288568}
   m_Layer: 9
   m_Name: Nightstand_0.45x0.4
@@ -93715,34 +91209,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &1988288569
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1988288566}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &1988288570
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1988288566}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &1988288571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -95115,8 +92581,6 @@ GameObject:
   - component: {fileID: 2020567732}
   - component: {fileID: 2020567731}
   - component: {fileID: 2020567730}
-  - component: {fileID: 2020567729}
-  - component: {fileID: 2020567728}
   - component: {fileID: 2020567727}
   m_Layer: 9
   m_Name: Vanity_1.0x0.5
@@ -95169,34 +92633,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &2020567728
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2020567725}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &2020567729
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2020567725}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &2020567730
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -97311,8 +94747,6 @@ GameObject:
   - component: {fileID: 2078785402}
   - component: {fileID: 2078785401}
   - component: {fileID: 2078785400}
-  - component: {fileID: 2078785399}
-  - component: {fileID: 2078785398}
   - component: {fileID: 2078785397}
   m_Layer: 9
   m_Name: DoubleBed_1.6x2.0
@@ -97363,34 +94797,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &2078785398
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2078785395}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &2078785399
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2078785395}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &2078785400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -98045,8 +95451,6 @@ GameObject:
   - component: {fileID: 2094651116}
   - component: {fileID: 2094651115}
   - component: {fileID: 2094651114}
-  - component: {fileID: 2094651113}
-  - component: {fileID: 2094651112}
   - component: {fileID: 2094651111}
   m_Layer: 9
   m_Name: DoubleBed_1.6x2.0
@@ -98097,34 +95501,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &2094651112
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2094651109}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &2094651113
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2094651109}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &2094651114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99147,8 +96523,6 @@ GameObject:
   - component: {fileID: 2118655621}
   - component: {fileID: 2118655620}
   - component: {fileID: 2118655619}
-  - component: {fileID: 2118655618}
-  - component: {fileID: 2118655617}
   - component: {fileID: 2118655616}
   m_Layer: 9
   m_Name: TrashBin_0.3
@@ -99193,34 +96567,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &2118655617
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2118655614}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &2118655618
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2118655614}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &2118655619
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -100813,8 +98159,6 @@ GameObject:
   - component: {fileID: 2142801631}
   - component: {fileID: 2142801630}
   - component: {fileID: 2142801629}
-  - component: {fileID: 2142801628}
-  - component: {fileID: 2142801627}
   - component: {fileID: 2142801626}
   m_Layer: 9
   m_Name: LaundryBasket_0.5x0.4
@@ -100859,34 +98203,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &2142801627
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2142801624}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &2142801628
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2142801624}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &2142801629
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -101309,8 +98625,6 @@ GameObject:
   - component: {fileID: 2144637424}
   - component: {fileID: 2144637423}
   - component: {fileID: 2144637422}
-  - component: {fileID: 2144637421}
-  - component: {fileID: 2144637420}
   - component: {fileID: 2144637419}
   m_Layer: 9
   m_Name: SingleBed_1.0x2.0
@@ -101361,34 +98675,6 @@ MonoBehaviour:
   _mineColor: {r: 0.1, g: 1, b: 0.9, a: 1}
   _partnerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _cooperativeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
---- !u!114 &2144637420
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2144637417}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9aac9d35af0d10743ad878f5b1dc8453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureLauncher
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
---- !u!114 &2144637421
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2144637417}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e09c504f8a08d6498e7caf8f080219f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.Runtime::GhostHunter.Furniture.FurnitureHoverMotor
-  ShowTopMostFoldoutHeaderGroup: 1
-  _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
 --- !u!114 &2144637422
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -21,7 +21,7 @@ GhostHunter 저장소에서 가구 분해·조립 아이템(가구용 멀티 드
 3. 가장 가까운 선례 — **청소 시스템**. 구조를 그대로 따를 수 있는지 먼저 검토하라.
    `docs/project/cleaning-system.md`, `docs/architecture/cleaning-system.md`,
    `docs/architecture/decisions/ADR-0014-server-cleaning-prototype.md`.
-4. `docs/architecture/furniture-physics.md`, `throw-system.md`, `map-generation.md`(작업 대상 가구·반출),
+4. `docs/architecture/furniture-physics.md`, `map-generation.md`(작업 대상 가구·반출),
    `networking.md`, `player-controller.md`, `quick-slot.md`.
 5. `docs/architecture/decisions/ADR-0009-scene-placed-level-objects.md`,
    `ADR-0010-server-authoritative-furniture-physics.md` — **이번 작업의 최대 쟁점이다**(§3 함정 1).

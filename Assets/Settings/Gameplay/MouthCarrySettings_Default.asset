@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f44522bf6d7de644ab7b60467154022a, type: 3}
+  m_Name: MouthCarrySettings_Default
+  m_EditorClassIdentifier: 
+  _biteRange: 2
+  _mouthCapacity: 100
+  _capacityPerCubicMeter: 250
+  _minimumCapacity: 1
+  _weightPerKilogram: 0.25
+  _speedPenaltyPerWeight: 0.03
+  _maxSpeedPenalty: 0.6
+  _cheekStage1: 30
+  _cheekStage2: 60
+  _cheekStage3: 90
+  _spitRepeatInterval: 2
+  _spitDistance: 0.5
+  _spitForwardSpeed: 3
+  _spitUpwardSpeed: 1.5
+  _valuableSpitDistance: 1
+  _spitServerMinInterval: 0.1
+  _mouthHeight: 0.8
+  _mouthForward: 0.3
+  _dragSnapSeconds: 0.2
+  _dragStiffness: 600
+  _dragDampingRatio: 0.9
+  _dragMaxAcceleration: 80
+  _dragAngularDamping: 1.5
+  _dragBreakDistance: 1
+  _dragBreakSeconds: 0.4
+  _priceTwoMaxCapacity: 25
+  _priceThreeMaxCapacity: 50
+  _shoveMaxDistance: 2
+  _shoveMaxSpeed: 9
+  _shoveUpwardSpeed: 2
+  _shoveCooldown: 0.6

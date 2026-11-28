@@ -8,6 +8,7 @@ using GhostHunter.Gameplay.Sanity;
 using GhostHunter.Gameplay.Recovery;
 using Unity.Netcode;
 using UnityEngine;
+using GhostHunter.Gameplay.Loot;
 
 namespace GhostHunter.Gameplay.Player
 {
@@ -55,7 +56,7 @@ namespace GhostHunter.Gameplay.Player
         [SerializeField] private FurnitureDriverCatalog _catalog;
 
         private FurnitureTargeter _targeter;
-        private GrabController _grab;
+        private PlayerMouth _mouth;
         private SanityNetworkState _sanity;
         private MoleBurrowController _burrow;
         private ILocalPlayerContext _localPlayer;
@@ -135,7 +136,7 @@ namespace GhostHunter.Gameplay.Player
         private void Awake()
         {
             _targeter = GetComponent<FurnitureTargeter>();
-            _grab = GetComponent<GrabController>();
+            _mouth = GetComponent<PlayerMouth>();
             _sanity = GetComponent<SanityNetworkState>();
             _burrow = GetComponent<MoleBurrowController>();
         }
@@ -499,7 +500,7 @@ namespace GhostHunter.Gameplay.Player
             && !_input.IsSkillInputLocked && !_input.IsWheelInputLocked && CanUseGate();
 
         private bool CanUseGate() => (_sanity == null || _sanity.HasSanity)
-            && (_grab == null || !_grab.IsHolding) && (_burrow == null || !_burrow.IsBurrowed);
+            && (_mouth == null || !_mouth.IsDragging) && (_burrow == null || !_burrow.IsBurrowed);
 
         private bool IsDriverSlot(int index)
         {

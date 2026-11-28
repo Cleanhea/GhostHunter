@@ -118,7 +118,7 @@ namespace GhostHunter.UI
             return !input.IsGameplayInputLocked
                 && !input.IsSkillInputLocked
                 && (_localPlayer.Sanity == null || _localPlayer.Sanity.HasSanity)
-                && (_localPlayer.GrabController == null || !_localPlayer.GrabController.IsHolding);
+                && (_localPlayer.Mouth == null || !_localPlayer.Mouth.IsDragging);
         }
 
         private bool CanRemainOpen(PlayerInputReader input)

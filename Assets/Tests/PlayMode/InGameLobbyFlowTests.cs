@@ -426,11 +426,11 @@ namespace GhostHunter.Tests.PlayMode
             foreach (var item in furniture.Items)
             {
                 var grab = item.GetComponent<GhostHunter.Gameplay.Furniture.FurnitureGrabTarget>();
-                Assert.IsTrue(grab.ServerTryAddHolder(NetworkManager.Singleton.LocalClientId,
-                    item.transform.position + Vector3.up, Vector3.forward), item.name);
-                Assert.AreEqual(GhostHunter.Gameplay.Furniture.FurnitureState.ThrowReady, grab.State);
-                grab.ServerForceRelease(NetworkManager.Singleton.LocalClientId);
-                Assert.AreEqual(0, grab.HolderCount);
+                Assert.IsTrue(grab.CanBite, item.name);
+                Assert.IsTrue(grab.ServerEnterMouth(NetworkManager.Singleton.LocalClientId), item.name);
+                Assert.AreEqual(GhostHunter.Gameplay.Furniture.FurnitureState.InMouth, grab.State);
+                grab.ServerResetForPool();
+                Assert.AreEqual(GhostHunter.Gameplay.Furniture.FurnitureState.Idle, grab.State);
             }
             yield return WalkStage2Passages();
             var target = Array.Find(furniture.Items, item => item.IsWorkTarget);
@@ -772,16 +772,17 @@ namespace GhostHunter.Tests.PlayMode
             Assert.Greater(layouts.Count, 1);
 
             var chair = Array.Find(furniture.Items, item => item.PoolId == "TutorialChair");
-            var launcher = chair.GetComponent<GhostHunter.Gameplay.Furniture.FurnitureLauncher>();
-            Assert.IsFalse(launcher.HasLaunched);
-            launcher.ServerLaunch(Vector3.forward, .1f, 1);
-            Assert.IsTrue(launcher.HasLaunched);
+            var chairGrab = chair.GetComponent<GhostHunter.Gameplay.Furniture.FurnitureGrabTarget>();
+            Assert.IsFalse(chairGrab.HasBeenCarried);
+            Assert.IsTrue(chairGrab.ServerEnterMouth(NetworkManager.Singleton.LocalClientId));
+            Assert.IsTrue(chairGrab.HasBeenCarried);
+            chairGrab.ServerResetForPool();
             var launchState = chair.CaptureStageState();
-            Assert.IsTrue(launchState.HasLaunched);
-            launcher.ServerRestoreLaunchRecord(false);
-            Assert.IsFalse(launcher.HasLaunched);
+            Assert.IsTrue(launchState.HasLaunched, "스냅샷 칸 이름은 옛 것(HasLaunched)이고 '한 번이라도 물렸는가'를 싣는다");
+            chairGrab.ServerRestoreCarryRecord(false);
+            Assert.IsFalse(chairGrab.HasBeenCarried);
             Assert.IsTrue(chair.ServerRestoreStageState(launchState));
-            Assert.IsTrue(launcher.HasLaunched);
+            Assert.IsTrue(chairGrab.HasBeenCarried);
             yield return new WaitForSeconds(.3f);
             var hud = Object.FindFirstObjectByType<GhostHunter.UI.TutorialHud>();
             // 처음엔 가운데에 기본 조작 카드가 뜬다. 닫으면 지금 단계(청소) 카드가 뜬다.

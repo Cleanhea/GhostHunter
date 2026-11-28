@@ -18,7 +18,8 @@ namespace GhostHunter.Gameplay.Map
         [Tooltip("되돌릴 가구. 씬 생성 도구가 채운다.")]
         [SerializeField] private Rigidbody[] _furniture;
 
-        [SerializeField] private Key _resetKey = Key.R;
+        [Tooltip("개발용 가구 리셋 키. R 은 뱉기(theft-system.md)에 내주고 F5 로 옮겼다(2026-11-27).")]
+        [SerializeField] private Key _resetKey = Key.F5;
 
         private Pose[] _initialPoses;
 

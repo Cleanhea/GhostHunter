@@ -15,7 +15,7 @@
 | `LiftPlatform` | `…/Lift/LiftPlatform.cs` | 발판 표지 — 플레이어가 발밑에서 찾는다 |
 | `PlatformCarry` | `Assets/Scripts/Gameplay/Player/PlatformCarry.cs` | `PlayerMotor`가 쓰는 internal 클래스 — 발판 위 플레이어를 발판 변위만큼 옮긴다 |
 | 입력 | `PlayerInteractor`(`Interaction/`) | 조준선 끝 `LiftButton`을 찾고 **우클릭**(`Player/UseDriver`) 누른 프레임에 `Press()`. 안내 문구는 `OnGUI` |
-| 본체 취급 | `FurnitureDefinition` 3개 필드 + `FurnitureGrabTarget`·`FurnitureLauncher` | 홀더 1명 제한·수평 발사·속도 배율 → §5 |
+| 본체 취급 | `FurnitureGrabTarget`(입으로 물고 끈다, 2026-11-27) — 옛 `FurnitureLauncher`·정의 3개 필드는 삭제 | 홀더 1명 제한·수평 발사·속도 배율 → §5 |
 | 가구 정의 | `Assets/Settings/Gameplay/FurnitureDefinition_Lift.asset` | 질량 150·Heavy·홀더 1·수평 발사·배율 0.5·충돌 피해 0 |
 | 프리팹 | `Assets/Prefabs/Map/Lift.prefab` | `DefaultNetworkPrefabs`에 등록 |
 | 메시 | `Assets/Settings/Gameplay/LiftMeshes/` (`LiftBox_*`·`LiftWheel_*`·`LiftRail_*`) | 스케일 1 규칙 때문에 치수마다 메시를 둔다(Stage1 `S1Box_*`와 같은 방식) |
@@ -95,17 +95,15 @@ Lift                      [Furniture 레이어] NetworkObject · Rigidbody(동�
 막혀서 선 높이는 정지 포인트가 아니다. 다음 입력은 `LiftStopRules.TryFindTarget`가 그 방향의 가장 가까운 정지 포인트를 고른다(제자리에서 한 층 더 가지 않는다).
 발판 위 짐이 천장에 끼는 경우는 판정하지 않는다(기획서 LF-Q4).
 
-## 5. 본체 밀기 — 가구 던지기 파이프라인 재사용
+## 5. 본체 옮기기 — 입으로 물고 끈다 (2026-11-27)
 
-리프트 본체는 `FurnitureGrabTarget`·`FurnitureLauncher`·`FurnitureHoverMotor`를 그대로 쓰는 **가구 하나**다. 일반 가구와 다른 점은 `FurnitureDefinition`의 새 필드뿐이다.
+리프트 본체는 `FurnitureGrabTarget` 을 쓰는 **가구 하나**다. 2026-11-27 입 운반 개편([theft-system.md](theft-system.md))으로 좌클릭 차징 밀기
+(`FurnitureLauncher`·홀더 1명 제한·수평 발사·속도 배율 필드)를 없앴다. 본체는 크기가 입 안 최대 용량(100)을 넘어 **F로 한쪽을 물고 끈다**.
+서버가 문 점을 입에 매다는 관절로 끈다 — 본체는 회전 고정이라 위로는 구동하지 않고 수평으로만 따라와 바닥에 끌린다. 무게(질량 150 → 무게 점수 상한)만큼
+끄는 사람이 느려진다(최대 60%). EditMode `LiftWiringTests` 가 본체 크기가 100을 넘는지, PlayMode `LiftPrefabFlowTests` 가 실제 프리팹을 물고 3m 물러나면
+따라오고 발판도 따라오는지 본다.
 
-| 필드 | 기본 | 리프트 | 효과 |
-| --- | --- | --- | --- |
-| `_maxHolders` | 2 | **1** | `FurnitureGrabTarget.MaxHoldersAllowed`가 `HasFreeSlot`·`CanGrab`·`ServerTryAddHolder`에 쓰인다 — 둘이 잡아 `Held`(부양)로 올릴 수 없다. 두 번째 사람은 조준 불가(회색) |
-| `_horizontalLaunchOnly` | 꺼짐 | **켜짐** | 발사 방향을 조준의 수평 성분으로 눕힌다(위 성분 없음, 20~70° 보정 없음). 토크를 주지 않는다 |
-| `_launchSpeedScale` | 1 | **0.5** | 발사 속도 배율. 최대 차지: 30 × 0.5(Heavy 1인) × 1.0 × 0.5 = **7.5m/s**(실측 약 3.8m 미끄러짐), 살짝 눌러 1.1m/s(약 0.2m) — PlayMode `LiftPrefabFlowTests` 실측 |
-
-본체 Rigidbody는 **회전 고정**(`FreezeRotation`, 뒤집히지 않고 돌지도 않는다)·선형 감쇠 1.2다. `Launched` 상태는 일반 가구와 같이 속도가 0.5m/s 아래로 줄거나 2초가 지나면 풀린다.
+본체 Rigidbody는 **회전 고정**(`FreezeRotation`, 뒤집히지 않고 돌지도 않는다)·선형 감쇠 1.2다.
 충돌 피해는 본체 자신에게 0이다(`_maximumCollisionDamage: 0`) — 부딪힌 가구는 평소처럼 깎인다.
 
 ## 6. 플레이어 탑승 (`PlatformCarry`)

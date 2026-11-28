@@ -70,6 +70,6 @@ namespace GhostHunter.Gameplay.Ghost
         }
 
         private static bool IsHeld(FurnitureState state)
-            => state is FurnitureState.Held or FurnitureState.ThrowReady;
+            => state is FurnitureState.Dragged or FurnitureState.InMouth;
     }
 }

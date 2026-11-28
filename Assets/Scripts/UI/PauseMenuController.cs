@@ -222,16 +222,13 @@ namespace GhostHunter.UI
         }
 
         /// <summary>
-        /// 잠그기 <b>전에</b> 들고 있던 가구를 놓는다 — 순서를 바꾸면 해제 입력 프레임이
-        /// 오지 않아 가구가 계속 떠 있는다 → docs/architecture/pause-menu.md §6.5
+        /// 게임플레이 입력을 잠근다. 입 안·입 밖에 문 재물은 그대로 둔다 — 메뉴가 열린 동안에도 끄는 가구는
+        /// 몸을 따라오고(서버 물리), 뱉기 입력만 막힌다 → docs/architecture/pause-menu.md §6.5
         /// </summary>
         private void LockGameplay()
         {
             if (_localPlayer == null)
                 return;
-
-            if (_localPlayer.GrabController != null)
-                _localPlayer.GrabController.ForceRelease();
 
             if (_localPlayer.Input != null)
                 _localPlayer.Input.SetGameplayInputLocked(true);

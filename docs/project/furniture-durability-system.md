@@ -154,7 +154,7 @@
 
 ### 3.6 가구 상태별 적용
 
-가구 상태는 [throw-system.md](../architecture/throw-system.md)의 상태 머신을 따른다.
+가구 상태는 throw-system.md(삭제됨 — 던지기 개편 예정)의 상태 머신을 따른다.
 
 | 상태 | 적용 | 상태 |
 | --- | --- | --- |
@@ -285,7 +285,7 @@
 ---
 
 관련: [gdd.md](gdd.md) · [furniture-multidriver-system.md](furniture-multidriver-system.md)(§5 분해·조립 값 처리, MD-6) ·
-[throw-system.md](../architecture/throw-system.md)(투척 상태·수치) ·
+throw-system.md(삭제됨 — 던지기 개편 예정)(투척 상태·수치) ·
 [furniture-physics.md](../architecture/furniture-physics.md)(가구 물리·복합 콜라이더) ·
 [map-generation.md](../architecture/map-generation.md)(MG-22·23 작업 대상·반출) ·
 [ADR-0009](../architecture/decisions/ADR-0009-scene-placed-level-objects.md) · [ADR-0010](../architecture/decisions/ADR-0010-server-authoritative-furniture-physics.md)

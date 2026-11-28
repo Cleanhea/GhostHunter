@@ -187,27 +187,27 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "RotateFurniture",
-                    "type": "Value",
-                    "id": "5b0d7f3e-8c21-4f6a-9e47-2a91c3d6b8e1",
-                    "expectedControlType": "Vector2",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "RotateFurnitureMode",
+                    "name": "Headlamp",
                     "type": "Button",
-                    "id": "e2a4c6b8-1d3f-4a5b-8c7d-9e0f1a2b3c4d",
+                    "id": "b7e2c4a9-5f13-4d86-9a2e-3c8f1d6b4e70",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Headlamp",
+                    "name": "Bite",
                     "type": "Button",
-                    "id": "b7e2c4a9-5f13-4d86-9a2e-3c8f1d6b4e70",
+                    "id": "19e82d0e-4e50-490f-b196-0b84f49963cd",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Spit",
+                    "type": "Button",
+                    "id": "6f477a8c-7ba6-4a5d-bd80-a468f8ee6f64",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -734,34 +734,34 @@
                 },
                 {
                     "name": "",
-                    "id": "9d3e5f71-2b4a-4c6d-8e9f-0a1b2c3d4e5f",
-                    "path": "<Mouse>/scroll",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "RotateFurniture",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "4f6a8b0c-3d5e-4f71-9a2b-6c8d0e1f2a3b",
-                    "path": "<Mouse>/middleButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "RotateFurnitureMode",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "d4a81f3c-6e27-4b95-8c1d-7f2e9a5b3c06",
-                    "path": "<Keyboard>/f",
+                    "path": "<Keyboard>/g",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "Headlamp",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8b60d7d7-32a5-421b-b539-41428540e60a",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Bite",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e2fa6fb8-9867-4d63-bbab-b1042adfa624",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Spit",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

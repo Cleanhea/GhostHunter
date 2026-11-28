@@ -161,8 +161,17 @@ namespace GhostHunter.Gameplay.Sanity
         /// </summary>
         public bool ServerApplyDecrease(int amount)
         {
-            return ApplyServerMutation(_serverState != null && _serverState.Decrease(amount));
+            bool applied = ApplyServerMutation(_serverState != null && _serverState.Decrease(amount));
+            if (applied)
+                ServerGhostHit?.Invoke();
+            return applied;
         }
+
+        /// <summary>
+        /// 서버 전용 — 귀신에게 피격됐다(개별 귀신의 정신력 감소). 입 안 재물을 하나 뱉는다(theft-system.md §3.4).
+        /// 포획(사망)은 <see cref="AliveStateChanged"/> 로 따로 알린다.
+        /// </summary>
+        public event Action ServerGhostHit;
 
         /// <summary>정신력 증가 아이템이 확정한 양만큼 개인 정신력을 회복한다.</summary>
         public bool ServerRestoreSanity(int amount)

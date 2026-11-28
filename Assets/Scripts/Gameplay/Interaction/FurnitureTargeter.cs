@@ -1,23 +1,27 @@
 using GhostHunter.Core;
 using GhostHunter.Gameplay.Furniture;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Player;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Interaction
 {
+    /// <summary>
+    /// 소유자 조준선이 닿은 가구에 외곽선을 켠다(물 수 있으면 흰색, 못 물면 회색). 물기 판정 자체는
+    /// <see cref="PlayerMouth"/> 가 하고, 이 컴포넌트는 표시와 크로스헤어용 현재 대상만 맡는다.
+    /// </summary>
     [DefaultExecutionOrder(0)]
     [DisallowMultipleComponent]
     public sealed class FurnitureTargeter : NetworkBehaviour
     {
         [SerializeField] private Camera _camera;
-        [SerializeField] private FurnitureThrowSettings _settings;
+        [SerializeField] private MouthCarrySettings _settings;
 
         private FurnitureGrabTarget _currentTarget;
-        private FurnitureGrabTarget _holdTarget;
 
-        public FurnitureGrabTarget CurrentTarget => _holdTarget != null ? _holdTarget : _currentTarget;
-        public bool HasTarget => CurrentTarget != null;
+        public FurnitureGrabTarget CurrentTarget => _currentTarget;
+        public bool HasTarget => _currentTarget != null;
 
         /// <summary>소유자 조준 카메라. 개발 HUD가 월드 좌표를 화면에 투영할 때 쓴다.</summary>
         public Camera AimCamera => _camera;
@@ -42,12 +46,11 @@ namespace GhostHunter.Gameplay.Interaction
             _localPlayer = null;
 
             SetRaycastTarget(null);
-            _holdTarget = null;
         }
 
         private void Update()
         {
-            if (_holdTarget != null || _camera == null || _settings == null)
+            if (_camera == null || _settings == null)
                 return;
 
             FurnitureGrabTarget hitTarget = null;
@@ -56,7 +59,7 @@ namespace GhostHunter.Gameplay.Interaction
             if (Physics.Raycast(
                     ray,
                     out RaycastHit hit,
-                    _settings.MaxTargetDistance,
+                    _settings.BiteRange,
                     GameLayers.FurnitureMask,
                     QueryTriggerInteraction.Ignore))
             {
@@ -64,17 +67,6 @@ namespace GhostHunter.Gameplay.Interaction
             }
 
             SetRaycastTarget(hitTarget);
-        }
-
-        public void SetHoldTarget(FurnitureGrabTarget target)
-        {
-            if (_holdTarget == target)
-                return;
-
-            if (_holdTarget == null)
-                SetRaycastTarget(null);
-
-            _holdTarget = target;
         }
 
         private void SetRaycastTarget(FurnitureGrabTarget target)

@@ -76,7 +76,7 @@ namespace GhostHunter.DebugTools
             ("귀신  (GhostPrototypeSettings)", "귀신", typeof(GhostPrototypeController)),
             ("굴착 스킬  (MoleBurrowSettings)", "굴착", typeof(MoleBurrowController)),
             ("탐지 스킬  (DetectionSkillSettings)", "탐지", typeof(DetectionSkillController)),
-            ("가구 투척  (FurnitureThrowSettings)", "투척", typeof(FurnitureGrabTarget)),
+            ("입 운반 · 밀치기  (MouthCarrySettings)", "입", typeof(GhostHunter.Gameplay.Loot.PlayerMouth)),
             ("정신력  (SanitySystemSettings)", "정신력", typeof(SanityNetworkState)),
             ("스태미나  (StaminaSettings)", "스태미나", typeof(PlayerStamina)),
             ("캐릭터 애니메이션  (PlayerCharacterAnimationSettings)", "애니", typeof(PlayerCharacterAnimator)),

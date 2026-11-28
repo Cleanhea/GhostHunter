@@ -60,7 +60,7 @@ namespace GhostHunter.DebugTools
                     && network.LocalClient.PlayerObject != null
                     && CountSpawnedFurniture(network) >= 8)
                 {
-                    yield return VerifyThrowMechanics(network);
+                    yield return VerifyMouthMechanics(network);
 
                     if (_failed)
                         yield break;
@@ -81,114 +81,48 @@ namespace GhostHunter.DebugTools
                 $"Furniture={CountSpawnedFurniture(network)}");
         }
 
-        private static IEnumerator VerifyThrowMechanics(NetworkManager network)
+        /// <summary>입 운반 연기 검사 — 가구 하나를 입 안에 넣었다가(숨김) 눈앞으로 뱉는다(theft-system.md).</summary>
+        private static IEnumerator VerifyMouthMechanics(NetworkManager network)
         {
-            var furniture = new List<FurnitureGrabTarget>();
+            FurnitureGrabTarget target = null;
             foreach (NetworkObject networkObject in network.SpawnManager.SpawnedObjects.Values)
             {
                 if (networkObject != null
-                    && networkObject.TryGetComponent(out FurnitureGrabTarget target))
+                    && networkObject.TryGetComponent(out FurnitureGrabTarget candidate) && candidate.CanBite)
                 {
-                    furniture.Add(target);
+                    target = candidate;
+                    break;
                 }
             }
 
-            if (furniture.Count < 2 || network.LocalClient?.PlayerObject == null)
+            if (target == null || network.LocalClient?.PlayerObject == null)
             {
-                Fail("던지기 검증에 필요한 플레이어 또는 가구가 없습니다.");
+                Fail("입 운반 검증에 필요한 플레이어 또는 가구가 없습니다.");
                 yield break;
             }
 
-            if (!VerifyLaunchAngleCorrection())
+            if (!target.ServerEnterMouth(network.LocalClientId))
+            {
+                Fail("가구를 입 안에 넣지 못했습니다.");
                 yield break;
+            }
+
+            yield return new WaitForFixedUpdate();
+            if (!target.IsInMouth || target.GetComponent<Rigidbody>().detectCollisions)
+            {
+                Fail("입 안 가구가 숨거나 충돌을 끄지 않았습니다.");
+                yield break;
+            }
 
             Transform player = network.LocalClient.PlayerObject.transform;
-            Vector3 origin = player.position + Vector3.up * 1.2f;
-            Vector3 direction = player.forward;
-
-            FurnitureGrabTarget solo = furniture[0];
-            if (!solo.ServerTryAddHolder(network.LocalClientId, origin, direction))
-            {
-                Fail("1인 홀드 시작에 실패했습니다.");
-                yield break;
-            }
-
-            yield return new WaitForSecondsRealtime(0.15f);
-            if (solo.State != FurnitureState.ThrowReady
-                || solo.HolderCount != 1
-                || !solo.GetComponent<Rigidbody>().useGravity)
-            {
-                Fail("1인 입력이 투척 준비 상태로 유지되지 않았습니다.");
-                yield break;
-            }
-
-            solo.ServerRelease(network.LocalClientId, direction, false);
+            Vector3 spitPoint = player.position + Vector3.up * 1.2f + player.forward * 1.2f;
+            target.ServerSpitOut(spitPoint, target.transform.rotation, player.forward * 3f, network.LocalClientId);
             yield return new WaitForFixedUpdate();
-            if (solo.State != FurnitureState.Launched
-                || solo.GetComponent<Rigidbody>().linearVelocity.magnitude < 5f)
+            if (target.State != FurnitureState.Idle
+                || target.GetComponent<Rigidbody>().linearVelocity.sqrMagnitude <= 0.01f)
             {
-                Fail("1인 발사 속도가 충분히 적용되지 않았습니다.");
-                yield break;
+                Fail("뱉은 가구가 바닥 상태로 돌아오거나 날아가지 않았습니다.");
             }
-
-            const ulong simulatedPartnerId = 999;
-            FurnitureGrabTarget cooperative = furniture[1];
-            bool firstAttached = cooperative.ServerTryAddHolder(
-                network.LocalClientId,
-                origin,
-                direction);
-            bool secondAttached = cooperative.ServerTryAddHolder(
-                simulatedPartnerId,
-                origin + Vector3.right,
-                direction);
-
-            if (!firstAttached
-                || !secondAttached
-                || cooperative.State != FurnitureState.Held
-                || cooperative.HolderCount != 2
-                || cooperative.GetComponent<Rigidbody>().useGravity)
-            {
-                Fail("2인 동시 입력이 잡기 상태로 전환되지 않았습니다.");
-                yield break;
-            }
-
-            // 2인 중 첫 해제(launchOnFirstRelease 기본값) — 남은 사람의 조준 방향으로 바로 발사된다.
-            cooperative.ServerRelease(network.LocalClientId, direction, false);
-            yield return new WaitForFixedUpdate();
-            if (cooperative.State != FurnitureState.Launched
-                || cooperative.HolderCount != 0
-                || cooperative.GetComponent<Rigidbody>().linearVelocity.sqrMagnitude <= 0.01f)
-            {
-                Fail("2인 중 첫 해제에서 남은 사람의 방향으로 발사가 일어나지 않았습니다.");
-            }
-        }
-
-        private static bool VerifyLaunchAngleCorrection()
-        {
-            Vector3 belowHorizon = new(0f, -1f, 1f);
-            Vector3 aboveLimit = new(0f, 10f, 1f);
-            Vector3 minimum = FurnitureLauncher.ResolveLaunchDirection(
-                belowHorizon,
-                20f,
-                70f);
-            Vector3 maximum = FurnitureLauncher.ResolveLaunchDirection(
-                aboveLimit,
-                20f,
-                70f);
-
-            float minimumAngle = Mathf.Asin(minimum.y) * Mathf.Rad2Deg;
-            float maximumAngle = Mathf.Asin(maximum.y) * Mathf.Rad2Deg;
-
-            if (Mathf.Abs(minimumAngle - 20f) <= 0.1f
-                && Mathf.Abs(maximumAngle - 70f) <= 0.1f)
-            {
-                return true;
-            }
-
-            Fail(
-                $"발사각 보정 실패. minimum={minimumAngle:0.00}, " +
-                $"maximum={maximumAngle:0.00}");
-            return false;
         }
 
         private static int CountSpawnedFurniture(NetworkManager network)

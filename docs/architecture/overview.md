@@ -52,13 +52,14 @@ Assets/Scripts/
 ├── Data/          ScriptableObject 정의 + SceneReference / SceneNameSO (런타임 로직 없음)
 ├── Gameplay/      실제 게임 로직
 │   ├── Player/        이동·시점·스폰·두더지 스킬(탐지·굴착)
-│   ├── Interaction/   타겟팅·그랩·문
-│   ├── Furniture/     가구 오브젝트·부양·발사·아웃라인
+│   ├── Interaction/   가구 조준 외곽선·플레이어 밀치기·문·상호작용
+│   ├── Furniture/     가구 오브젝트·물기 대상 상태(입 안·끌림)·서버 끌림 물리·내구도·아웃라인
 │   ├── Ghost/         귀신 프로토타입 상태·탐지·추격·스폰 서비스
 │   ├── Sanity/        개인 정신력·팀 평균·감소 누적·디버프 상태
 │   ├── Lighting/      스테이지 집 천장등·해·환경광 (로컬 연출, HUD 조절)
 │   ├── Lift/          리프트 — 서버 승강 발판·정지 포인트 규칙·버튼·설정 (lift-system.md)
-│   ├── Theft/         도둑질 — 귀중품(씬 컴포넌트)·스테이지 귀중품 상태 서비스·플레이어 서버 판정 RPC·설정 (theft-system.md)
+│   ├── Loot/          입 운반 — 플레이어 입(F 물기·R 뱉기·끌기)·순수 규칙·설정 (theft-system.md, 2026-11-27)
+│   ├── Theft/         도둑질 — 귀중품(씬 컴포넌트)·스테이지 귀중품 상태 서비스·상태 전파 RPC·반출 정산·설정 (theft-system.md)
 │   └── Map/           방 슬롯·프리셋·랜덤 가구 설정/후보/서버 배치
 ├── Networking/    연결·세션 관리 (트랜스포트 구현은 모른다)
 ├── UI/            뷰·프리젠터. Gameplay를 참조하되 그 반대는 금지
@@ -302,7 +303,7 @@ UI (씬별, 로컬 전용)
 └─ LobbyScreenController    방 코드·멤버 목록·준비·시작
 ```
 
-데이터 흐름(잡기 → 던지기)은 [throw-system.md](throw-system.md).
+데이터 흐름(물기 → 뱉기 → 반출 정산)은 [theft-system.md](theft-system.md).
 
 2026-11-02 입력·행동 리팩토링: `PlayerInputReader`는 internal 값 타입 `PlayerInputPolicy`로
 잠금 우선순위·허용 입력을 결정한다. `GrabController`는 입력 우선순위와 가구 처리·기존 서버 RPC를 유지하고,
@@ -402,7 +403,7 @@ NGO 로드와 언로드는 한 실행 루프를 사용하되 시작 거절·완�
 
 관련: [networking.md](networking.md) · [steam.md](steam.md) · [decisions/](decisions/README.md)
 
-최종 갱신: 2026-11-12 (도둑질 `Gameplay/Theft` 추가, `GhostHunter.UI` 에 URP 런타임 참조 추가 — 새 어셈블리 경계 없음). 이전: 2026-11-06 (리프트 `Gameplay/Lift`·프리팹·`LiftSettings` 추가 — 어셈블리 경계 변경 없음). 이전: 2026-09-28 (일회성 에디터 설치·생성 도구 삭제 — ADR-0020, 어셈블리 경계 변경 없음. 씬 구성: `Game` → `ProtoTypeGame` 이름 변경, 스테이지 씬 `Stage1` 추가, `SceneId.IsStage()` 판정 — ADR-0019.
+최종 갱신: 2026-11-27 (입 운반 `Gameplay/Loot` 폴더 추가, 좌클릭 잡기·투척 스크립트 삭제 — 새 어셈블리 경계 없음). 이전: 2026-11-12 (도둑질 `Gameplay/Theft` 추가, `GhostHunter.UI` 에 URP 런타임 참조 추가 — 새 어셈블리 경계 없음). 이전: 2026-11-06 (리프트 `Gameplay/Lift`·프리팹·`LiftSettings` 추가 — 어셈블리 경계 변경 없음). 이전: 2026-09-28 (일회성 에디터 설치·생성 도구 삭제 — ADR-0020, 어셈블리 경계 변경 없음. 씬 구성: `Game` → `ProtoTypeGame` 이름 변경, 스테이지 씬 `Stage1` 추가, `SceneId.IsStage()` 판정 — ADR-0019.
 어셈블리 경계 변경 없음. 이전: 2026-09-27 Player 프리팹에 머리 위 닉네임 `PlayerNameTag`·`PlayerNameTagView`와 설정 에셋 추가 —
 어셈블리 경계 변경 없음 → [player-controller.md](player-controller.md) "머리 위 닉네임". 이전: 2026-09-12 B안 랜덤 가구
 설정·후보·서버 배치 구조와 Game 씬 배선 반영. 풀 16개·후보 91개 저장, 기존 어셈블리 경계 유지.)

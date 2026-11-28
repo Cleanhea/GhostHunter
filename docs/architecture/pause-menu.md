@@ -25,7 +25,7 @@
 | 게임플레이 입력 잠금 / 자세 동결 | `Gameplay/Player/PlayerInputReader.SetGameplayInputLocked` |
 | 로컬 플레이어 입력 접근 | `Gameplay/Player/ILocalPlayerContext.Input` + `LocalPlayerContext` |
 | ESC 커서 토글 제거 | `Gameplay/Player/PlayerLook` |
-| 홀드 강제 해제(발사) | `Gameplay/Interaction/GrabController.ForceRelease()` |
+| ~~홀드 강제 해제(발사)~~ | 2026-11-27 삭제 — 입 운반은 놓기 입력을 기다리지 않는다(§6.5) |
 | 세션 종료와 로비 퇴장 분리 · 끊김 통지 | `Core/Networking/IConnectionService` · `Networking/ConnectionManager` |
 | 게스트의 NGO 씬 추적 | `Systems/SceneFlow/SceneFlowController.HandleSceneLoadedExternally` |
 | `Title` 로비 복귀 버튼 | `UI/MainMenuController._returnToLobbyButton` |
@@ -252,7 +252,7 @@ NGO 의 `ClientSynchronizationMode` 기본값은 `LoadSceneMode.Single` 이고, 
 | `Attack` 눌림/뗌 · `Interact` · `Burrow` · `Prone` · `Sprint` | `false` |
 | 대기 중인 점프 | 버린다 |
 | **`CrouchHeld`** | **마지막 값으로 얼린다** |
-| 홀드 중인 가구 | **발사한다** [확정, PM-15] — §6.5 |
+| 입에 문 재물 | **그대로 둔다** — 2026-11-27 입 운반 개편으로 PM-15(발사) 폐기, §6.5 |
 | 진행 중인 굴착 | 끊지 않는다. 종료 타이머는 계속 돈다([기획서 §3.4](../project/pause-menu-system.md)) |
 
 > **왜 맵을 끄지 않는가.** 맵을 끄면 `CrouchHeld` 가 `false` 로 떨어져 **메뉴를 여는 것만으로
@@ -267,44 +267,12 @@ NGO 의 `ClientSynchronizationMode` 기본값은 `LoadSceneMode.Single` 이고, 
 시점은 커서가 풀리는 것만으로도 멎는다 — `PlayerLook` 이 `Cursor.lockState != Locked` 면
 회전을 건너뛴다.
 
-### 6.5 ⚠️ 잠그기 전에 가구를 먼저 놓아야 한다 (PM-15)
+### 6.5 입에 문 재물은 놓지 않는다 (2026-11-27, PM-15 폐기)
 
-**입력을 잠그기만 하면 가구가 발사되지 않고 계속 떠 있는다.** 코드에서 확인한 사실이다.
-
-```csharp
-// Gameplay/Interaction/GrabController.cs — Update()
-if (_input.AttackReleasedThisFrame && !_testHoldLatched)
-    ReleaseGrab();          // ← RequestReleaseRpc 를 보내는 유일한 경로
-```
-
-`ReleaseGrab()` 은 **`AttackReleasedThisFrame` 이 true 인 프레임에만** 불린다.
-메뉴를 열며 입력을 잠그면 그 프레임이 영영 오지 않고, 서버는 홀드가 유지된 것으로 본다
-(눈 위치에서 가구 표면까지 `FurnitureThrowSettings.holdBreakDistance` 4m 를 넘겨야 해제된다 —
-2026-09-13 15m·가구 중심 기준에서 변경. 1인은 발사 없이, 2인 잡기는 놓은 것과 같게 발사 — 2026-11-03).
-
-**MUST — 메뉴 진입 순서** (`PauseMenuController.LockGameplay`)
-
-```text
-① GrabController.ForceRelease()          ← 발사가 여기서 일어난다
-② PlayerInputReader.SetGameplayInputLocked(true)
-③ 커서 해제 · 메뉴 패널 표시
-```
-
-①의 발사 방향은 그 시점의 `_camera.transform.forward` 이므로 **메뉴를 연 순간 보고 있던 방향**이
-된다 — 기획서 §3.4의 "좌클릭을 뗀 것과 동일" 과 일치한다. 2인 홀드도 평소의
-`launchOnFirstRelease` 정책을 그대로 탄다.
-
-`ForceRelease()` 는 개발용 F12 입력 고정(`_testHoldLatched`)도 함께 푼다 — 그러지 않으면
-고정된 홀드가 메뉴를 열어도 남는다.
-
-시체 잡기와 플레이어 밀치기 차징도 여기서 취소한다. 시체는 `launch=false`로 발사 없이 놓고(가구 해제와 달리 던지지 않는다),
-밀치기는 차징만 접어 버튼을 나중에 떼도 넉백을 보내지 않는다. 로컬 상태는 각각
-`CorpseInteraction`·`PlayerShoveInteraction`이 맡는다(2026-11-02 정리).
-
-> 잡기 **요청만 보내고 아직 홀드가 성립하지 않은 상태**(`_requestedObjectId != NoObjectId`)에서도
-> `ReleaseGrab()` 이 그 id 로 해제를 보낸다. 별도 처리가 필요 없다.
-
-이 순서는 EditMode 테스트 A-8 이 소스 상의 호출 순서로 고정한다.
+옛 좌클릭 잡기는 **놓기 입력**으로 발사했기 때문에, 입력을 잠그기 전에 `GrabController.ForceRelease()` 로 먼저 놓아야 했다(PM-15).
+입 운반([theft-system.md](theft-system.md))은 F·R 를 **누르는 순간**만 읽고 놓기 입력을 기다리지 않는다 — 메뉴가 열려 입력이 잠겨도
+입 안 재물·끄는 재물은 그대로이고, 끄는 가구는 서버 물리로 몸을 계속 따라온다. 그래서 `LockGameplay()` 는 입력만 잠근다.
+EditMode `PauseMenuTests` 가 메뉴 코드에 `ForceRelease()` 가 다시 생기지 않는지 본다.
 
 ## 7. 연결 끊김 감지
 

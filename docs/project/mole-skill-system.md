@@ -81,7 +81,7 @@
 | 내용 | 정의하는 곳 |
 | --- | --- |
 | 플레이어 이동·시점·상호작용 입력 | [../architecture/player-controller.md](../architecture/player-controller.md) |
-| 가구 잡기·부양·발사 | [../architecture/throw-system.md](../architecture/throw-system.md) |
+| 가구 잡기·부양·발사 | ../architecture/throw-system.md(삭제됨 — 던지기 개편 예정) |
 | 귀신의 탐지·추격·어택 규칙, 은신처 판정 | [ghost-system.md](ghost-system.md) |
 | 정신력 수치·증감·디버프·UI | [sanity-system.md](sanity-system.md) |
 | 청소·이사 작업(얼룩, 이동 대상 가구)의 정의와 진행도 | **대걸레 청소 프로토타입 추가.** 실제 얼룩의 탐지 활성 상태 연결. 상세 룰·가구 완료·진행도는 미정 → [cleaning-system.md](cleaning-system.md) |
@@ -526,9 +526,9 @@ AI 실험 ON/OFF 양쪽에서 검증한다(2026-11-02). 과거 메서드 문자�
 | `Look` (시야 회전) | 차단 — 진입 시 즉시 0 | **허용** |
 | `Move` | 차단 (입력 0 + `PlayerMotor.MovementLocked`) | **허용** (`MovementLocked` 해제) |
 | `Burrow` (T, 재입력 = 즉시 종료) | 허용 | 허용 — 막으면 스스로 나올 수 없다 |
-| `Headlamp` (F) | 허용 | 허용 — §5.2.1 ② |
+| `Headlamp` (G, 2026-11-27 F→G) | 허용 | 허용 — §5.2.1 ② |
 | `Jump` | 차단 — 대기 중이던 점프도 버린다 | 차단 |
-| `Attack` (가구 잡기·던지기) | 차단 | 차단 |
+| `Attack` (플레이어 밀치기) · `Bite`(F)·`Spit`(R) 물기·뱉기 | 차단 | 차단 |
 | `Interact` (문 여닫기) | 차단 | 차단 |
 | `Prone` (엎드리기 토글) | 차단 | 차단 |
 | `Crouch` | **마지막 값으로 얼린다** | **마지막 값으로 얼린다** — 잠기는 것만으로 자세가 바뀌면 안 된다. 땅속 이동 속도는 그 자세의 속도의 2배다(§5.5.2) |
@@ -764,7 +764,7 @@ MS-15(사망 외 제한 상태) · MS-19~MS-21(이번 구현에서 새로 드러
 
 관련: [GDD §3.2](gdd.md) · [귀신 시스템 §9.5](ghost-system.md) ·
 [정신력 시스템](sanity-system.md) · [player-controller.md](../architecture/player-controller.md) ·
-[throw-system.md](../architecture/throw-system.md) · [roadmap.md](roadmap.md)
+throw-system.md(삭제됨 — 던지기 개편 예정) · [roadmap.md](roadmap.md)
 
 굴착 구현 코드: `Assets/Scripts/Gameplay/Player/MoleBurrowController.cs` ·
 `MoleBurrowSettings.cs`(+ `Assets/Settings/Gameplay/MoleBurrowSettings_Default.asset`) ·

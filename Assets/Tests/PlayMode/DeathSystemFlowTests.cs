@@ -20,7 +20,6 @@ namespace GhostHunter.Tests.PlayMode
         private readonly List<GameObject> _objects = new();
         private SanitySystemSettings _sanitySettings;
         private SpectatorSettings _deathSettings;
-        private FurnitureThrowSettings _throwSettings;
         private SanityTeamService _team;
         private NetworkManager _network;
         private uint _hash = 0x6F300000;
@@ -30,7 +29,6 @@ namespace GhostHunter.Tests.PlayMode
         {
             _sanitySettings = ScriptableObject.CreateInstance<SanitySystemSettings>();
             _deathSettings = ScriptableObject.CreateInstance<SpectatorSettings>();
-            _throwSettings = ScriptableObject.CreateInstance<FurnitureThrowSettings>();
             _team = Create("DeathTestTeam").AddComponent<SanityTeamService>();
             Services.Bind<ISanityTeamService>(_team);
 
@@ -67,7 +65,6 @@ namespace GhostHunter.Tests.PlayMode
             _objects.Clear();
             Object.DestroyImmediate(_sanitySettings);
             Object.DestroyImmediate(_deathSettings);
-            Object.DestroyImmediate(_throwSettings);
         }
 
         [UnityTest]
@@ -130,7 +127,7 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 호스트는_원격_플레이어_시체를_가구처럼_던질_수_있다()
+        public IEnumerator 시체는_물리_몸으로_남아_바닥에_가라앉고_밀면_움직인다()
         {
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _objects.Add(ground);
@@ -155,17 +152,14 @@ namespace GhostHunter.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             Assert.IsFalse(body.isKinematic, "연출이 끝나면 물리 시체가 되어야 한다");
 
+            // 시체 잡기는 없앴다(2026-11-27 입 운반 개편) — 물리 몸이라 부딪히면 밀린다.
             Vector3 before = corpse.transform.position;
-            Vector3 eye = before + new Vector3(0f, 1.2f, -1.2f);
-            Assert.IsTrue(visuals.ServerTryAddHolder(0, eye, (before - eye).normalized));
-            Assert.AreEqual(FurnitureState.ThrowReady, visuals.GrabState);
-            visuals.ServerRelease(0, Vector3.forward, false);
-            Assert.AreEqual(FurnitureState.Launched, visuals.GrabState);
+            body.AddForce(Vector3.forward * 4f, ForceMode.VelocityChange);
             for (int i = 0; i < 25; i++)
                 yield return new WaitForFixedUpdate();
 
             Assert.Greater((corpse.transform.position - before).magnitude, 0.2f,
-                $"던졌는데 시체가 움직이지 않았다 (before {before}, after {corpse.transform.position})");
+                $"밀었는데 시체가 움직이지 않았다 (before {before}, after {corpse.transform.position})");
         }
 
         [UnityTest]
@@ -208,7 +202,6 @@ namespace GhostHunter.Tests.PlayMode
             Set(spectator, "_settings", _deathSettings);
 
             visuals = root.AddComponent<PlayerVisuals>();
-            Set(root.AddComponent<GrabController>(), "_settings", _throwSettings);
             if (withSkinnedModel)
                 AttachSkinnedModel(root.transform, visuals);
             else

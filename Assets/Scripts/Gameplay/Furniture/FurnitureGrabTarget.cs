@@ -1,89 +1,111 @@
 using System;
 using System.Collections.Generic;
 using GhostHunter.Gameplay.FurnitureDriver;
-using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Map;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace GhostHunter.Gameplay.Furniture
 {
+    /// <summary>입 운반 기준 가구 상태 → docs/project/theft-system.md §3.</summary>
     public enum FurnitureState : byte
     {
+        /// <summary>바닥에 놓여 있다. 물 수 있다.</summary>
         Idle,
-        ThrowReady,
-        Held,
-        Launched,
+
+        /// <summary>누군가의 입 안에 저장됐다 — 모든 피어에서 숨고 콜라이더·물리가 꺼진다.</summary>
+        InMouth,
+
+        /// <summary>누군가 한쪽을 입 밖에 물고 바닥에 끌고 있다(최대 용량보다 큰 가구).</summary>
+        Dragged,
     }
 
     /// <summary>
-    /// 가구의 홀더 목록과 상태를 소유한다. 모든 변경은 서버에서만 일어나며, 클라이언트에는
-    /// NetworkList/NetworkVariable로 표시 상태만 복제된다.
+    /// 가구 한 점의 입 운반 상태(물기 대상). 모든 변경은 서버에서만 일어나며 상태·운반자만 복제된다.
+    /// 입 안 목록·용량·무게는 운반자의 <see cref="PlayerMouth"/> 가 들고, 이 컴포넌트는 가구 쪽 표현
+    /// (숨김·끌림 물리·운반자 몸과의 충돌 끄기)을 맡는다. 끌림 물리는 서버 권위다(ADR-0010).
+    /// 클래스·파일 이름은 프리팹 참조(GUID)를 지키려고 옛 이름을 그대로 쓴다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NetworkObject))]
     public sealed class FurnitureGrabTarget : NetworkBehaviour
     {
-        public const int MaxHolders = 2;
+        public const ulong NoCarrier = ulong.MaxValue;
 
-        [SerializeField] private FurnitureThrowSettings _settings;
+        [SerializeField] private MouthCarrySettings _settings;
 
-        private readonly NetworkList<ulong> _holders = new();
+        [Header("입 운반 — 가구마다 직접 지정 (theft-system.md §5)")]
+        [Tooltip("Auto: 크기로 자동 판정(점유 용량이 100을 넘으면 끌기). Mouth: 항상 입 안에 넣는다. Drag: 항상 한쪽을 물고 끈다.")]
+        [SerializeField] private LootCarryMode _carryMode = LootCarryMode.Auto;
+
+        [Tooltip("입 안 점유 용량. 0이면 콜라이더 경계 상자 부피로 자동 계산한다(1㎥당 250). Mouth 면 100을 넘지 않게 자른다.")]
+        [SerializeField, Min(0)] private int _mouthCapacity;
+
+        [Tooltip("무게 점수. -1이면 질량으로 자동 계산한다(1kg당 0.25점). 1점당 이동 속도 3% 감소, 최대 60%.")]
+        [SerializeField, Min(-1)] private int _weight = -1;
+
+        [Tooltip("반출했을 때의 가치($). 0이면 자동(용량 ≤25 $2, ≤50 $3, ≤100 $5, 끄는 가구 $10). 정신력 금액표의 2·3·5·10만 정신력이 오른다.")]
+        [SerializeField, Min(0)] private int _price;
+
         private readonly NetworkVariable<FurnitureState> _state = new(FurnitureState.Idle);
-        private readonly NetworkVariable<float> _charge = new(0f);
-        private readonly Dictionary<ulong, HolderAim> _aims = new();
-        private readonly List<Vector3> _releasedDirections = new(MaxHolders);
+        private readonly NetworkVariable<ulong> _carrier = new(NoCarrier);
+        private readonly NetworkVariable<bool> _everCarried = new(false);
 
-        private readonly List<Collider> _holderColliderScratch = new();
+        // 끄는 동안 입에 문 점(가구 로컬). 클라이언트가 화면에서 이 점을 운반자 입에 맞춰 그린다.
+        private readonly NetworkVariable<Vector3> _gripLocal = new(Vector3.zero);
+
+        private readonly List<Collider> _carrierColliderScratch = new();
         private readonly List<Collider> _playerColliderScratch = new();
 
         private Rigidbody _rigidbody;
         private Collider[] _colliders;
-        private FurnitureCollisionIgnoreSet _holderIgnores;
-        private FurnitureLauncher _launcher;
+        private FurnitureCollisionIgnoreSet _carrierIgnores;
         private RandomFurnitureItem _randomItem;
         private FurnitureDriverPoolItem _driverPoolItem;
         private FurnitureNetworkPhysics _physics;
-        private float _heldSince;
-        private float _launchedAt;
-        // 2인 잡기에서 한 명이 먼저 놓은 순간부터 남은 한 명이 놓아도 '같이 내려놓기'로 치는 마감 시각.
-        private float _jointPutDownUntil = float.NegativeInfinity;
-        private Quaternion _heldRotation = Quaternion.identity;
+        private NetworkTransform _networkTransform;
+        private PlayerMouth _dragMouth;
 
-        private struct HolderAim
-        {
-            public Vector3 Origin;
-            public Vector3 Direction;
-        }
+        // 서버 — 입에 매다는 관절. 운반자 입을 따라 움직이는 키네마틱 고정점에 문 점을 붙인다.
+        private GameObject _anchorObject;
+        private Rigidbody _anchorBody;
+        private ConfigurableJoint _joint;
+        private Vector3 _snapFrom;
+        private float _dragStartedAt;
+        private float _stretchedFor;
+        private float _savedAngularDamping;
 
-        public NetworkList<ulong> Holders => _holders;
+        // 클라이언트 — 화면에서 문 점을 입에 맞출 운반자 입과 끌기 시작 시각.
+        private PlayerMouth _carrierMouth;
+        private float _clientDragStartedAt;
+
         public FurnitureState State => _state.Value;
-        public float Charge => _charge.Value;
+        public ulong Carrier => _carrier.Value;
+        public bool IsInMouth => _state.Value == FurnitureState.InMouth;
+        public bool IsDragged => _state.Value == FurnitureState.Dragged;
 
-        /// <summary>지금 놓으면 나갈 힘의 비율(최대 힘 대비, 차지 곡선 적용). 차지 게이지가 표시한다.</summary>
-        public float LaunchPower => _settings != null ? _settings.ForceRatio(_charge.Value) : _charge.Value;
-        public int HolderCount => _holders.Count;
-        public bool HasFreeSlot => _holders.Count < MaxHoldersAllowed;
+        /// <summary>이번 스테이지에서 한 번이라도 물렸는가. 튜토리얼 안내·호스트 이전 기록이 읽는다.</summary>
+        public bool HasBeenCarried => _everCarried.Value;
 
-        /// <summary>
-        /// 이 대상이 동시에 받을 수 있는 홀더 수 — 일반 가구는 <see cref="MaxHolders"/>(2), 가구 정의가 1로 낮춘 리프트 본체 등은 1.
-        /// 서버 검증과 조준 가능 표시가 같은 값을 쓴다.
-        /// </summary>
-        public int MaxHoldersAllowed => _physics != null && _physics.Definition != null
-            ? Mathf.Clamp(_physics.Definition.MaxHolders, 1, MaxHolders)
-            : MaxHolders;
+        /// <summary>서버 전용 — 마지막으로 이 가구를 물었던 플레이어. 반출 정산(정신력·"+ n$")을 받을 사람이다.</summary>
+        public ulong LastCarrierClientId { get; private set; } = NoCarrier;
 
-        /// <summary>서버 전용 — 2인 잡기 중 가구가 맞출 목표 자세. Held 진입 시 현재 자세로 시작해 휠로만 바뀐다.</summary>
-        public Quaternion HeldRotation => _heldRotation;
+        public MouthCarrySettings Settings => _settings;
+
+        /// <summary>이 가구에 지정된 운반 방식(Auto 면 크기로 판정).</summary>
+        public LootCarryMode CarryMode => _carryMode;
         public event Action<FurnitureState, FurnitureState> StateChanged;
 
         /// <summary>
-        /// 서버 전용 — 플레이어(client id)가 가구를 만졌다: 잡기 시작(<see cref="ServerTryAddHolder"/>) 또는 드라이버 분해.
+        /// 서버 전용 — 플레이어(client id)가 가구를 만졌다: 물기 시작 또는 드라이버 분해.
         /// 인커 명령 'DON'T TOUCH THE FURNITURE' 위반 판정이 듣는다(사용자 요청 2026-11-15).
         /// </summary>
         public static event Action<GameObject, ulong> ServerTouchedByPlayer;
 
-        /// <summary>서버 — 플레이어가 가구를 만진 것으로 알린다(잡기 외의 경로·테스트).</summary>
+        /// <summary>서버 — 플레이어가 가구를 만진 것으로 알린다(물기 외의 경로·테스트).</summary>
         internal static void ServerNotifyTouched(GameObject furniture, ulong clientId)
             => ServerTouchedByPlayer?.Invoke(furniture, clientId);
 
@@ -91,11 +113,11 @@ namespace GhostHunter.Gameplay.Furniture
         {
             _rigidbody = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>(true);
-            _holderIgnores = new FurnitureCollisionIgnoreSet(_colliders);
-            _launcher = GetComponent<FurnitureLauncher>();
+            _carrierIgnores = new FurnitureCollisionIgnoreSet(_colliders);
             _randomItem = GetComponent<RandomFurnitureItem>();
             _driverPoolItem = GetComponent<FurnitureDriverPoolItem>();
             _physics = GetComponent<FurnitureNetworkPhysics>();
+            _networkTransform = GetComponent<NetworkTransform>();
         }
 
         /// <summary>
@@ -110,67 +132,90 @@ namespace GhostHunter.Gameplay.Furniture
         public override void OnNetworkSpawn()
         {
             _state.OnValueChanged += HandleStateValueChanged;
-            _holders.OnListChanged += HandleHoldersChanged;
-
-            if (IsServer && NetworkManager != null)
-                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
-
-            RefreshHolderCollisionIgnore();
+            _carrier.OnValueChanged += HandleCarrierChanged;
+            RefreshCarrierCollisionIgnore();
         }
 
         public override void OnNetworkDespawn()
         {
             _state.OnValueChanged -= HandleStateValueChanged;
-            _holders.OnListChanged -= HandleHoldersChanged;
-
-            if (IsServer && NetworkManager != null)
-                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
-
-            _aims.Clear();
-            _releasedDirections.Clear();
-            _holderIgnores.ClearImmediately();
+            _carrier.OnValueChanged -= HandleCarrierChanged;
+            _dragMouth = null;
+            _carrierMouth = null;
+            DestroyDragJoint();
+            _carrierIgnores.ClearImmediately();
         }
 
         public override void OnDestroy()
         {
-            _holderIgnores?.ClearImmediately();
+            DestroyDragJoint();
+            _carrierIgnores?.ClearImmediately();
             base.OnDestroy();
         }
 
         private void FixedUpdate()
         {
-            // 모든 피어 — 운반이 끝난 홀더와의 충돌을 떨어지는 대로 다시 켠다.
-            if (!_holderIgnores.IsEmpty)
-                _holderIgnores.Tick();
+            // 모든 피어 — 끌기가 끝난 운반자와의 충돌을 떨어지는 대로 다시 켠다.
+            if (!_carrierIgnores.IsEmpty)
+                _carrierIgnores.Tick();
 
-            if (!IsServer || _settings == null)
+            if (IsServer && _state.Value == FurnitureState.Dragged)
+                ServerStepDrag();
+        }
+
+        /// <summary>
+        /// 클라이언트 화면 — 끄는 가구의 문 점을 운반자 입(이 피어가 보는 운반자 위치)에 맞춰 그린다. 서버 물리는 이미 입에 매달고 있지만,
+        /// 네트워크 지연 때문에 가구 위치가 운반자보다 늦게 와서 입과 떨어져 보이는 것을 없앤다. 회전은 서버 값 그대로다.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (IsServer || !IsSpawned || _state.Value != FurnitureState.Dragged || _carrierMouth == null || _settings == null)
                 return;
 
-            if (_state.Value is FurnitureState.ThrowReady or FurnitureState.Held)
+            float snap = _settings.DragSnapSeconds;
+            float weight = snap > 0f ? Mathf.Clamp01((Time.time - _clientDragStartedAt) / snap) : 1f;
+            Vector3 grip = transform.TransformPoint(_gripLocal.Value);
+            transform.position += (_carrierMouth.MouthAnchor - grip) * weight;
+        }
+
+        // ── 크기·무게·가치 ──
+
+        /// <summary>
+        /// 이 가구의 점유 용량·무게 점수·가치·끌기 강제 여부. 이 프리팹에 직접 지정한 값(운반 방식·용량·무게·가치)이 먼저이고,
+        /// 지정하지 않은 것만 콜라이더 경계 상자 부피와 질량으로 계산한다([TEMP], theft-system.md §5).
+        /// 모든 피어가 같은 값을 얻는다(콜라이더가 꺼져 있어도 정의로 잰다).
+        /// </summary>
+        public LootMetrics Metrics
+        {
+            get
             {
-                _charge.Value = Mathf.Clamp01((Time.time - _heldSince) / _settings.ChargeTime);
-                return;
+                FurnitureDefinition definition = _physics != null ? _physics.Definition : null;
+                int mouth = _settings != null ? _settings.MouthCapacity : 100;
+                int autoCapacity = _mouthCapacity > 0
+                    ? _mouthCapacity
+                    : LootRules.CapacityFromVolume(
+                        LootRules.MeasureVolume(transform, _colliders),
+                        _settings != null ? _settings.CapacityPerCubicMeter : 250f,
+                        _settings != null ? _settings.MinimumCapacity : 1);
+                float mass = definition != null ? definition.Mass : (_rigidbody != null ? _rigidbody.mass : 1f);
+                int autoWeight = LootRules.WeightFromMass(mass, _settings != null ? _settings.WeightPerKilogram : 0.25f);
+                return LootRules.ResolveFurniture(_carryMode, _mouthCapacity, _weight, _price, autoCapacity, autoWeight, mouth,
+                    _settings != null ? _settings.PriceTwoMaxCapacity : 25,
+                    _settings != null ? _settings.PriceThreeMaxCapacity : 50);
             }
-
-            if (_state.Value != FurnitureState.Launched)
-                return;
-
-            float elapsed = Time.time - _launchedAt;
-            bool settled = elapsed >= 0.2f && _rigidbody.linearVelocity.sqrMagnitude
-                <= _settings.SettledSpeed * _settings.SettledSpeed;
-
-            if (settled || elapsed >= _settings.RelaunchLockDuration)
-                _state.Value = FurnitureState.Idle;
         }
 
         /// <summary>
         /// 점에서 이 가구의 켜진 콜라이더 표면까지의 최단 거리(점이 콜라이더 안이면 0). 켜진 콜라이더가 없으면 바디 위치까지 잰다.
-        /// 잡기 사거리와 홀드 해제 거리가 같이 쓴다 — 피벗(중심)이 아니라 표면 기준이라야 침대·소파·리프트처럼
-        /// 큰 가구에서 '눈에는 닿는데 피벗이 멀다'는 이유로 거부·해제되지 않는다.
+        /// 피벗이 아니라 표면 기준이라야 침대·소파·리프트처럼 큰 가구가 '눈에는 닿는데 피벗이 멀다'는 이유로 거부되지 않는다.
         /// </summary>
-        public float DistanceToSurface(Vector3 point)
+        public float DistanceToSurface(Vector3 point) => (ClosestSurfacePoint(point) - point).magnitude;
+
+        /// <summary>점에서 가장 가까운 켜진 콜라이더 표면 위의 점. 켜진 콜라이더가 없으면 바디 위치.</summary>
+        public Vector3 ClosestSurfacePoint(Vector3 point)
         {
             float bestSqr = float.PositiveInfinity;
+            Vector3 best = _rigidbody != null ? _rigidbody.position : transform.position;
             if (_colliders != null)
             {
                 foreach (Collider part in _colliders)
@@ -184,382 +229,312 @@ namespace GhostHunter.Gameplay.Furniture
                         : part.ClosestPoint(point);
                     float sqr = (closest - point).sqrMagnitude;
                     if (sqr < bestSqr)
+                    {
                         bestSqr = sqr;
+                        best = closest;
+                    }
                 }
             }
 
-            if (!float.IsPositiveInfinity(bestSqr))
-                return Mathf.Sqrt(bestSqr);
-
-            return Vector3.Distance(point, _rigidbody != null ? _rigidbody.position : transform.position);
+            return best;
         }
 
-        public bool CanGrab(ulong clientId)
+        /// <summary>지금 물 수 있는가 — 배치돼 있고 아무도 물고 있지 않다.</summary>
+        public bool CanBite => IsSpawned && IsPlacementReady && _state.Value == FurnitureState.Idle;
+
+        // ── 서버 상태 전이 ──
+
+        /// <summary>서버 — 입 안에 저장한다. 가구는 모든 피어에서 숨는다.</summary>
+        public bool ServerEnterMouth(ulong clientId)
         {
-            if (!IsPlacementReady)
-                return false;
-            if (_state.Value == FurnitureState.Launched)
+            if (!IsServer || !CanBite)
                 return false;
 
-            return ContainsHolder(clientId) || _holders.Count < MaxHoldersAllowed;
-        }
-
-        public bool ContainsHolder(ulong clientId)
-        {
-            for (int i = 0; i < _holders.Count; i++)
+            BeginCarry(clientId, FurnitureState.InMouth);
+            if (_rigidbody != null && !_rigidbody.isKinematic)
             {
-                if (_holders[i] == clientId)
-                    return true;
+                _rigidbody.linearVelocity = Vector3.zero;
+                _rigidbody.angularVelocity = Vector3.zero;
             }
-
-            return false;
+            _physics?.RefreshPresentation();
+            return true;
         }
 
-        public bool ServerTryAddHolder(
-            ulong clientId,
-            Vector3 origin,
-            Vector3 direction)
+        /// <summary>서버 — 한쪽(<paramref name="worldGrip"/>, 보통 조준한 표면 점)을 입 밖에 물고 끌기 시작한다.</summary>
+        public bool ServerBeginDrag(ulong clientId, Vector3 worldGrip, PlayerMouth mouth)
         {
-            if (!IsServer
-                || !IsPlacementReady
-                || _state.Value == FurnitureState.Launched
-                || _holders.Count >= MaxHoldersAllowed
-                || ContainsHolder(clientId)
-                || !TrySanitizeAim(origin, direction, out HolderAim aim))
-            {
+            if (!IsServer || !CanBite || mouth == null)
                 return false;
-            }
 
-            bool firstHolder = _holders.Count == 0;
-            _holders.Add(clientId);
-            _aims[clientId] = aim;
+            _gripLocal.Value = transform.InverseTransformPoint(worldGrip);
+            _dragMouth = mouth;
+            BeginCarry(clientId, FurnitureState.Dragged);
+            ServerCreateDragJoint(worldGrip);
+            return true;
+        }
+
+        private void BeginCarry(ulong clientId, FurnitureState state)
+        {
+            _carrier.Value = clientId;
+            _state.Value = state;
+            _everCarried.Value = true;
+            LastCarrierClientId = clientId;
             ServerNotifyTouched(gameObject, clientId);
-            // 새로 잡거나 다시 둘이 되면 이전 '같이 내려놓기' 대기는 끝난다.
-            _jointPutDownUntil = float.NegativeInfinity;
-
-            if (firstHolder)
-            {
-                _heldSince = Time.time;
-                _releasedDirections.Clear();
-                _charge.Value = 0f;
-                _state.Value = FurnitureState.ThrowReady;
-                _rigidbody.useGravity = true;
-            }
-            else
-            {
-                _heldRotation = _rigidbody.rotation;
-                _state.Value = FurnitureState.Held;
-                _rigidbody.useGravity = false;
-            }
-
-            return true;
         }
 
-        public void ServerUpdateAim(ulong clientId, Vector3 origin, Vector3 direction)
+        /// <summary>서버 — 끌던 가구를 놓는다(R 또는 놓침). 운반자 입 기록도 함께 지운다.</summary>
+        public void ServerReleaseDrag()
         {
-            if (!IsServer
-                || !ContainsHolder(clientId)
-                || !TrySanitizeAim(origin, direction, out HolderAim aim))
-            {
+            if (!IsServer || _state.Value != FurnitureState.Dragged)
                 return;
-            }
 
-            _aims[clientId] = aim;
+            PlayerMouth mouth = _dragMouth;
+            _dragMouth = null;
+            SetIdle();
+            mouth?.ServerNotifyDragEnded(NetworkObjectId);
         }
 
         /// <summary>
-        /// 2인 잡기 중인 홀더의 휠 한 칸으로 목표 자세를 바꾼다. 두 홀더 입력은 순서대로 합산된다.
-        /// 기울이기 축은 그 홀더의 마지막 조준 방향에서 구한다.
+        /// 서버 — 입 안의 가구를 <paramref name="position"/> 에 꺼내 <paramref name="velocity"/> 로 내보낸다(뱉기).
+        /// 입 안 목록에서 빼는 것은 부른 쪽(<see cref="PlayerMouth"/>)이 한다.
         /// </summary>
-        public bool ServerRotateHeld(ulong clientId, int steps, FurnitureRotateMode mode)
+        public bool ServerSpitOut(Vector3 position, Quaternion rotation, Vector3 velocity, ulong spitterClientId)
         {
-            if (!IsServer
-                || _settings == null
-                || _state.Value != FurnitureState.Held
-                || (steps != 1 && steps != -1)
-                || mode is not (FurnitureRotateMode.Rotate or FurnitureRotateMode.Tilt)
-                || !ContainsHolder(clientId)
-                || !_aims.TryGetValue(clientId, out HolderAim aim))
-            {
+            if (!IsServer || _state.Value != FurnitureState.InMouth)
                 return false;
-            }
 
-            _heldRotation = FurnitureHeldControl.ApplyWheel(
-                _heldRotation, steps, mode, aim.Direction, _settings.WheelStepDegrees);
+            SetIdle();
+            LastCarrierClientId = spitterClientId;
+            _physics?.RefreshPresentation();
+            Teleport(position, rotation);
+            if (_rigidbody != null && !_rigidbody.isKinematic)
+            {
+                _rigidbody.linearVelocity = velocity;
+                _rigidbody.angularVelocity = Vector3.zero;
+                _rigidbody.WakeUp();
+            }
             return true;
         }
 
-        public void ServerRelease(ulong clientId, Vector3 direction, bool forced)
+        /// <summary>서버 — 호스트 이전 스냅샷의 '한 번이라도 물렸는가' 기록을 되살린다(튜토리얼 안내 진행).</summary>
+        public void ServerRestoreCarryRecord(bool carried)
         {
-            if (!IsServer || !ContainsHolder(clientId))
-                return;
-
-            Vector3 releaseDirection = ResolveReleaseDirection(clientId, direction);
-            int countBeforeRelease = _holders.Count;
-
-            RemoveHolder(clientId);
-            NotifyPlayerReleased(clientId);
-
-            if (forced)
-            {
-                RefreshStateAfterHolderLeft();
-
-                return;
-            }
-
-            _releasedDirections.Add(releaseDirection);
-
-            if (countBeforeRelease > 1 && !_settings.LaunchOnFirstRelease)
-            {
-                _releasedDirections.Clear();
-                _jointPutDownUntil = _settings.JointPutDownWindow > 0f
-                    ? Time.time + _settings.JointPutDownWindow
-                    : float.NegativeInfinity;
-                RefreshStateAfterHolderLeft();
-                return;
-            }
-
-            // 둘이 들다가 먼저 놓은 사람과 거의 같이 놓았다 — 던지지 않고 그 자리에 내려놓는다.
-            if (IsJointPutDown(countBeforeRelease, Time.time, _jointPutDownUntil))
-            {
-                ServerReturnToIdle();
-                return;
-            }
-
-            // 2인 잡기에서 먼저 놓은 순간 곧바로 나가는 발사는 남은 사람의 조준 방향만 따른다 —
-            // 놓은 사람의 방향은 섞지 않는다. 남은 사람이 없거나 조준이 없으면 놓은 방향으로 대신한다.
-            Vector3 combinedDirection = countBeforeRelease > 1
-                ? CalculateRemainingHolderDirection(releaseDirection)
-                : CalculateLaunchDirection(releaseDirection);
-            int launchHolderCount = countBeforeRelease;
-            float launchCharge = _charge.Value;
-
-            ClearRemainingHolders();
-            _rigidbody.useGravity = true;
-            _state.Value = FurnitureState.Launched;
-            _launchedAt = Time.time;
-            _charge.Value = 0f;
-
-            if (_launcher != null)
-                _launcher.ServerLaunch(combinedDirection, launchCharge, launchHolderCount);
+            if (IsServer && IsSpawned)
+                _everCarried.Value = carried;
         }
 
-        /// <summary>
-        /// 마지막 한 명의 해제가 '같이 내려놓기'인가 — 2인 잡기에서 먼저 놓은 사람 뒤로
-        /// <see cref="FurnitureThrowSettings.JointPutDownWindow"/> 안에 놓았으면 발사하지 않는다.
-        /// </summary>
-        internal static bool IsJointPutDown(int countBeforeRelease, float now, float putDownUntil)
-        {
-            return countBeforeRelease == 1 && now <= putDownUntil;
-        }
-
+        /// <summary>서버 — 운반자가 죽거나 나갔다. 끌던 가구는 놓는다(입 안 가구는 <see cref="PlayerMouth"/> 가 뱉어 낸다).</summary>
         public void ServerForceRelease(ulong clientId)
         {
-            ServerRelease(clientId, Vector3.forward, true);
+            if (IsServer && _carrier.Value == clientId && _state.Value == FurnitureState.Dragged)
+                ServerReleaseDrag();
         }
 
-        public bool TryGetHolderAim(
-            int index,
-            out ulong clientId,
-            out Vector3 origin,
-            out Vector3 direction)
-        {
-            if (index < 0 || index >= _holders.Count)
-            {
-                clientId = default;
-                origin = default;
-                direction = default;
-                return false;
-            }
-
-            clientId = _holders[index];
-            if (!_aims.TryGetValue(clientId, out HolderAim aim))
-            {
-                origin = default;
-                direction = default;
-                return false;
-            }
-
-            origin = aim.Origin;
-            direction = aim.Direction;
-            return true;
-        }
-
-        private Vector3 ResolveReleaseDirection(ulong clientId, Vector3 requested)
-        {
-            if (IsFinite(requested) && requested.sqrMagnitude > 0.01f)
-                return requested.normalized;
-
-            return _aims.TryGetValue(clientId, out HolderAim aim)
-                ? aim.Direction
-                : transform.forward;
-        }
-
-        private Vector3 CalculateLaunchDirection(Vector3 fallback)
-        {
-            Vector3 sum = Vector3.zero;
-            foreach (Vector3 direction in _releasedDirections)
-                sum += direction;
-
-            foreach (ulong holder in _holders)
-            {
-                if (_aims.TryGetValue(holder, out HolderAim aim))
-                    sum += aim.Direction;
-            }
-
-            return sum.sqrMagnitude > 0.01f ? sum.normalized : fallback.normalized;
-        }
-
-        /// <summary>남아 있는 홀더들 조준 방향의 합. 남은 홀더 조준이 없으면 <paramref name="fallback"/>.</summary>
-        private Vector3 CalculateRemainingHolderDirection(Vector3 fallback)
-        {
-            Vector3 sum = Vector3.zero;
-            foreach (ulong holder in _holders)
-            {
-                if (_aims.TryGetValue(holder, out HolderAim aim))
-                    sum += aim.Direction;
-            }
-
-            return sum.sqrMagnitude > 0.01f ? sum.normalized : fallback.normalized;
-        }
-
-        private void RemoveHolder(ulong clientId)
-        {
-            for (int i = _holders.Count - 1; i >= 0; i--)
-            {
-                if (_holders[i] == clientId)
-                    _holders.RemoveAt(i);
-            }
-
-            _aims.Remove(clientId);
-        }
-
-        /// <summary>서버에서 풀로 돌려보내기 전에 홀더를 알리고 잡기·투척 상태를 초기화한다.</summary>
+        /// <summary>
+        /// 서버에서 풀로 돌려보내거나(반출·분해·보관) 개발 리셋하기 전에 운반 상태를 초기화한다.
+        /// 누군가의 입 안이었다면 그 입 목록에서도 지운다.
+        /// </summary>
         public void ServerResetForPool()
         {
-            if (!IsServer || !IsSpawned)
+            if (!IsServer || !IsSpawned || _state.Value == FurnitureState.Idle)
                 return;
 
-            ClearRemainingHolders();
-            ServerReturnToIdle();
+            ulong carrier = _carrier.Value;
+            bool wasDragged = _state.Value == FurnitureState.Dragged;
+            _dragMouth = null;
+            SetIdle();
+            PlayerMouth mouth = PlayerMouth.ServerFind(NetworkManager, carrier);
+            if (mouth == null)
+                return;
+            if (wasDragged)
+                mouth.ServerNotifyDragEnded(NetworkObjectId);
+            else
+                mouth.ServerForget(LootKind.Furniture, NetworkObjectId);
         }
 
-        private void ClearRemainingHolders()
+        private void SetIdle()
         {
-            while (_holders.Count > 0)
-            {
-                ulong holder = _holders[_holders.Count - 1];
-                _holders.RemoveAt(_holders.Count - 1);
-                _aims.Remove(holder);
-                NotifyPlayerReleased(holder);
-            }
-        }
-
-        private void ServerReturnToIdle()
-        {
-            _rigidbody.useGravity = true;
+            DestroyDragJoint();
+            _carrier.Value = NoCarrier;
             _state.Value = FurnitureState.Idle;
-            _charge.Value = 0f;
-            _releasedDirections.Clear();
-            _jointPutDownUntil = float.NegativeInfinity;
+            _physics?.RefreshPresentation();
         }
 
-        private void RefreshStateAfterHolderLeft()
+        private void Teleport(Vector3 position, Quaternion rotation)
         {
-            _rigidbody.useGravity = true;
+            if (_networkTransform != null && _networkTransform.IsSpawned)
+                _networkTransform.Teleport(position, rotation, transform.localScale);
+            if (_rigidbody != null)
+                RoomPreset.TeleportBody(_rigidbody, position, rotation);
+            else
+                transform.SetPositionAndRotation(position, rotation);
+        }
 
-            if (_holders.Count == 0)
+        /// <summary>
+        /// 서버 — 문 점을 입에 매다는 관절을 만든다. 운반자 입을 따라가는 키네마틱 고정점(스테이지 씬의 숨은 오브젝트)에
+        /// <see cref="ConfigurableJoint"/> 로 문 점을 붙인다. 위치는 단단한 구동(질량 비례)으로 붙고 회전은 자유라, 가구는 문 점에
+        /// 매달린 채 무게중심이 아래로 처지고 나머지 끝은 바닥에 끌린다. 고정점은 물린 점에서 시작해 <see cref="MouthCarrySettings.DragSnapSeconds"/>
+        /// 동안 입까지 당겨 올라온다. 회전이 고정된 몸(리프트 본체)은 들어 올리지 않고 수평으로만 끈다.
+        /// </summary>
+        private void ServerCreateDragJoint(Vector3 worldGrip)
+        {
+            DestroyDragJoint();
+            if (_rigidbody == null || _settings == null)
+                return;
+
+            _anchorObject = new GameObject($"MouthAnchor_{NetworkObjectId}");
+            if (gameObject.scene.IsValid())
+                SceneManager.MoveGameObjectToScene(_anchorObject, gameObject.scene);
+            _anchorObject.transform.position = worldGrip;
+            _anchorBody = _anchorObject.AddComponent<Rigidbody>();
+            _anchorBody.isKinematic = true;
+            _anchorBody.useGravity = false;
+
+            float mass = _rigidbody.mass;
+            var drive = new JointDrive
             {
-                ServerReturnToIdle();
+                positionSpring = _settings.DragStiffness * mass,
+                positionDamper = 2f * Mathf.Sqrt(_settings.DragStiffness) * _settings.DragDampingRatio * mass,
+                maximumForce = _settings.DragMaxAcceleration * mass,
+            };
+            bool canPivot = (_rigidbody.constraints & RigidbodyConstraints.FreezeRotation) != RigidbodyConstraints.FreezeRotation;
+
+            _joint = gameObject.AddComponent<ConfigurableJoint>();
+            _joint.autoConfigureConnectedAnchor = false;
+            _joint.connectedBody = _anchorBody;
+            _joint.anchor = _gripLocal.Value;
+            _joint.connectedAnchor = Vector3.zero;
+            _joint.enableCollision = false;
+            _joint.xMotion = ConfigurableJointMotion.Free;
+            _joint.yMotion = ConfigurableJointMotion.Free;
+            _joint.zMotion = ConfigurableJointMotion.Free;
+            _joint.angularXMotion = ConfigurableJointMotion.Free;
+            _joint.angularYMotion = ConfigurableJointMotion.Free;
+            _joint.angularZMotion = ConfigurableJointMotion.Free;
+            _joint.xDrive = drive;
+            _joint.zDrive = drive;
+            _joint.yDrive = canPivot ? drive : new JointDrive();
+
+            _savedAngularDamping = _rigidbody.angularDamping;
+            _rigidbody.angularDamping = Mathf.Max(_savedAngularDamping, _settings.DragAngularDamping);
+            _snapFrom = worldGrip;
+            _dragStartedAt = Time.time;
+            _stretchedFor = 0f;
+            _rigidbody.WakeUp();
+        }
+
+        private void DestroyDragJoint()
+        {
+            bool hadJoint = _joint != null;
+            if (_joint != null)
+                Destroy(_joint);
+            if (_anchorObject != null)
+                Destroy(_anchorObject);
+            _joint = null;
+            _anchorObject = null;
+            _anchorBody = null;
+            if (hadJoint && _rigidbody != null)
+                _rigidbody.angularDamping = _savedAngularDamping;
+        }
+
+        /// <summary>
+        /// 서버 끌기 — 고정점을 운반자 입으로 옮긴다(물린 직후에는 문 점에서 입까지 부드럽게). 문 점이 벽·문틀에 걸려 입에서
+        /// <see cref="MouthCarrySettings.DragBreakDistance"/> 넘게 벌어진 채 <see cref="MouthCarrySettings.DragBreakSeconds"/> 가 지나면 놓친다.
+        /// </summary>
+        private void ServerStepDrag()
+        {
+            if (_settings == null || _rigidbody == null)
+                return;
+
+            if (_dragMouth == null || !_dragMouth.IsSpawned)
+                _dragMouth = PlayerMouth.ServerFind(NetworkManager, _carrier.Value);
+            if (_dragMouth == null || _joint == null || _anchorBody == null)
+            {
+                ServerReleaseDrag();
                 return;
             }
 
-            _state.Value = FurnitureState.ThrowReady;
+            float snap = _settings.DragSnapSeconds;
+            float t = snap > 0f ? Mathf.Clamp01((Time.time - _dragStartedAt) / snap) : 1f;
+            Vector3 target = DragAnchorTarget(_snapFrom, _dragMouth.MouthAnchor, t);
+            _anchorBody.MovePosition(target);
+            _rigidbody.WakeUp();
+
+            Vector3 grip = transform.TransformPoint(_gripLocal.Value);
+            if (t >= 1f && (grip - target).magnitude > _settings.DragBreakDistance)
+                _stretchedFor += Time.fixedDeltaTime;
+            else
+                _stretchedFor = 0f;
+            if (_stretchedFor > _settings.DragBreakSeconds)
+                ServerReleaseDrag();
         }
 
-        private void NotifyPlayerReleased(ulong clientId)
-        {
-            if (NetworkManager == null
-                || !NetworkManager.ConnectedClients.TryGetValue(clientId, out NetworkClient client)
-                || client.PlayerObject == null)
-            {
-                return;
-            }
+        /// <summary>물린 직후 고정점 위치 — 문 점에서 입까지 부드럽게(smoothstep) 당긴다. 순수 함수(테스트용).</summary>
+        internal static Vector3 DragAnchorTarget(Vector3 bitePoint, Vector3 mouth, float t)
+            => Vector3.Lerp(bitePoint, mouth, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t)));
 
-            GrabController controller = client.PlayerObject.GetComponent<GrabController>();
-            controller?.ServerClearHeld(NetworkObjectId);
-        }
-
-        private void HandleClientDisconnected(ulong clientId)
-        {
-            if (ContainsHolder(clientId))
-                ServerForceRelease(clientId);
-        }
+        // ── 표현 ──        // ── 표현 ──
 
         private void HandleStateValueChanged(FurnitureState previous, FurnitureState current)
         {
-            RefreshHolderCollisionIgnore();
+            if (current == FurnitureState.Dragged)
+                _clientDragStartedAt = Time.time;
+            _physics?.RefreshPresentation();
+            RefreshCarrierCollisionIgnore();
             StateChanged?.Invoke(previous, current);
         }
 
-        private void HandleHoldersChanged(NetworkListEvent<ulong> change)
-        {
-            RefreshHolderCollisionIgnore();
-        }
+        private void HandleCarrierChanged(ulong previous, ulong current) => RefreshCarrierCollisionIgnore();
 
-        /// <summary>2인 운반 중 충돌을 끈(또는 다시 켜기를 기다리는) 홀더 플레이어 콜라이더인가 — 끼임 보조가 겹침 검사에서 뺀다.</summary>
-        internal bool IsIgnoringHolderCollider(Collider other)
-        {
-            return _holderIgnores != null && _holderIgnores.Contains(other);
-        }
+        /// <summary>끌기 중 충돌을 끈(또는 다시 켜기를 기다리는) 운반자 콜라이더인가.</summary>
+        internal bool IsIgnoringCarrierCollider(Collider other)
+            => _carrierIgnores != null && _carrierIgnores.Contains(other);
 
         /// <summary>
-        /// 2인 운반(Held) 중에는 두 홀더의 플레이어 콜라이더와 가구의 충돌을 끈다 — 서버에서는 가구가 들고 있는 사람
-        /// 몸에 막히지 않고, 각 클라이언트에서는 자기 캐릭터가 키네마틱 가구 사본에 막히지 않는다(throw-system.md §3.3).
-        /// 상태와 홀더 목록이 모든 피어에 복제되므로 각 피어가 같은 판단을 한다.
+        /// 끄는 동안에는 운반자 몸과 가구의 충돌을 끈다 — 입에 매달린 가구가 몸에 밀려 덜컹거리지 않고, 각 클라이언트에서
+        /// 자기 캐릭터가 키네마틱 가구 사본에 막히지 않는다. 상태와 운반자가 모든 피어에 복제되므로 각 피어가 같은 판단을 한다.
         /// </summary>
-        private void RefreshHolderCollisionIgnore()
+        private void RefreshCarrierCollisionIgnore()
         {
-            if (_holderIgnores == null)
+            if (_carrierIgnores == null)
                 return;
 
-            _holderColliderScratch.Clear();
-            if (_settings != null && _settings.CarryIgnoresHolders && _state.Value == FurnitureState.Held)
+            _carrierColliderScratch.Clear();
+            _carrierMouth = null;
+            if (_state.Value == FurnitureState.Dragged)
             {
-                for (int i = 0; i < _holders.Count; i++)
+                NetworkObject player = FindPlayerObject(_carrier.Value);
+                if (player != null)
                 {
-                    NetworkObject player = FindPlayerObject(_holders[i]);
-                    if (player == null)
-                        continue;
-
+                    _carrierMouth = player.GetComponent<PlayerMouth>();
                     _playerColliderScratch.Clear();
                     player.GetComponentsInChildren(_playerColliderScratch);
                     foreach (Collider part in _playerColliderScratch)
                     {
                         if (!part.isTrigger)
-                            _holderColliderScratch.Add(part);
+                            _carrierColliderScratch.Add(part);
                     }
                 }
             }
 
-            for (int i = _holderIgnores.Ignored.Count - 1; i >= 0; i--)
+            for (int i = _carrierIgnores.Ignored.Count - 1; i >= 0; i--)
             {
-                Collider ignored = _holderIgnores.Ignored[i];
-                if (!_holderColliderScratch.Contains(ignored))
-                    _holderIgnores.Release(ignored);
+                Collider ignored = _carrierIgnores.Ignored[i];
+                if (!_carrierColliderScratch.Contains(ignored))
+                    _carrierIgnores.Release(ignored);
             }
 
-            foreach (Collider part in _holderColliderScratch)
-                _holderIgnores.Ignore(part);
+            foreach (Collider part in _carrierColliderScratch)
+                _carrierIgnores.Ignore(part);
         }
 
         /// <summary>
-        /// 홀더의 플레이어 오브젝트. 클라이언트-서버 구조에서 <c>GetPlayerNetworkObject</c>는 서버만 남의 것을 주므로
-        /// 클라이언트는 스폰 목록에서 찾는다(홀더가 바뀔 때만 부른다).
+        /// 운반자의 플레이어 오브젝트. 클라이언트-서버 구조에서 <c>GetPlayerNetworkObject</c>는 서버만 남의 것을 주므로
+        /// 클라이언트는 스폰 목록에서 찾는다(운반자가 바뀔 때만 부른다).
         /// </summary>
         private NetworkObject FindPlayerObject(ulong clientId)
         {
-            if (NetworkManager == null)
+            if (clientId == NoCarrier || NetworkManager == null)
                 return null;
 
             if (IsServer)
@@ -579,32 +554,6 @@ namespace GhostHunter.Gameplay.Furniture
             }
 
             return null;
-        }
-
-        private static bool TrySanitizeAim(
-            Vector3 origin,
-            Vector3 direction,
-            out HolderAim aim)
-        {
-            if (!IsFinite(origin) || !IsFinite(direction) || direction.sqrMagnitude < 0.25f)
-            {
-                aim = default;
-                return false;
-            }
-
-            aim = new HolderAim
-            {
-                Origin = origin,
-                Direction = direction.normalized,
-            };
-            return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return float.IsFinite(value.x)
-                && float.IsFinite(value.y)
-                && float.IsFinite(value.z);
         }
     }
 }

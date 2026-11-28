@@ -22,6 +22,3 @@ MonoBehaviour:
   _placementProtectionSeconds: 1
   _damageWhileHeld: 1
   _destroyAtZeroDurability: 0
-  _maxHolders: 1
-  _horizontalLaunchOnly: 1
-  _launchSpeedScale: 0.5

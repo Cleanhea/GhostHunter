@@ -343,7 +343,7 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
-        public void Player_헤드라이트_액션은_F키에_바인딩되어_있다()
+        public void Player_헤드라이트_액션은_G키에_바인딩되어_있다()
         {
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(PlayerInputActionsPath);
             Assert.IsNotNull(actions, $"{PlayerInputActionsPath} 를 찾지 못했습니다.");
@@ -351,11 +351,12 @@ namespace GhostHunter.Tests.EditMode
             InputAction headlamp = actions.FindAction("Player/Headlamp", false);
             Assert.IsNotNull(headlamp, "Player/Headlamp 액션이 없습니다.");
 
-            bool hasKeyboardF = false;
+            // F 는 2026-11-27 재물 물기(Player/Bite)에 내주고 G 로 옮겼다 → theft-system.md §6.
+            bool hasKeyboardG = false;
             foreach (InputBinding binding in headlamp.bindings)
-                hasKeyboardF |= binding.path == "<Keyboard>/f";
+                hasKeyboardG |= binding.path == "<Keyboard>/g";
 
-            Assert.IsTrue(hasKeyboardF, "Player/Headlamp 액션에 F키가 바인딩되지 않았습니다.");
+            Assert.IsTrue(hasKeyboardG, "Player/Headlamp 액션에 G키가 바인딩되지 않았습니다.");
         }
 
         [Test]

@@ -11,9 +11,12 @@ namespace GhostHunter.Gameplay.Map
     /// 분해 가능 목표 가구(짐더미·온전한 모양 모두, MD-3)를 함께 본다.
     ///
     /// <para>2026-11-03 기획 "2-2. 가구 포장 처리": 구역 안에 가구의 85% 이상이 있는 상태가 1초 이상 이어지면 포장된다.
-    /// 아무도 붙잡지 않고 바닥에 내려놓은 상태여야 한다(<see cref="FurnitureState.Idle"/> + 홀더 없음 + 거의 정지).
+    /// 아무도 물고 있지 않고 바닥에 놓인 상태여야 한다(<see cref="FurnitureState.Idle"/> + 거의 정지 — 뱉거나 끌던 것을 놓은 뒤).
     /// 조건이 한 스텝이라도 어긋나면 처음부터 센다. 완료되면 가구는 맵에서 사라지고 정산에 집계되며, 드릴카 짐칸에는
     /// <see cref="DeliveredCargoPile"/> 이 상자(짐)를 하나 쌓는다. 비율·시간·속력은 <see cref="FurnitureSpawnSettings"/> 값이다.</para>
+    ///
+    /// <para>도둑질 개편(2026-11-27, theft-system.md §3.5): 반출된 목표 가구는 재물로 정산된다 — 가치만큼 공동 잔액이 늘고,
+    /// 마지막으로 물었던 플레이어가 정신력 회복과 "+ n$"를 받는다.</para>
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FurnitureDeliveryTracker : MonoBehaviour
@@ -48,7 +51,7 @@ namespace GhostHunter.Gameplay.Map
             {
                 RandomFurnitureItem item = items[i];
                 if (item != null && item.IsWorkTarget && AdvancePacking(item, deltaTime, settings))
-                    item.ServerCompleteDelivery();
+                    CompleteAndPay(item, item.ServerCompleteDelivery);
             }
 
             IReadOnlyList<FurnitureDriverPoolItem> pool = FurnitureDriverPoolItem.All;
@@ -56,10 +59,23 @@ namespace GhostHunter.Gameplay.Map
             {
                 FurnitureDriverPoolItem item = pool[i];
                 if (item != null && item.IsWorkTarget && AdvancePacking(item, deltaTime, settings))
-                    item.ServerCompleteDelivery();
+                    CompleteAndPay(item, item.ServerCompleteDelivery);
             }
 
             ForgetFinished();
+        }
+
+        /// <summary>
+        /// 반출을 확정하고, 확정됐으면 가구 가치를 마지막 운반자에게 정산한다.
+        /// 가치·운반자는 완료 처리가 가구를 치우기 <b>전에</b> 읽는다.
+        /// </summary>
+        private static void CompleteAndPay(Component item, System.Func<bool> complete)
+        {
+            FurnitureGrabTarget grab = item.GetComponent<FurnitureGrabTarget>();
+            int price = grab != null ? grab.Metrics.Price : 0;
+            ulong carrier = grab != null ? grab.LastCarrierClientId : FurnitureGrabTarget.NoCarrier;
+            if (complete() && price > 0)
+                GhostHunter.Gameplay.Theft.PlayerTheft.ServerPayoutTo(NetworkManager.Singleton, carrier, price);
         }
 
         /// <summary>이 가구의 조건이 이어진 시간을 갱신하고, 포장 시간에 닿았으면 true.</summary>
@@ -85,9 +101,9 @@ namespace GhostHunter.Gameplay.Map
             if (zone == null || !FurnitureDeliveryZone.Contains(item.transform.position))
                 return false;
 
-            // 아무도 붙잡지 않고 바닥에 내려놓은 상태: 잡힘·투척 준비·발사 중이 아니어야 한다.
+            // 아무도 물고 있지 않고 바닥에 놓인 상태: 입 안·끌림 중이 아니어야 한다.
             FurnitureGrabTarget grab = item.GetComponent<FurnitureGrabTarget>();
-            if (grab != null && (grab.State != FurnitureState.Idle || grab.HolderCount > 0))
+            if (grab != null && grab.State != FurnitureState.Idle)
                 return false;
 
             // 떨어지거나 밀려 가는 중이 아니어야 한다.

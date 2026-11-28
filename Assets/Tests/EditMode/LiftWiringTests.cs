@@ -42,9 +42,7 @@ namespace GhostHunter.Tests.EditMode
             Assert.IsNotNull(root.GetComponent<NetworkObject>(), "NetworkObject 는 루트에 있어야 한다");
             Assert.IsNotNull(root.GetComponent<NetworkTransform>());
             Assert.IsNotNull(root.GetComponent<FurnitureNetworkPhysics>());
-            Assert.IsNotNull(root.GetComponent<FurnitureGrabTarget>(), "던지기 파이프라인으로 밀린다");
-            Assert.IsNotNull(root.GetComponent<FurnitureLauncher>());
-            Assert.IsNotNull(root.GetComponent<FurnitureHoverMotor>());
+            Assert.IsNotNull(root.GetComponent<FurnitureGrabTarget>(), "입 운반(끌기)으로 옮긴다");
             Assert.IsNotNull(root.GetComponent<FurnitureOutline>());
             Assert.IsNotNull(root.GetComponent<LiftController>());
             Assert.AreEqual(LayerMask.NameToLayer("Furniture"), root.layer);
@@ -144,14 +142,21 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
-        public void 리프트_가구_정의는_2인_잡기를_막고_수평으로만_민다()
+        public void 리프트_본체는_입에_안_들어가_끌기_대상이다()
         {
             var definition = AssetDatabase.LoadAssetAtPath<FurnitureDefinition>(DefinitionPath);
             Assert.IsNotNull(definition);
 
-            Assert.AreEqual(1, definition.MaxHolders);
-            Assert.IsTrue(definition.HorizontalLaunchOnly);
-            Assert.Less(definition.LaunchSpeedScale, 1f);
+            GameObject root = LoadPrefab();
+            var grab = new SerializedObject(root.GetComponent<FurnitureGrabTarget>());
+            var mode = (GhostHunter.Gameplay.Loot.LootCarryMode)grab.FindProperty("_carryMode").enumValueIndex;
+            Assert.AreNotEqual(GhostHunter.Gameplay.Loot.LootCarryMode.Mouth, mode, "리프트 본체를 입으로 지정하면 안 된다");
+            int manual = grab.FindProperty("_mouthCapacity").intValue;
+            float volume = GhostHunter.Gameplay.Loot.LootRules.MeasureVolume(
+                root.transform, root.GetComponentsInChildren<Collider>(true));
+            int capacity = manual > 0 ? manual : GhostHunter.Gameplay.Loot.LootRules.CapacityFromVolume(volume, 250f, 1);
+            Assert.IsTrue(mode == GhostHunter.Gameplay.Loot.LootCarryMode.Drag || capacity > 100,
+                "리프트 본체가 입 안에 들어가면 안 된다");
             Assert.AreEqual(0, definition.MaximumCollisionDamage, "본체는 충돌 내구도를 깎지 않는다");
 
             var physics = LoadPrefab().GetComponent<FurnitureNetworkPhysics>();

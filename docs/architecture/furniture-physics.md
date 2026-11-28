@@ -300,7 +300,7 @@ if (!IsServer) {
 | `FurnitureDefinition_Light` | 8 | light | 의자·스툴·협탁·소형 테이블·TV·창고 상자 |
 | `FurnitureDefinition_Heavy` | 25 | heavy | 침대·옷장·서랍장·책상·식탁·소파·선반·콘솔 |
 
-heavy는 혼자 던지면 `heavySoloMultiplier`만큼 약해진다 ([05-throw-system.md](throw-system.md) 참조). 2인 흡착의 존재 이유를 만들어주는 유일한 장치이므로, 두 등급의 체감 차이가 확실히 나도록 튜닝한다.
+heavy는 혼자 던지면 `heavySoloMultiplier`만큼 약해진다 (05-throw-system.md(삭제됨 — 던지기 개편 예정) 참조). 2인 흡착의 존재 이유를 만들어주는 유일한 장치이므로, 두 등급의 체감 차이가 확실히 나도록 튜닝한다.
 
 ---
 

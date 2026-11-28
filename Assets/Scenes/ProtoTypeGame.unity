@@ -99998,7 +99998,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1113990641}
   - component: {fileID: 1113990640}
-  - component: {fileID: 1113990639}
   - component: {fileID: 1113990642}
   - component: {fileID: 1113990643}
   - component: {fileID: 1113990644}
@@ -100009,18 +100008,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1113990639
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1113990638}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 82db85ff0e892f74aa37d4aea8c6c27b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GhostHunter.UI::GhostHunter.UI.ChargeGaugeUI
 --- !u!114 &1113990640
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181916,7 +181903,6 @@ MonoBehaviour:
   - {fileID: 791033843}
   - {fileID: 1423438317}
   - {fileID: 282378498}
-  _resetKey: 32
 --- !u!4 &2077534664
 Transform:
   m_ObjectHideFlags: 0
@@ -184548,7 +184534,6 @@ MonoBehaviour:
   - {fileID: 791272119}
   - {fileID: 1596695094}
   - {fileID: 818954146}
-  _resetKey: 32
 --- !u!114 &2103509522
 MonoBehaviour:
   m_ObjectHideFlags: 0

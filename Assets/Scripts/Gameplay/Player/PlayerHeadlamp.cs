@@ -333,7 +333,7 @@ namespace GhostHunter.Gameplay.Player
             _light.enabled = false;
             BuildBeam(lampObject.transform);
 
-            // 전원 효과음(기획서 §4 — F키 입력 시)은 누른 사람에게만 들린다: IAudioService.Play2D.
+            // 전원 효과음(기획서 §4 — 헤드라이트 키 G 입력 시)은 누른 사람에게만 들린다: IAudioService.Play2D.
         }
 
         /// <summary>

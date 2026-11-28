@@ -36,8 +36,8 @@ namespace GhostHunter.Gameplay.Player
         private InputAction _spectateToggleAction;
         private InputAction _spectateNextAction;
         private InputAction _useDriverAction;
-        private InputAction _rotateFurnitureAction;
-        private InputAction _rotateFurnitureModeAction;
+        private InputAction _biteAction;
+        private InputAction _spitAction;
         private InputAction _headlampAction;
         private bool _jumpQueued;
         private bool _inputLocked;
@@ -139,17 +139,17 @@ namespace GhostHunter.Gameplay.Player
         /// </summary>
         public bool UseDriverHeld { get; private set; }
 
-        /// <summary>
-        /// 이 프레임 마우스 휠 세로 이동량(Player/RotateFurniture) — 2인 잡기 가구 회전·기울이기에 쓴다.
-        /// 크기는 플랫폼·설정마다 달라 사용처는 부호만 본다 → docs/architecture/throw-system.md §3.1.
-        /// </summary>
-        public float FurnitureRotateScroll { get; private set; }
+        /// <summary>재물 물기(F, Player/Bite) — 입에 넣거나 입 밖에 물고 끈다 → docs/project/theft-system.md §3.2.</summary>
+        public bool BitePressedThisFrame { get; private set; }
 
-        /// <summary>휠 클릭(Player/RotateFurnitureMode) — 가구 휠 조작의 회전 ↔ 기울이기 전환.</summary>
-        public bool FurnitureRotateModePressedThisFrame { get; private set; }
+        /// <summary>재물 뱉기(R, Player/Spit)를 누른 프레임 — 한 개를 뱉는다 → theft-system.md §3.4.</summary>
+        public bool SpitPressedThisFrame { get; private set; }
+
+        /// <summary>뱉기(R)를 누르고 있는 동안 참 — 길게 누르면 2초마다 하나씩 더 뱉는다.</summary>
+        public bool SpitHeld { get; private set; }
 
         /// <summary>
-        /// 헤드라이트 전원 토글(F, Player/Headlamp) → docs/project/headlamp-system.md.
+        /// 헤드라이트 전원 토글(G, Player/Headlamp — 2026-11-27 F 를 물기에 내주며 옮김) → docs/project/headlamp-system.md.
         /// <b>굴착·휠 잠금 중에도 살아 있다</b> — 땅굴 안에서 켜는 것 자체가 규칙에 있는 행동이다(두더지 스킬
         /// 기획서 §5.2.1 ②). 메뉴·사망 잠금에서는 막힌다.
         /// </summary>
@@ -188,8 +188,8 @@ namespace GhostHunter.Gameplay.Player
             _spectateToggleAction = _runtimeActions.FindAction("Player/SpectateToggleMode", true);
             _spectateNextAction = _runtimeActions.FindAction("Player/SpectateNext", true);
             _useDriverAction = _runtimeActions.FindAction("Player/UseDriver", true);
-            _rotateFurnitureAction = _runtimeActions.FindAction("Player/RotateFurniture", true);
-            _rotateFurnitureModeAction = _runtimeActions.FindAction("Player/RotateFurnitureMode", true);
+            _biteAction = _runtimeActions.FindAction("Player/Bite", true);
+            _spitAction = _runtimeActions.FindAction("Player/Spit", true);
             _headlampAction = _runtimeActions.FindAction("Player/Headlamp", true);
             _voiceAction = _runtimeActions.FindAction("Player/Voice", true);
             _voiceMuteAction = _runtimeActions.FindAction("Player/VoiceMute", true);
@@ -223,8 +223,9 @@ namespace GhostHunter.Gameplay.Player
             UseDriverPressedThisFrame = false;
             UseDriverHeld = false;
             InteractHeld = false;
-            FurnitureRotateScroll = 0f;
-            FurnitureRotateModePressedThisFrame = false;
+            BitePressedThisFrame = false;
+            SpitPressedThisFrame = false;
+            SpitHeld = false;
             HeadlampPressedThisFrame = false;
             _inputLocked = false;
             _deathLocked = false;
@@ -318,8 +319,9 @@ namespace GhostHunter.Gameplay.Player
             DetectPressedThisFrame = false;
             UseDriverPressedThisFrame = false;
             UseDriverHeld = false;
-            FurnitureRotateScroll = 0f;
-            FurnitureRotateModePressedThisFrame = false;
+            BitePressedThisFrame = false;
+            SpitPressedThisFrame = false;
+            SpitHeld = false;
             _jumpQueued = false;
         }
 
@@ -349,7 +351,7 @@ namespace GhostHunter.Gameplay.Player
         }
 
         /// <summary>
-        /// 게임플레이 입력을 잠그거나 푼다. 잠긴 동안 이동·시점·상호작용·던지기·스킬 입력은
+        /// 게임플레이 입력을 잠그거나 푼다. 잠긴 동안 이동·시점·상호작용·물기·뱉기·밀치기·스킬 입력은
         /// 전부 0이 되고, 대기 중이던 점프도 버린다. 자세는 마지막 값으로 얼린다.
         ///
         /// 잠금은 로컬 입력 단계에서만 일어나며 서버에 보고되지 않는다 — 캐릭터는 잠긴 동안에도
@@ -398,8 +400,9 @@ namespace GhostHunter.Gameplay.Player
             PronePressedThisFrame = policy.CanReadGameplay && _proneAction.WasPressedThisFrame();
             UseDriverPressedThisFrame = policy.CanReadGameplay && _useDriverAction.WasPressedThisFrame();
             UseDriverHeld = policy.CanReadGameplay && _useDriverAction.IsPressed();
-            FurnitureRotateScroll = policy.CanReadGameplay ? _rotateFurnitureAction.ReadValue<Vector2>().y : 0f;
-            FurnitureRotateModePressedThisFrame = policy.CanReadGameplay && _rotateFurnitureModeAction.WasPressedThisFrame();
+            BitePressedThisFrame = policy.CanReadGameplay && _biteAction.WasPressedThisFrame();
+            SpitPressedThisFrame = policy.CanReadGameplay && _spitAction.WasPressedThisFrame();
+            SpitHeld = policy.CanReadGameplay && _spitAction.IsPressed();
             QuickSlotHeld = policy.CanReadWheel && _quickSlotAction.IsPressed();
             QuickSlotPressedThisFrame = policy.CanReadWheel && _quickSlotAction.WasPressedThisFrame();
             QuickSlotReleasedThisFrame = policy.CanReadWheel && _quickSlotAction.WasReleasedThisFrame();

@@ -110,7 +110,6 @@
 | 태스크 시작/완료 | `project/roadmap.md` |
 | 되돌리기 비싼 결정 | `architecture/decisions/ADR-XXXX-*.md` + 목록 |
 | 플레이어 조작·입력 매핑 변경 | `architecture/player-controller.md` + `project/gdd.md` 조작 표 |
-| 던지기 규칙·상태 머신 변경 | `architecture/throw-system.md` |
 | 맵 생성 규칙·방 프리셋 변경 | `architecture/map-generation.md` |
 | 새 문서 추가 | `docs/README.md` 인덱스 |
 

@@ -1,4 +1,5 @@
 using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Sanity;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace GhostHunter.Gameplay.Player
     public sealed class LocalPlayerContext : ILocalPlayerContext
     {
         public FurnitureTargeter Targeter { get; private set; }
-        public GrabController GrabController { get; private set; }
+        public PlayerMouth Mouth { get; private set; }
         public PlayerInteractor Interactor { get; private set; }
         public MoleBurrowController BurrowController { get; private set; }
         public DetectionSkillController DetectionController { get; private set; }
@@ -49,12 +50,12 @@ namespace GhostHunter.Gameplay.Player
             Targeter = targeter;
         }
 
-        public void Register(GrabController grabController)
+        public void Register(PlayerMouth mouth)
         {
-            if (!CanRegister(GrabController, grabController))
+            if (!CanRegister(Mouth, mouth))
                 return;
 
-            GrabController = grabController;
+            Mouth = mouth;
         }
 
         public void Register(PlayerInteractor interactor)
@@ -103,10 +104,10 @@ namespace GhostHunter.Gameplay.Player
                 Targeter = null;
         }
 
-        public void Unregister(GrabController grabController)
+        public void Unregister(PlayerMouth mouth)
         {
-            if (GrabController == grabController)
-                GrabController = null;
+            if (Mouth == mouth)
+                Mouth = null;
         }
 
         public void Unregister(PlayerInteractor interactor)

@@ -1,8 +1,8 @@
 # 죽음 시스템 구현
 
 기획 기준: [죽음 시스템 0.1](../project/death-system.md). 임시 외형과 `Result` 연결은
-2026-09-27 사용자 확인을 받았다. 시체는 2026-11-03 사용자 요청("가구처럼 밀치고 잡을 수 있게, 가구 판정 느낌으로")으로
-가구와 같은 잡기·던지기 규칙을 쓴다 — 아래 "시체 물리·입력".
+2026-09-27 사용자 확인을 받았다. 2026-11-03 에 시체를 가구처럼 잡고 던지게 했으나, **2026-11-27 입 운반 개편으로 시체 잡기를 없앴다**
+(사용자 요청 — 좌클릭에는 플레이어 밀치기만 남긴다). 시체는 쓰러진 자리에 남는 물리 몸이다 — 아래 "시체 물리".
 
 ## 상태와 순서
 
@@ -25,7 +25,7 @@
 순서여야 진행 중인 귀신 추격·문·가구·청소 RPC가 같은 틱에 사망자를 거부한다. 연출과 관전
 카메라 전환은 그 뒤 로컬에서 실행된다.
 
-## 시체 물리·입력
+## 시체 물리
 
 `PlayerVisuals`는 서버에서만 시체 `Rigidbody`를 움직이고 `NetworkVariable<Vector3>`와
 `NetworkVariable<Quaternion>`로 복제한다. 각 클라이언트는 자신의 로컬 메시 복사본을 이 값으로
@@ -34,43 +34,12 @@
 플레이어에 남는다). 캡슐 중심 루트 `Corpse_{id}`에 콜라이더를 달고 모델은 그 아래 절반 높이만큼 내려 둔다
 → [player-controller.md](player-controller.md) "캐릭터 모델·애니메이션".
 생성된 시체 콜라이더는 `PlayerVisuals`의 로컬 등록표로 원래 Player와 연결하고 부활·디스폰 때 해제한다.
-새 Player 네트워크 변수와 사망·시체 RPC 때문에 로비 네트워크 프로토콜 버전을 4로 올렸다.
-2026-11-03 시체 잡기 상태 복제(`NetworkVariable` 2·`NetworkList` 1)와 시체 RPC 서명 변경으로 9로 올렸다.
+시체는 가구와 같은 `Furniture` 레이어에서 판정받는다(충돌·시야·귀신). 떠올랐다 떨어지는 연출(키네마틱)이 끝나면
+물리 몸이 되어 부딪히면 밀린다.
 
-**가구와 같은 규칙 (2026-11-03).** 시체는 가구와 같은 레이어(`Furniture`)에서 판정받고, 잡기·던지기 규칙도
-[throw-system.md](throw-system.md)와 같다. 가구 값(`FurnitureThrowSettings`)을 그대로 쓰므로 Hub·튜닝 창의 조정이 시체에도 먹는다.
-
-| 입력 | 동작 |
-| --- | --- |
-| 1명이 누르고 있음 | 투척 준비(`ThrowReady`) — 차지가 오른다(`chargeTime`·`chargeCurve`), 윤곽선 청록색, 게이지 "시체 · 1인 투척 준비" |
-| 1명이 뗌 | 차지만큼 발사 — 발사각 20°~70° 보정, `oneHolderForce`×차지 곡선, 속도 변화량이라 질량과 무관 |
-| 2명이 누름 | 2인 운반(`Held`) — 두 손잡이·속도 서보·휠 회전/기울이기(`FurnitureCarrySession`·`FurnitureHeldControl` 재사용), 중력 끔 |
-| 2명 중 1명이 뗌 | 남은 사람 조준 방향으로 즉시 발사(`launchOnFirstRelease`, 끄면 같이 내려놓기 창) |
-| 눈~시체 표면 4m 초과 | 차징 중이면 그 홀더가 놓은 것과 같다(`holdBreakDistance`) — 1인은 발사 없이 해제 |
-| 메뉴 열기·대걸레/드라이버 장착 | 발사 없이 놓는다(`RequestCorpseReleaseRpc`의 `launch=false`) |
-| 사망·디스폰 | 해당 홀더를 발사 없이 푼다 |
-
-조준하면 가구와 같은 반전 셸 윤곽선이 켜진다(`SpectatorSettings.CorpseOutlineMaterial` = `Furniture_Outline`, 비우면 윤곽선 없음).
-색은 가구와 같다 — 조준 흰색·내가 잡음 청록·상대가 잡음 주황·둘이 잡음 노랑·던져지는 중 회색.
-
-구현은 가구와 같은 모양이되 `PlayerVisuals` 안에 둔다(시체는 별도 NetworkObject가 아니다 → ADR-0016).
-`PlayerVisuals`가 `NetworkVariable<FurnitureState>`·`NetworkVariable<float>`(차지)·`NetworkList<ulong>`(홀더)를 복제하고,
-서버가 `FixedUpdate`에서 차지·이탈 해제·발사 후 안정·2인 운반·열린 문짝 통과(`DoorInteractable`)를 처리한다.
-운반 중 두 홀더의 플레이어 콜라이더와는 설정 `carryIgnoresHolders` 가 켜져 있을 때만 모든 피어에서 충돌을 끈다(`FurnitureCollisionIgnoreSet`, 가구 §3.3과 같다).
-이 설정은 **2026-11-07부터 기본 끔**이라 시체도 운반 중 홀더 몸과 충돌한다.
-`FurnitureGrabTarget`·`FurnitureHoverMotor`·`FurnitureLauncher`의 상태 기계를 옮겨 온 것이라 두 곳을 같이 고쳐야 한다
-(**공통화 후보**; 시체 쪽에는 끼임 보조 `FurnitureSqueezeAssist`와 heavy 가구 감쇠가 없다).
-시체 콜라이더는 `Furniture` 레이어라 귀신과는 **2026-11-07부터 충돌한다**(`GhostPrototypeSettings.CollideWithFurniture`, 이전에는 레이어 충돌을 껐다).
-단 귀신 경로 장애물(`FurnitureNavObstacle`)은 `FurnitureNetworkPhysics` 가구에만 붙으므로 시체는 경로를 막지 않는다 — 시체에 걸리면 기존 걸림 감지가 경로를 다시 만든다.
-청소·부활 의식 레이캐스트·음성 가림 마스크에서는 가구처럼 제외된다.
-
-`GrabController`는 시체를 맞힌 좌클릭을 플레이어 밀치기·가구 입력보다 먼저 처리한다(우선순위 불변). 누르는 즉시
-`RequestCorpseGrabRpc`로 잡기를 요청하고, 서버가 가시선·거리·소유자·생존·시체 상태(상승 연출 중이 아님, `Launched` 아님,
-홀더 자리 있음)를 확인한다. 조준 갱신은 서버가 홀더로 받아들인 뒤에만 보낸다. RPC는 잡기·조준·놓기(`launch` 플래그)·휠 회전 4개다.
-
-2026-11-02부터 조준(윤곽선)·누름·놓음·취소는 internal 일반 C# 클래스 `CorpseInteraction`이 관리한다.
-로컬 소유자의 스폰 때 한 번 만들고 `GrabController` RPC로 의도를 보낸다. 서버 쪽 `_serverHeldCorpseId` 기록과 권한 검증은
-`GrabController`에 남는다.
+**시체 잡기 제거 (2026-11-27).** 2026-11-03 의 시체 잡기·던지기·2인 운반(`CorpseInteraction`, 시체 홀더 `NetworkList`·상태·차지
+`NetworkVariable`, 시체 윤곽선)을 모두 없앴다. 입 운반의 재물이 아니라서 물 수도 없다. 플레이어 네트워크 변수가 줄었으므로
+네트워크 프로토콜이 옛 빌드와 맞지 않는다 — 함께 빌드한 실행 파일끼리만 접속한다.
 
 시체 목격은 서버가 0.2초 간격으로 생존자의 수평 시야각·거리·가림을 검사한다. 식별자는 Player
 `NetworkObjectId`와 사망 횟수를 조합해 같은 플레이어가 다시 사망해도 새 시체로 취급한다.

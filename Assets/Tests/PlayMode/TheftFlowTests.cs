@@ -6,7 +6,8 @@ using GhostHunter.Core;
 using GhostHunter.Core.Networking;
 using GhostHunter.Core.Scenes;
 using GhostHunter.Core.Steam;
-using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
+using GhostHunter.Gameplay.Map;
 using GhostHunter.Gameplay.Sanity;
 using GhostHunter.Gameplay.Theft;
 using GhostHunter.UI;
@@ -21,8 +22,9 @@ using Object = UnityEngine.Object;
 namespace GhostHunter.Tests.PlayMode
 {
     /// <summary>
-    /// 실제 세션(Bootstrap → 인게임 로비 → Tutorial)에서 귀중품을 훔친다(theft-system.md). 진짜 Player 프리팹과 Tutorial 의
-    /// 임시 귀중품으로 서버 판정 → 귀중품 숨김 → 공동 잔액 즉시 가산 → 정신력 회복 → "+ n$"·테두리 → 정산 표시까지 본다.
+    /// 실제 세션(Bootstrap → 인게임 로비 → Tutorial)에서 귀중품을 입으로 옮긴다(theft-system.md). 진짜 Player 프리팹과 Tutorial 의
+    /// 임시 귀중품으로 물기 판정 → 입 안 숨김(수입 없음) → 구역 밖 뱉기 → 반출 구역 뱉기 → 공동 잔액 가산 → 정신력 회복 →
+    /// "+ n$"·테두리 → 정산 표시까지 본다.
     /// </summary>
     public sealed class TheftFlowTests
     {
@@ -70,7 +72,7 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest, Timeout(400000)]
-        public IEnumerator Tutorial에서_귀중품을_훔치면_사라지고_잔액과_정신력이_오르고_정산에_따로_남는다()
+        public IEnumerator Tutorial에서_귀중품을_물고_반출_구역에_뱉으면_정산되고_정산에_따로_남는다()
         {
             LogAssert.ignoreFailingMessages = true;
             ISceneFlow sceneFlow = Services.Get<ISceneFlow>();
@@ -86,19 +88,19 @@ namespace GhostHunter.Tests.PlayMode
             yield return WaitForPlayerIn(sceneFlow, stageFlow, SceneId.Tutorial);
 
             NetworkObject player = NetworkManager.Singleton.LocalClient.PlayerObject;
-            PlayerTheft theft = player.GetComponent<PlayerTheft>();
+            PlayerMouth mouth = player.GetComponent<PlayerMouth>();
             SanityNetworkState sanity = player.GetComponent<SanityNetworkState>();
             TheftHud hud = player.GetComponent<TheftHud>();
-            Assert.IsNotNull(theft);
+            Assert.IsNotNull(mouth);
             Assert.IsNotNull(hud);
             Assert.IsTrue(Services.TryGet(out IStageTheftService service), "Tutorial 에 도둑질 서비스가 등록되지 않았다");
+            Assert.IsNotNull(FurnitureDeliveryZone.Current, "Tutorial 에 반출 구역이 없다");
 
             Valuable[] valuables = Object.FindObjectsByType<Valuable>(FindObjectsSortMode.None)
                 .Where(v => v.gameObject.scene == player.gameObject.scene || v.gameObject.scene.name == "Tutorial").ToArray();
             Assert.AreEqual(4, valuables.Length, "Tutorial 임시 귀중품 4개");
             Valuable target = valuables.OrderByDescending(v => v.Price).First();
-            Valuable far = valuables.Where(v => v != target)
-                .OrderByDescending(v => Vector3.Distance(v.transform.position, target.transform.position)).First();
+            ulong targetId = (ulong)(uint)target.Id;
 
             IStageShopService shop = Services.Get<IStageShopService>();
             int balance = shop.Balance;
@@ -107,61 +109,84 @@ namespace GhostHunter.Tests.PlayMode
 
             // 멀리서는 서버가 거절한다.
             Teleport(player, target.transform.position + new Vector3(0f, 0f, 1f) * 6f);
-            Assert.IsFalse(theft.ServerTrySteal(target.Id), "조준 거리 밖의 도둑질은 거절해야 한다");
-            Assert.IsFalse(target.IsStolen);
-
-            // 귀중품 옆에 서서 조준하면 "E 훔치기" 안내가 뜬다.
-            Vector3 stand = FindStandingSpot(target);
-            Teleport(player, stand);
-            PlayerInteractor interactor = player.GetComponent<PlayerInteractor>();
             Camera camera = player.GetComponentInChildren<Camera>();
+            Assert.IsNull(mouth.ServerTryBite(LootKind.Valuable, targetId, camera.transform.position,
+                (target.Collider.bounds.center - camera.transform.position).normalized), "사거리 밖 물기는 거절해야 한다");
+            Assert.IsTrue(target.IsAvailable);
+
+            // 귀중품 옆에 서서 조준하면 "F 입에 넣기" 안내와 용량 게이지가 뜬다.
+            Teleport(player, FindStandingSpot(target));
             bool aimed = false;
             for (int i = 0; i < 30 && !aimed; i++)
             {
                 camera.transform.rotation = Quaternion.LookRotation(
                     target.Collider.bounds.center - camera.transform.position, Vector3.up);
                 yield return null;
-                aimed = interactor.CurrentValuable == target;
+                aimed = mouth.TargetValuable == target;
             }
-            Assert.IsTrue(aimed, "귀중품을 조준하면 PlayerInteractor 가 대상으로 잡아야 한다");
+            Assert.IsTrue(aimed, "귀중품을 조준하면 입이 대상으로 잡아야 한다");
             yield return null;
-            Assert.IsTrue(hud.IsPromptVisible, "조준 중에는 \"E 훔치기\" 안내가 보여야 한다");
+            Assert.IsTrue(hud.IsPromptVisible, "조준 중에는 물기 안내가 보여야 한다");
+            Assert.AreEqual("입에 넣기", hud.PromptText);
+            Assert.IsTrue(hud.IsGaugeVisible);
 
-            // 소유자 요청 → 서버 확정.
-            theft.RequestSteal(target);
-            yield return WaitUntil(() => target.IsStolen, "서버가 도둑질을 확정하지 않았다");
+            // 물면 입 안에 들어가 사라지지만, 수입은 아직 없다(반출 때만 생긴다).
+            Assert.AreEqual(BiteDecision.Swallow, mouth.ServerTryBite(LootKind.Valuable, targetId,
+                camera.transform.position, camera.transform.forward));
+            Assert.IsTrue(target.IsInMouth);
+            Assert.IsFalse(target.Collider.enabled, "입 안 귀중품은 숨는다(콜라이더)");
+            Assert.IsFalse(target.GetComponent<MeshRenderer>().enabled, "입 안 귀중품은 숨는다(렌더러)");
+            Assert.AreEqual(target.Capacity, mouth.UsedCapacity);
+            Assert.AreEqual(balance, shop.Balance, "무는 순간에는 수입이 없다");
+            Assert.AreEqual(50, sanity.Sanity);
+            Assert.IsNull(mouth.ServerTryBite(LootKind.Valuable, targetId,
+                camera.transform.position, camera.transform.forward), "입 안 귀중품은 다시 물 수 없다");
+            yield return null;
+            Assert.AreEqual($"{target.Capacity} / 100", hud.GaugeText);
+
+            // 반출 구역 밖에 뱉으면 바닥에 다시 놓이고 정산되지 않는다.
+            Assert.IsTrue(mouth.ServerSpitOne(camera.transform.position, camera.transform.forward));
+            Assert.IsTrue(target.IsAvailable, "뱉은 귀중품은 다시 바닥에 놓인다");
+            Assert.IsFalse(target.IsDelivered);
+            Assert.AreEqual(0, mouth.UsedCapacity);
+            Assert.AreEqual(balance, shop.Balance);
+
+            // 다시 물고 반출 구역 한가운데에서 뱉으면 정산된다.
+            Teleport(player, FindStandingSpot(target));
+            Assert.AreEqual(BiteDecision.Swallow, mouth.ServerTryBite(LootKind.Valuable, targetId,
+                camera.transform.position, (target.Collider.bounds.center - camera.transform.position).normalized));
+            Vector3 zoneCenter = FurnitureDeliveryZone.Current.transform.position;
+            Assert.IsTrue(Physics.Raycast(zoneCenter + Vector3.up * 2f, Vector3.down, out RaycastHit ground, 6f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), "반출 구역 바닥을 찾지 못했다");
+            Teleport(player, ground.point + Vector3.up * 0.02f);
+            yield return null;
+            Assert.IsTrue(mouth.ServerSpitOne(player.transform.position + Vector3.up * 1.2f, Vector3.down * 0.2f + player.transform.forward * 0.1f));
             yield return null;
             yield return null;
 
             int price = target.Price;
             Assert.AreEqual(10, price);
-            Assert.AreEqual(balance + price, shop.Balance, "훔친 금액은 공동 잔액에 즉시 더해진다");
+            Assert.IsTrue(target.IsDelivered, "반출 구역에 뱉은 귀중품은 정산된다");
+            Assert.AreEqual(balance + price, shop.Balance, "반출 금액은 공동 잔액에 즉시 더해진다");
             Assert.AreEqual(50 + 15, sanity.Sanity, "$10 → 정신력 +15 (sanity-system.md §4.1)");
             Assert.AreEqual(price, service.StolenMoney);
-            Assert.IsFalse(target.Collider.enabled, "훔친 귀중품은 사라진다(콜라이더)");
-            Assert.IsFalse(target.GetComponent<MeshRenderer>().enabled, "훔친 귀중품은 사라진다(렌더러)");
             Assert.AreEqual("+ 10$", hud.PriceText);
-            Assert.Greater(Shader.GetGlobalFloat(GlowIntensityId), 0f, "훔친 직후 테두리 빛이 켜져야 한다");
-            yield return null;
-            Assert.IsFalse(hud.IsPromptVisible, "훔친 귀중품에는 더 이상 안내가 뜨지 않는다");
-
-            // 같은 귀중품은 다시 훔칠 수 없다(동시 입력도 서버가 먼저 처리한 하나만).
-            Assert.IsFalse(theft.ServerTrySteal(target.Id));
-            Assert.AreEqual(balance + price, shop.Balance);
+            Assert.Greater(Shader.GetGlobalFloat(GlowIntensityId), 0f, "반출 직후 테두리 빛이 켜져야 한다");
+            Assert.IsNull(mouth.ServerTryBite(LootKind.Valuable, targetId,
+                camera.transform.position, camera.transform.forward), "정산된 귀중품은 다시 물 수 없다");
 
             // 테두리는 2초 뒤 꺼진다.
             yield return new WaitForSeconds(2.3f);
             Assert.AreEqual(0f, Shader.GetGlobalFloat(GlowIntensityId), "2초 뒤 테두리가 꺼져야 한다");
-            Assert.IsFalse(far.IsStolen);
 
-            // 정산(Result)에는 훔친 금액이 따로 남고, 잔액에는 다시 더하지 않는다(기본 보상만 더해진다).
+            // 정산(Result)에는 반출 금액이 따로 남고, 잔액에는 다시 더하지 않는다(기본 보상만 더해진다).
             int beforeSettlement = shop.Balance;
             int history = sceneFlow.SettlementHistory.Count;
             Services.Get<ISanityTeamService>().ServerEndStageByExit();
             yield return WaitUntil(() => sceneFlow.SettlementHistory.Count > history, "정산 기록이 남지 않았다");
             Assert.AreEqual(price, sceneFlow.SettlementHistory[sceneFlow.SettlementHistory.Count - 1].StolenMoney);
             Assert.AreEqual(beforeSettlement + StageShopRules.StageReward, shop.Balance,
-                "정산은 훔친 금액을 다시 더하지 않는다");
+                "정산은 반출 금액을 다시 더하지 않는다");
             CollectionAssert.IsEmpty(_exceptions);
         }
 

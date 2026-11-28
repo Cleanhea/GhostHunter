@@ -106,7 +106,7 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsTrue(_large.IsActive);
             Assert.IsTrue(_large.GetComponent<Renderer>().enabled);
             Assert.IsTrue(_large.GetComponent<Collider>().enabled);
-            Assert.IsTrue(_large.GetComponent<FurnitureGrabTarget>().CanGrab(HostClientId));
+            Assert.IsTrue(_large.GetComponent<FurnitureGrabTarget>().CanBite);
             yield return null;
         }
 
@@ -119,7 +119,7 @@ namespace GhostHunter.Tests.PlayMode
                 Assert.IsFalse(part.IsActive);
                 Assert.IsFalse(part.GetComponent<Renderer>().enabled);
                 Assert.IsFalse(part.GetComponent<Collider>().enabled);
-                Assert.IsFalse(part.GetComponent<FurnitureGrabTarget>().CanGrab(HostClientId));
+                Assert.IsFalse(part.GetComponent<FurnitureGrabTarget>().CanBite);
             }
             yield return null;
         }
@@ -319,17 +319,16 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 잡힌_가구가_분해되면_잡고_있던_홀더가_놓는다()
+        public IEnumerator 끌던_가구가_분해되면_끌던_운반자가_놓는다()
         {
             CreateScenario();
             FurnitureGrabTarget target = _large.GetComponent<FurnitureGrabTarget>();
-            Assert.IsTrue(target.ServerTryAddHolder(HostClientId, AimOrigin, AimDirection));
+            Assert.IsTrue(ServerDrag(target));
             RequestDisassemble();
             Assert.IsTrue(_large.IsBundled);
-            Assert.AreEqual(0, target.HolderCount);
+            Assert.AreEqual(FurnitureGrabTarget.NoCarrier, target.Carrier);
             Assert.AreEqual(FurnitureState.Idle, target.State);
-            Assert.AreEqual(0f, target.Charge);
-            Assert.IsTrue(target.CanGrab(HostClientId), "짐더미도 일반 가구처럼 다시 잡을 수 있어야 합니다.");
+            Assert.IsTrue(target.CanBite, "짐더미도 일반 가구처럼 다시 물 수 있어야 합니다.");
             _large.ServerActivate(new Vector3(0f, 1f, 2f), Quaternion.identity, 60);
             Assert.IsFalse(_large.IsBundled, "큰 가구를 다시 꺼내면 온전한 모양이어야 합니다.");
             yield return null;
@@ -420,7 +419,7 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsTrue(_large.ServerCompleteDelivery());
             Assert.IsTrue(_large.IsDelivered);
             Assert.IsFalse(_large.IsActive, "반출된 가구는 맵에서 사라진다");
-            Assert.IsFalse(_large.GetComponent<FurnitureGrabTarget>().CanGrab(HostClientId));
+            Assert.IsFalse(_large.GetComponent<FurnitureGrabTarget>().CanBite);
             Assert.IsFalse(_large.ServerCompleteDelivery(), "반출은 한 번만 완료된다");
             Assert.IsFalse(FurnitureDriverPoolItem.TryFindInactive("TestLarge", out _),
                 "반출된 가구를 조립이 다시 꺼내 쓰면 안 된다");
@@ -500,13 +499,12 @@ namespace GhostHunter.Tests.PlayMode
             var grab = _large.GetComponent<FurnitureGrabTarget>();
 
             tracker.Step(0.9f, NoItems, settings);
-            Assert.IsTrue(grab.ServerTryAddHolder(HostClientId,
-                _large.transform.position + new Vector3(0f, 0.5f, -1.5f), Vector3.forward));
+            Assert.IsTrue(ServerDrag(grab));
             tracker.Step(5f, NoItems, settings);
-            Assert.IsFalse(_large.IsDelivered, "붙잡고 있는 동안은 포장되지 않는다");
+            Assert.IsFalse(_large.IsDelivered, "물고 끄는 동안은 포장되지 않는다");
 
             grab.ServerForceRelease(HostClientId);
-            Assert.AreEqual(0, grab.HolderCount);
+            Assert.AreEqual(FurnitureState.Idle, grab.State);
             tracker.Step(0.9f, NoItems, settings);
             Assert.IsFalse(_large.IsDelivered, "놓은 뒤 처음부터 센다 — 잡기 전 0.9초는 이어 붙지 않는다");
             tracker.Step(0.2f, NoItems, settings);

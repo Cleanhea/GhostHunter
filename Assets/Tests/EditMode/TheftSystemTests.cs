@@ -106,10 +106,21 @@ namespace GhostHunter.Tests.EditMode
             Assert.IsNotNull(hud, "Player 에 TheftHud 가 없다");
             var hudSerialized = new SerializedObject(hud);
             Assert.AreEqual(theft, hudSerialized.FindProperty("_theft").objectReferenceValue);
-            Assert.AreEqual(player.GetComponent<PlayerInteractor>(), hudSerialized.FindProperty("_interactor").objectReferenceValue);
+            var mouth = player.GetComponent<GhostHunter.Gameplay.Loot.PlayerMouth>();
+            Assert.IsNotNull(mouth, "Player 에 PlayerMouth 가 없다");
+            Assert.AreEqual(mouth, hudSerialized.FindProperty("_mouth").objectReferenceValue);
+            var mouthSerialized = new SerializedObject(mouth);
+            Assert.IsNotNull(mouthSerialized.FindProperty("_settings").objectReferenceValue, "입 운반 설정이 비었다");
+            Assert.AreEqual(player.GetComponent<GhostHunter.Gameplay.Player.PlayerInputReader>(),
+                mouthSerialized.FindProperty("_input").objectReferenceValue);
+            Assert.IsNotNull(mouthSerialized.FindProperty("_camera").objectReferenceValue);
+            Assert.AreEqual(player.GetComponent<GhostHunter.Gameplay.Player.PlayerMotor>(),
+                mouthSerialized.FindProperty("_motor").objectReferenceValue);
+            Assert.AreEqual(player.GetComponent<SanityNetworkState>(), mouthSerialized.FindProperty("_sanity").objectReferenceValue);
+            Assert.AreEqual(theft, mouthSerialized.FindProperty("_theft").objectReferenceValue);
 
             TheftSettings settings = theft.Settings;
-            Assert.AreEqual(new Vector2(132f, 50f), settings.PromptSize, "원문 \"E 훔치기\" 132×50");
+            Assert.AreEqual(new Vector2(132f, 50f), settings.PromptSize, "원문 안내 자리 132×50(1.0 의 \"E 훔치기\")");
             Assert.AreEqual(378f, settings.PromptRightMargin);
             Assert.AreEqual(161f, settings.PromptBottomMargin);
             Assert.AreEqual("54D6AD", ColorUtility.ToHtmlStringRGB(settings.PriceColor));

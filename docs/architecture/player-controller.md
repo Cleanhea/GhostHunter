@@ -55,9 +55,10 @@
 | `Move` | WASD / 좌스틱 | 수평 이동 |
 | `Look` | Mouse Delta / 우스틱 | 시점 |
 | `Jump` | Space | 점프 (엎드린 중에는 무시) |
-| `Attack` | 마우스 좌클릭 (**Hold 아님, press/release 둘 다 필요**) | 가구 잡기/던지기 |
-| `RotateFurniture` | 마우스 휠 (`<Mouse>/scroll`, 부호만 사용) | 2인 잡기 가구 회전/기울이기 한 칸 → [throw-system.md §3.1](throw-system.md) |
-| `RotateFurnitureMode` | 휠 클릭 (`<Mouse>/middleButton`) | 휠 조작 회전 ↔ 기울이기 전환 |
+| `Attack` | 마우스 좌클릭 | **플레이어 밀치기** — 누르는 순간 한 번(차징 없음, 2026-11-27). 걸레·드라이버를 들면 그 장비가 쓴다 |
+| `Bite` | **F** | 재물 물기 — 입에 넣거나 입 밖에 물고 끈다 → [theft-system.md](../project/theft-system.md) (2026-11-27) |
+| `Spit` | **R** | 재물 뱉기 — 누르면 1개, 누르고 있으면 2초마다 1개. 끄는 재물이 있으면 그것부터 놓는다 |
+| `Headlamp` | **G** | 헤드라이트 켜기/끄기 — F 를 물기에 내주며 옮겼다(2026-11-27) → [headlamp-system.md](../project/headlamp-system.md) |
 | `Interact` | E | 문 여닫기 (조준선 2.5m 안의 문) |
 | `UseDriver` | 마우스 우클릭 | 가구용 멀티 드라이버 분해·조립(드라이버 장착 시) · **리프트 버튼 누르기**(2026-11-06, 장착 불필요 — 조준선 2.5m 안의 `LiftButton`, `PlayerInteractor`가 읽는다 → [lift-system.md](lift-system.md)) |
 | `Crouch` | C (홀드) | 웅크리기 |
@@ -92,7 +93,7 @@
 사망 관전의 이동에는 폐급 두더지의 이동 반전·강제 이동 보정을 적용하지 않는다.
 잠금 setter의 즉시 초기화와 점프 소비 대기는 유지한다. 휠을 여는 순간에는 시점을 유지하고 다음 `Update`에서 막는다.
 
-`Attack`·`Interact`의 탭은 액션 phase 대신 `WasPressedThisFrame`으로 읽고, 해제는 `WasReleasedThisFrame`으로 읽는다.
+`Attack`·`Interact`·`Bite`·`Spit`의 탭은 액션 phase 대신 `WasPressedThisFrame`으로 읽는다. 뱉기 길게 누름은 `SpitHeld`(`IsPressed`)로 읽는다.
 따라서 `Interact`에 설정된 `Hold` Interaction도 누른 프레임의 탭을 막지 않는다.
 실제 가상 키보드·마우스 검증은 `PlayerInputLockFlowTests`를 따른다.
 
@@ -161,7 +162,7 @@ Player (root)          ← 요(Y) 회전. ClientNetworkTransform이 복제
 | 대가 | 메뉴 없이 커서만 푸는 개발 편의가 사라진다. 개발 HUD(Tab)·튜닝 창(F2)은 자체 커서 처리를 그대로 쓴다 |
 
 **구현됨 (2026-09-04).** 배선·검증 항목은 [pause-menu.md](pause-menu.md).
-메뉴 중에는 이동·시점·상호작용·던지기·스킬이 **전부 잠기지만**, `timeScale`은 1이라
+메뉴 중에는 이동·시점·상호작용·물기·뱉기·밀치기·스킬이 **전부 잠기지만**, `timeScale`은 1이라
 귀신·정신력은 계속 돈다 — 즉 **회피 불가 상태로 잡힐 수 있고 그것이 의도된 설계다.**
 
 ## 네트워크 동기화 방침
@@ -289,39 +290,9 @@ batchmode 에서는 화면(렌더 텍스처 없음) 카메라가 렌더되지 �
 
 미검증: 실제 Host/Client Play 에서의 표시·가림·한글 글꼴 폴백은 아직 눈으로 확인하지 않았다.
 
-## 가구 흡착 장비 표현 (2026-11-09)
+## 가구 흡착 장비 표현 — 삭제 (2026-11-27)
 
-`Player.prefab`의 `PlayerGrabToolVisuals`가 저장된 `GrabTool.prefab`을 화면용·월드용으로 각각 하나씩 만든다.
-원통형 총구, 보라색 외장, 금속 테두리, 연두색 발광 링으로 된 초기 모델이다. 네 개의 메시 에셋은
-`Assets/Mesh/GrabTool/`, 머티리얼은 `Assets/Materials/M_GrabTool_*.mat`에 있다. Transform 스케일은 모두 1이다.
-
-- **1인칭:** 자기 `PlayerCamera`의 오른쪽 아래에 표시한다. 대걸레·드라이버·라이터를 들면 화면 장비를 숨긴다.
-- **3인칭:** 현재 두더지 Humanoid의 오른손 위치를 따라가고, 방향은 플레이어의 몸 회전·복제된 시선 피치를 따른다.
-  별도 팔 조준 애니메이션이나 IK는 없으며 기존 Idle/Walk 손 위치를 따른다. 손 본이 없는 모델은 설정된 몸 앞 위치를 쓴다.
-  원격 플레이어의 퀵슬롯 장착은 현재 복제되지 않으므로, 월드 장비는 생존·지상 상태에서 기본 장비로 계속 표시한다.
-- **카메라 분리:** `RenderPipelineManager` 렌더 직전/직후에 `forceRenderingOff`를 조절한다.
-  화면용은 소유자 카메라에만, 월드용은 그 외 카메라(원격·관전·Scene 뷰)에만 보인다. 구독은 `OnDisable`에서 해제한다.
-- **발광:** 기본은 emission 0·점광원 꺼짐. `GrabController.IsHolding`이 참인 동안만 두 장비의 링이 빛난다.
-  이는 서버가 승인한 가구 홀더 상태여서 1인 차징(`ThrowReady`)·2인 운반(`Held`) 모두 포함한다.
-  클릭 요청·조준·거절된 잡기만으로 켜지지 않는다. 해제·발사·강제 해제·사망·디스폰에는 꺼진다.
-  이번 범위는 가구(리프트 포함)이며 시체 잡기·플레이어 밀치기는 발광에 연결하지 않았다.
-- **사망·굴착:** 메시와 광원을 모두 숨긴다. 월드 장비는 시체 복제 루트 밖에 있어 시체에 붙어 남지 않는다.
-- **권위:** 표현 전용 `MonoBehaviour`이며 NetworkVariable·RPC·네트워크 프리팹을 추가하지 않는다.
-  각 피어가 기존 서버 쓰기 `HeldObjectId`를 읽는다. 실제 잡기 사거리·물리·판정은 바꾸지 않는다.
-- **광원:** 월드 장비의 작은 점광원 하나만 사용하고 화면용 장비는 emission만 쓴다.
-  발광 링은 `SH_GrabToolIndicator`(URP)를 사용해 검은 기본 emission에 의한 Lit 발광 키워드 제거를 피한다.
-  공유 머티리얼을 변경하지 않고 `MaterialPropertyBlock`으로 플레이어별 상태를 적용한다.
-  이 빛은 표현용이며 정신력·귀신의 헤드라이트/라이터 판정에 추가하지 않는다.
-
-`GrabToolVisualSettings_Default.asset`에서 화면 위치·회전, 손 위치 보정, 기본색·발광색, 광원 밝기·범위를 조절한다.
-화면 위치 `(0.34, -0.4, 0.42)m`, 회전 `(0, -10, 0)°`(장비가 화면을 크게 가려 모서리로 내림, 스케일은 1 유지), emission `(0.45, 2, 0.04)`,
-광원 밝기 `0.5`·범위 `0.45m`는 표현용 임시값이다. Bloom·URP 전역 설정은 변경하지 않았다.
-
-검증: `GrabReachFlowTests`에 실제 Host의 승인·거절·강제 해제·사망과 두 카메라 렌더 분리 검증을 추가했다.
-검증용 복제 프로젝트에서 컴파일 성공, `GrabReachFlowTests` 8/8·`PlayerBodyFitTests` 1/1 통과(실패·스킵 0).
-자동 렌더 캡처로 1인칭·3인칭 기본/발광 모습도 확인했다(`Logs/GrabToolPreview/`).
-기존 `LiftWiringTests`의 obsolete API 경고 1종은 남아 있으며 이번 코드의 컴파일 오류·경고는 없다.
-Steam 2인 접속·실제 플레이 조작감은 별도 확인 필요.
+두더지가 들던 흡착 장비(`PlayerGrabToolVisuals`·`GrabToolView`·`GrabTool.prefab`·`Mesh/GrabTool`·`M_GrabTool_*`)는 입 운반 개편으로 없앴다(사용자 요청). 재물은 입으로 문다 → [theft-system.md](theft-system.md).
 
 ## 캐릭터 모델·애니메이션 (2026-09-27)
 
