@@ -1,5 +1,12 @@
 # 정신력 시스템 구현
 
+> **2026-11-29 HP 시스템 개편 완료 (`DEATH-7`):** 기존 정신력 코어(`Assets/Scripts/Gameplay/Sanity/`)를 [죽음 시스템 기획서 0.2](../project/death-system.md#2-hp-시스템-02-신설)의 **HP 시스템**으로 전환했다.
+> - **클래스·GUID·네트워크 변수 호환:** `Player.prefab`과 `SanitySystemSettings_Default.asset`의 GUID 및 기존 `NetworkVariable` 2개(`_sanity` int = HP 0~100, `_isAlive` bool = 생존)를 그대로 유지하므로 네트워크 프로토콜 버전 변경이 없다.
+> - **추가:** `GhostAttackTier`(Weak −20 / Normal −35 / Strong −50 / Lethal −75), `HealthDamageResult`, `SanityState.ApplyAttackDamage`(중복 판정 ID 차단·공격 애니메이션 중 면역·종료 후 3초 무적), `SanityNetworkState.ServerApplyAttackDamage`/`ServerApplyDamage`/`ServerHeal`/`ServerRevive(int)`, 좌측 하단 개인 HP 바 `HealthHud`(`Assets/Scripts/UI/HealthHud.cs`, `Player.prefab`, `sortingOrder 135`).
+> - **제거:** 목격 감소 API(`ServerApplyGhostEventWitnessed`/`GhostBody`/`Corpse`), 반출 회복 API(`ServerApplyValuableFound`), 디버프 플래그(`SanityDebuffFlags`), 드릴카 4인 월드 모니터(`SanityHudUI`/`SanityWorldMonitor`), 카메라 노이즈(`SanityCameraNoise`/`PP_SanityCameraNoise`), 테스트베드(`SanityWitnessProp`/`SanityTestbed`).
+> - **임시 유지 (DT-2):** 귀신 어택 발동 구간은 귀신 기획서 개정 전까지 `SanityTeamService.TryGetTeamAverage`(팀 평균 HP)를 그대로 읽는다.
+> - **아래 본문(§1~§8)은 개편 이전 정신력 1.1 구현 당시 기록**으로 보존하며, 현행 HP·죽음 구현·검증 기록은 [architecture/death-system.md](death-system.md)를 따른다.
+
 > **2026-09-28:** 이 문서의 `GhostHunter > …` 설치·생성·검증 메뉴와 `Editor/…Setup.cs` 도구는 [ADR-0020](decisions/ADR-0020-remove-one-off-editor-setup-tools.md)으로 삭제됐다.
 > 도구 실행 절차·결과는 구현 당시 기록이다. 지금은 저장된 씬·프리팹이 원본이고 직접 고친다.
 
@@ -271,9 +278,11 @@ PlayMode **12/12** 통과. Local Host 1명에서 귀신 HUD의 `팀 정신력`�
 
 ---
 
-관련: [정신력 시스템 기획서](../project/sanity-system.md) · [networking.md](networking.md) ·
+관련: [정신력 시스템 기획서(개편 예정)](../project/sanity-system.md) · [죽음 시스템 기획서 0.2 (HP 개편안)](../project/death-system.md) · [networking.md](networking.md) ·
 [ghost-prototype.md](ghost-prototype.md) · [testing.md](../workflow/testing.md)
 
-최종 갱신: 2026-10-29 (원문 0.4 반영 — 귀신 5·시체 10·어둠 삭제·귀중품 증가 API). 이전: 2026-09-04 (부활 API `ServerRevive()` 와 개발 HUD 부활 버튼 2종 추가 — 정신력 값은 유지하고
+최종 갱신: 2026-11-29 (정신력 → HP 시스템 개편 구현 완료 배너 반영 — 현행 구현·검증은 `architecture/death-system.md`.)
+
+이전 갱신: 2026-10-29 (원문 0.4 반영 — 귀신 5·시체 10·어둠 삭제·귀중품 증가 API). 이전: 2026-09-04 (부활 API `ServerRevive()` 와 개발 HUD 부활 버튼 2종 추가 — 정신력 값은 유지하고
 생존 상태만 되돌린다. **게임 규칙으로서의 부활은 여전히 미정이며 게임플레이 호출부가 없다.**
 이전: 귀신 이벤트 목격 감소량 10 → 15 확정, G-6 해결 반영)

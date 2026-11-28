@@ -48,6 +48,9 @@ MonoBehaviour:
   _catchRadius: 1.4
   _catchCooldown: 4
   _gravity: 12
+  _attackDamageTier: 1
+  _witnessedShelterDamageTier: 2
+  _attackAnimationDuration: 0
   _doorOpenRange: 2.2
   _difficulty: 0
   _attackContinuesWhileCritical: 1
@@ -141,5 +144,6 @@ MonoBehaviour:
   _dinoChargeSpeedHard: 11
   _dinoTurnSpeedDegrees: 540
   _dinoHitRadius: 0.7
+  _dinoChargeDamageTier: 3
   _dinoDamagePerMeter: 5
   _dinoMaxChargeSeconds: 8

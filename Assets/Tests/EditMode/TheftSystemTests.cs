@@ -37,16 +37,6 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
-        public void 귀중품_가격은_모두_정신력_금액표에_있다()
-        {
-            var settings = AssetDatabase.LoadAssetAtPath<SanitySystemSettings>(SanitySettingsPath);
-            Assert.IsNotNull(settings);
-            foreach (ValuablePrice price in Enum.GetValues(typeof(ValuablePrice)))
-                Assert.IsTrue(settings.TryGetValuableRestore((int)price, out int restore) && restore > 0,
-                    $"${(int)price} 귀중품을 훔쳐도 정신력이 오르지 않는다 — 금액표(sanity-system.md §4.1)와 맞춰야 한다");
-        }
-
-        [Test]
         public void 테두리는_선형으로_차올랐다가_2초에_빠지고_가격은_튀어나와_떠오르며_사라진다()
         {
             var settings = ScriptableObject.CreateInstance<TheftSettings>();

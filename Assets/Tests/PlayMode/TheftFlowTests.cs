@@ -168,16 +168,12 @@ namespace GhostHunter.Tests.PlayMode
             Assert.AreEqual(10, price);
             Assert.IsTrue(target.IsDelivered, "반출 구역에 뱉은 귀중품은 정산된다");
             Assert.AreEqual(balance + price, shop.Balance, "반출 금액은 공동 잔액에 즉시 더해진다");
-            Assert.AreEqual(50 + 15, sanity.Sanity, "$10 → 정신력 +15 (sanity-system.md §4.1)");
+            Assert.AreEqual(50, sanity.Health, "HP 개편(2026-11-29): 귀중품 반출은 HP를 회복시키지 않는다");
             Assert.AreEqual(price, service.StolenMoney);
             Assert.AreEqual("+ 10$", hud.PriceText);
-            Assert.Greater(Shader.GetGlobalFloat(GlowIntensityId), 0f, "반출 직후 테두리 빛이 켜져야 한다");
+            Assert.AreEqual(0f, Shader.GetGlobalFloat(GlowIntensityId), "반출 시 회복 테두리 빛을 켜지 않는다");
             Assert.IsNull(mouth.ServerTryBite(LootKind.Valuable, targetId,
                 camera.transform.position, camera.transform.forward), "정산된 귀중품은 다시 물 수 없다");
-
-            // 테두리는 2초 뒤 꺼진다.
-            yield return new WaitForSeconds(2.3f);
-            Assert.AreEqual(0f, Shader.GetGlobalFloat(GlowIntensityId), "2초 뒤 테두리가 꺼져야 한다");
 
             // 정산(Result)에는 반출 금액이 따로 남고, 잔액에는 다시 더하지 않는다(기본 보상만 더해진다).
             int beforeSettlement = shop.Balance;

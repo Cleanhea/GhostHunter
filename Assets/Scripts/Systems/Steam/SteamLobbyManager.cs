@@ -198,6 +198,22 @@ namespace GhostHunter.Systems.Steam
             return true;
         }
 
+        public bool TryAdjustShopBalance(int delta)
+        {
+            if (delta == 0)
+                return true;
+            if (!CurrentLobby.HasValue || !IsLobbyOwner)
+                return false;
+            ReadShopState(out int balance, out ShelfStock shelf);
+            long next = (long)balance + delta;
+            if (next < 0)
+                return false;
+            if (!WriteShopState((int)Math.Min(next, int.MaxValue), shelf))
+                return false;
+            LobbyUpdated?.Invoke();
+            return true;
+        }
+
         public bool TrySetShopBalanceForDebug(int balance)
         {
             if (balance < 0 || !CurrentLobby.HasValue || !IsLobbyOwner)

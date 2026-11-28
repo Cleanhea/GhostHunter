@@ -37,6 +37,7 @@ namespace GhostHunter.Gameplay.Ghost
         private bool _dinoHasTarget;
         private Vector3 _dinoDirection;
         private bool _dinoChargeBegan;
+        private ulong _dinoChargeAttackId;
         private float _dinoChargeDistance;
         private float _dinoChargeElapsed;
         private float _dinoStuckElapsed;
@@ -223,6 +224,7 @@ namespace GhostHunter.Gameplay.Ghost
             if (!_dinoChargeBegan)
             {
                 _dinoChargeBegan = true;
+                _dinoChargeAttackId = ++_attackInstanceId;
                 _dinoChargeDistance = 0f;
                 _dinoChargeElapsed = 0f;
                 _dinoStuckElapsed = 0f;
@@ -307,7 +309,7 @@ namespace GhostHunter.Gameplay.Ghost
             return false;
         }
 
-        /// <summary>돌진 중 귀신에 닿은 플레이어를 즉사시킨다(기획 §2.2). 은신·굴착·세이프 존의 플레이어는 닿지 않는다.</summary>
+        /// <summary>돌진 중 귀신에 닿은 플레이어에게 치명적 공격 피해(기본 -75 HP)를 준다. 은신·굴착·세이프 존의 플레이어는 닿지 않는다.</summary>
         private bool TryDinoHitPlayers()
         {
             bool hit = false;
@@ -325,11 +327,15 @@ namespace GhostHunter.Gameplay.Ghost
                     continue;
 
                 hit = true;
-                if (player.ServerMarkDead())
+                HealthDamageResult result = player.ServerApplyAttackDamage(
+                    DinoSettings.DinoChargeDamageTier,
+                    _dinoChargeAttackId,
+                    _settings.AttackAnimationDuration);
+                if (result is HealthDamageResult.Damaged or HealthDamageResult.Killed)
                 {
                     Debug.Log(
-                        $"[GhostPrototype] 박치기 돌진에 Client {player.OwnerClientId} 가 충돌해 사망했습니다 " +
-                        $"(돌진 {_dinoChargeDistance:F1}m).",
+                        $"[GhostPrototype] 박치기 돌진에 Client {player.OwnerClientId} 가 충돌했습니다 " +
+                        $"({DinoSettings.DinoChargeDamageTier}, 결과: {result}, 남은 HP: {player.Health}, 돌진 {_dinoChargeDistance:F1}m).",
                         this);
                 }
             }

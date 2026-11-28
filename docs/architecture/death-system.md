@@ -1,19 +1,23 @@
 # 죽음 시스템 구현
 
-기획 기준: [죽음 시스템 0.1](../project/death-system.md). 임시 외형과 `Result` 연결은
+> **2026-11-29 HP 시스템 개편 구현 완료 (`DEATH-7`):** [죽음 시스템 0.2](../project/death-system.md)(HP 0~100, 귀신 공격 4단계 −20/−35/−50/−75, 공격 종료 후 3초 무적, HP 0 도달 시 사망, 좌측 하단 개인 HP 바 `HealthHud`, 정상 100/폐급 50 부활 HP)을 코드·프리팹·씬·설정에 반영하고 자동 검증을 통과했다. 기존 4인 월드 모니터(`SanityHudUI`)·카메라 노이즈(`SanityCameraNoise`/`PP_SanityCameraNoise`)·테스트베드(`SanityWitnessProp`)·시체/귀신/현상 목격 감소·절도 반출 회복은 모두 제거했다.
+
+기획 기준: [죽음 시스템 0.2](../project/death-system.md). 임시 외형과 `Result` 연결은
 2026-09-27 사용자 확인을 받았다. 2026-11-03 에 시체를 가구처럼 잡고 던지게 했으나, **2026-11-27 입 운반 개편으로 시체 잡기를 없앴다**
 (사용자 요청 — 좌클릭에는 플레이어 밀치기만 남긴다). 시체는 쓰러진 자리에 남는 물리 몸이다 — 아래 "시체 물리".
 
 ## 상태와 순서
 
-1. 귀신의 잡힘 또는 서버 디버그 명령이 `SanityNetworkState.ServerMarkDead()`를 호출한다.
-2. 서버의 `SanityState`가 생존을 종료하고 `_isAlive`를 복제한다. 모든 생존 판정과 귀신 타깃
-   필터가 즉시 사망자를 제외한다.
-3. 소유자 `SpectatorController`가 생존 조작을 즉시 잠그고 1.4초 기본값의 임시 카메라 연출
+1. 귀신의 공격 판정(`TryCatch`, `ServerTickWitnessedShelter`, `ServerTickWitnessedBed`, `TryDinoHitPlayers`, `ServerInkerCheckViolation`)이 `SanityNetworkState.ServerApplyAttackDamage(GhostAttackTier, attackInstanceId, attackAnimationDuration)`를 호출한다. (강제 사망 디버그는 `ServerMarkDead()`.)
+2. 서버의 `SanityState`가 중복 판정 ID·공격 애니메이션 중·공격 종료 후 3초 무적(및 부활 3초 보호)을 검사한다.
+   - 생존 피격(`Damaged`): HP를 감소시켜 `_sanity`를 복제하고 `ServerGhostHit`를 발생시킨다(입 안 재물 1개 뱉기).
+   - 무적 차단(`BlockedImmune`): §2.5에 따라 HP 감소만 차단하고 `ServerGhostHit`는 그대로 발생시킨다.
+   - 사망(`Killed`): HP가 0 이하가 되면 0으로 처리하고 즉시 `_isAlive = false`를 복제한다(§4 1번). 모든 생존 판정과 귀신 타깃 필터가 즉시 사망자를 제외한다.
+3. 소유자 `HealthHud`는 사망 즉시 숨겨지고, `SpectatorController`가 생존 조작을 즉시 잠그고 1.4초 기본값의 임시 카메라 연출
    (내려다보기·상승/흔들림·블랙아웃)을 거쳐 자유시점으로 전환한다. 다른 피어는 기존 몸통 메시가
    떠오른 뒤 떨어지는 것을 본다.
 4. `PlayerVisuals`가 사망 위치에 시체를 만들고, 원래 몸통 렌더와 CharacterController를 끈다.
-   부활하면 시체를 제거하고 원래 몸통을 복구한다. `Game` 씬 이탈·디스폰에서도 제거한다.
+   부활(`ServerRevive(100)` 정상 / `ServerRevive(50)` 폐급 + 3초 보호)하면 시체를 제거하고 원래 몸통을 복구한다. `Game` 씬 이탈·디스폰에서도 제거한다.
 5. `SanityTeamService`가 남은 스폰 플레이어 전원이 사망했는지 서버에서 검사한다. 전멸을 한 번만
    확정하고 `ServerRevive`·`ServerResetForStage`를 거절한다. 사망 연출이 끝나면 서버가
    `ISceneFlow`를 통해 `Result`로 전환한다. 결과 화면에는 사망자 수와 로비 이동 버튼이 있다.
@@ -21,7 +25,7 @@
    Steam 로비 멤버십은 유지하며, 호스트는 클라이언트의 종료를 기다리고 연결을 닫는다.
    `Game`을 벗어날 때 관전 카메라·AudioListener를 꺼서 Result 카메라와 겹치지 않게 한다.
 
-기획서 §3의 표현 순서와 달리, 현재 네트워크 `Dead` 플래그는 연출 시작과 동시에 바뀐다. 이
+기획서 0.1 §3의 표현 순서와 달리 현재 네트워크 `Dead` 플래그는 연출 시작과 동시에 바뀌며, **기획서 0.2 §4에서 `Dead` 상태 전환이 1번으로 수정되어 이제 기획과 구현 순서가 일치한다.** 이
 순서여야 진행 중인 귀신 추격·문·가구·청소 RPC가 같은 틱에 사망자를 거부한다. 연출과 관전
 카메라 전환은 그 뒤 로컬에서 실행된다.
 
@@ -41,9 +45,7 @@
 `NetworkVariable`, 시체 윤곽선)을 모두 없앴다. 입 운반의 재물이 아니라서 물 수도 없다. 플레이어 네트워크 변수가 줄었으므로
 네트워크 프로토콜이 옛 빌드와 맞지 않는다 — 함께 빌드한 실행 파일끼리만 접속한다.
 
-시체 목격은 서버가 0.2초 간격으로 생존자의 수평 시야각·거리·가림을 검사한다. 식별자는 Player
-`NetworkObjectId`와 사망 횟수를 조합해 같은 플레이어가 다시 사망해도 새 시체로 취급한다.
-정신력 감소량과 중복 방지는 기존 `SanityNetworkState.ServerApplyCorpseWitnessed`에 맡긴다.
+**시체 목격 감소 제거 (2026-11-29).** HP 시스템 개편(DT-1)으로 `PlayerVisuals`의 시체 목격 폴링과 정신력 감소를 제거했다. 호스트 이전 스냅샷 호환을 위해 `_corpseWitnessId` 필드만 유지한다.
 
 ## 조정 값과 범위
 
@@ -63,6 +65,8 @@
 
 ## 검증 상태
 
+**2026-11-29 죽음 0.2 / HP 시스템 개편 (`DEATH-7`):** 컴파일 오류 0·신규 경고 0, 전체 **EditMode 775/775**(신규·개편 `SanityStateTests` 17·`ProjectWiringTests`·`GhostInkerTests`·`TheftSystemTests`·`Stage1/2StructureTests` 포함), 관련 **PlayMode 94/94**(`DeathSystemFlowTests` 8 — HP 0 사망·3초 무적 HP 한정 및 `ServerGhostHit`·`ServerHeal`·정상 100/폐급 50 부활·`HealthHud` 포함, `GhostDinoChargeFlowTests` 9, `GhostInkerFlowTests` 11, `GhostAiExperimentFlowTests` 24, `GhostAttackRulesFlowTests` 11, `TheftFlowTests` 2, `RevivalRoomFlowTests` 2, `VoiceFlowTests` 6, `MouthCarryFlowTests` 16, `DinoTestSceneFlowTests` 3, `InGameLobbyFlowTests` Tutorial→Stage1 2) 통과(실패·스킵 0). **에디터 실화면(`HealthHud` 배치·잔상·플래시·저체력 맥동), 실플레이 피격·무적 체감, Steam 2PC 복제는 미검증.**
+
 **2026-11-03 시체 가구 규칙:** 컴파일 오류 0, 전체 EditMode 616/616·PlayMode 185/185 통과(복제 프로젝트, 실패·스킵 0).
 시체 PlayMode 11건·`DeathSystemFlowTests` 4건 포함 → [testing.md](../workflow/testing.md). 2인이 진짜 입력으로 함께 드는 경로, 클라이언트 복제
 체감, 스킨 메시 윤곽선 모양, 문·계단 통과 체감은 미검증이다. 아래는 2026-09-27 기록이다.
@@ -80,3 +84,7 @@
 - Result에서는 생존·사망을 합친 2D 전역 음성 채널로 전환하도록 코드가 연결됐다.
   Game 씬을 내린 뒤 Player 음성 컴포넌트의 수명과 실제 송수신은 Unity Play에서 확인해야 한다.
   코드·검증 상태는 [근접 음성 구현](voice-chat.md#2026-09-27-result-공용-채널)을 따른다.
+
+---
+
+최종 갱신: 2026-11-29 (죽음 0.2 HP 시스템 개편 코드 구현 및 EditMode 775/775·관련 PlayMode 94/94 자동 검증 완료 반영.)

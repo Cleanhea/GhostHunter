@@ -16,7 +16,6 @@ namespace GhostHunter.Gameplay.Player
     [DisallowMultipleComponent]
     public sealed class PlayerVisuals : NetworkBehaviour
     {
-        private const int MaxTrackedPlayers = 8;
         private static readonly Dictionary<Collider, PlayerVisuals> CorpseOwners = new();
 
         [SerializeField] private Renderer[] _bodyRenderers;
@@ -45,10 +44,7 @@ namespace GhostHunter.Gameplay.Player
         private GameObject _corpse;
         private Collider _corpseCollider;
         private Rigidbody _corpseBody;
-        private ISanityTeamService _teamService;
         private ISceneFlow _sceneFlow;
-        private readonly SanityNetworkState[] _witnessCandidates = new SanityNetworkState[MaxTrackedPlayers];
-        private float _nextWitnessCheck;
         private ulong _corpseGeneration;
         private ulong _corpseWitnessId;
         private Vector3 _corpseLiftStart;
@@ -101,7 +97,6 @@ namespace GhostHunter.Gameplay.Player
             _sanity = GetComponent<SanityNetworkState>();
             _settings = GetComponent<SpectatorController>()?.Settings;
             _controller = GetComponent<CharacterController>();
-            Services.TryGet(out _teamService);
             Services.TryGet(out _sceneFlow);
 
             if (_sanity == null || _settings == null || _bodyRenderers == null
@@ -169,7 +164,6 @@ namespace GhostHunter.Gameplay.Player
             if (_sceneFlow != null)
                 _sceneFlow.SceneChanged -= HandleSceneChanged;
             _sanity = null;
-            _teamService = null;
             _sceneFlow = null;
             DestroyCorpse();
         }
@@ -347,48 +341,6 @@ namespace GhostHunter.Gameplay.Player
                 _corpsePosition.Value = position;
             if (Quaternion.Angle(rotation, _corpseRotation.Value) > 0.5f)
                 _corpseRotation.Value = rotation;
-        }
-
-        private void Update()
-        {
-            if (!IsSpawned || !IsServer || _corpse == null || _teamService == null
-                || Time.time < _nextWitnessCheck)
-                return;
-
-            _nextWitnessCheck = Time.time + _settings.CorpseWitnessInterval;
-            int count = _teamService.CopyPlayerStates(_witnessCandidates);
-            for (int i = 0; i < count; i++)
-            {
-                SanityNetworkState candidate = _witnessCandidates[i];
-                if (candidate == null || candidate == _sanity || !candidate.HasSanity)
-                    continue;
-
-                if (CanWitnessCorpse(candidate))
-                    candidate.ServerApplyCorpseWitnessed(_corpseWitnessId);
-            }
-        }
-
-        private bool CanWitnessCorpse(SanityNetworkState candidate)
-        {
-            PlayerMotor motor = candidate.GetComponent<PlayerMotor>();
-            float eyeHeight = motor != null ? motor.CameraLocalHeight : 1.2f;
-            Vector3 eye = candidate.transform.position + Vector3.up * eyeHeight;
-            Vector3 target = _corpse.transform.position;
-            Vector3 delta = target - eye;
-            Vector3 flat = new(delta.x, 0f, delta.z);
-            float distanceSquared = flat.sqrMagnitude;
-            float maxDistance = _settings.CorpseWitnessDistance;
-            if (distanceSquared < 0.0001f || distanceSquared > maxDistance * maxDistance)
-                return false;
-
-            float minimumDot = Mathf.Cos(_settings.CorpseWitnessAngle * 0.5f * Mathf.Deg2Rad);
-            if (Vector3.Dot(candidate.transform.forward, flat.normalized) < minimumDot)
-                return false;
-
-            return Physics.Linecast(eye, target, out RaycastHit hit,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && TryGetCorpseOwner(hit.collider, out PlayerVisuals owner)
-                && owner == this;
         }
 
         private void LateUpdate()

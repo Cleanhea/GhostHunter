@@ -75,17 +75,32 @@ namespace GhostHunter.Gameplay.Furniture
         private ConfigurableJoint _joint;
         private Vector3 _snapFrom;
         private float _dragStartedAt;
-        private float _stretchedFor;
         private float _savedAngularDamping;
-
-        // 클라이언트 — 화면에서 문 점을 입에 맞출 운반자 입과 끌기 시작 시각.
-        private PlayerMouth _carrierMouth;
-        private float _clientDragStartedAt;
 
         public FurnitureState State => _state.Value;
         public ulong Carrier => _carrier.Value;
         public bool IsInMouth => _state.Value == FurnitureState.InMouth;
         public bool IsDragged => _state.Value == FurnitureState.Dragged;
+
+        /// <summary>끄는 동안 입에 문 점의 현재 월드 위치(보간된 트랜스폼 기준).</summary>
+        public Vector3 GripWorldPosition => transform.TransformPoint(_gripLocal.Value);
+
+        /// <summary>서버 — 문 점의 현재 물리 속도(선속도 + 회전). 클라이언트는 0.</summary>
+        public Vector3 ServerGripWorldVelocity =>
+            IsServer && _rigidbody != null && !_rigidbody.isKinematic
+                ? _rigidbody.GetPointVelocity(GripWorldPosition)
+                : Vector3.zero;
+
+        /// <summary>물리 질량(kg). 플레이어 끌림 반작용의 질량비에 쓴다.</summary>
+        public float PhysicsMass =>
+            _rigidbody != null
+                ? _rigidbody.mass
+                : (_physics != null && _physics.Definition != null ? _physics.Definition.Mass : 1f);
+
+        /// <summary>회전이 풀려 한쪽 끝을 들어 올려 끌 수 있는가(리프트 본체는 회전 고정이라 false).</summary>
+        public bool CanPivot =>
+            _rigidbody != null
+            && (_rigidbody.constraints & RigidbodyConstraints.FreezeRotation) != RigidbodyConstraints.FreezeRotation;
 
         /// <summary>이번 스테이지에서 한 번이라도 물렸는가. 튜토리얼 안내·호스트 이전 기록이 읽는다.</summary>
         public bool HasBeenCarried => _everCarried.Value;
@@ -141,7 +156,6 @@ namespace GhostHunter.Gameplay.Furniture
             _state.OnValueChanged -= HandleStateValueChanged;
             _carrier.OnValueChanged -= HandleCarrierChanged;
             _dragMouth = null;
-            _carrierMouth = null;
             DestroyDragJoint();
             _carrierIgnores.ClearImmediately();
         }
@@ -161,21 +175,6 @@ namespace GhostHunter.Gameplay.Furniture
 
             if (IsServer && _state.Value == FurnitureState.Dragged)
                 ServerStepDrag();
-        }
-
-        /// <summary>
-        /// 클라이언트 화면 — 끄는 가구의 문 점을 운반자 입(이 피어가 보는 운반자 위치)에 맞춰 그린다. 서버 물리는 이미 입에 매달고 있지만,
-        /// 네트워크 지연 때문에 가구 위치가 운반자보다 늦게 와서 입과 떨어져 보이는 것을 없앤다. 회전은 서버 값 그대로다.
-        /// </summary>
-        private void LateUpdate()
-        {
-            if (IsServer || !IsSpawned || _state.Value != FurnitureState.Dragged || _carrierMouth == null || _settings == null)
-                return;
-
-            float snap = _settings.DragSnapSeconds;
-            float weight = snap > 0f ? Mathf.Clamp01((Time.time - _clientDragStartedAt) / snap) : 1f;
-            Vector3 grip = transform.TransformPoint(_gripLocal.Value);
-            transform.position += (_carrierMouth.MouthAnchor - grip) * weight;
         }
 
         // ── 크기·무게·가치 ──
@@ -391,19 +390,29 @@ namespace GhostHunter.Gameplay.Furniture
             _anchorBody.useGravity = false;
 
             float mass = _rigidbody.mass;
-            var drive = new JointDrive
+            float spring = _settings.DragStiffness * mass;
+            float damper = 2f * Mathf.Sqrt(_settings.DragStiffness) * _settings.DragDampingRatio * mass;
+            var horizontalDrive = new JointDrive
             {
-                positionSpring = _settings.DragStiffness * mass,
-                positionDamper = 2f * Mathf.Sqrt(_settings.DragStiffness) * _settings.DragDampingRatio * mass,
+                positionSpring = spring,
+                positionDamper = damper,
                 maximumForce = _settings.DragMaxAcceleration * mass,
             };
-            bool canPivot = (_rigidbody.constraints & RigidbodyConstraints.FreezeRotation) != RigidbodyConstraints.FreezeRotation;
+            // 수직 상한은 중력(9.81)보다 작게 둔다 — 바닥에 한쪽을 댄 채 문 끝만 들 수 있고, 난간 밖으로 빠지면 아래로 떨어지며 플레이어를 당긴다.
+            var verticalDrive = new JointDrive
+            {
+                positionSpring = spring,
+                positionDamper = damper,
+                maximumForce = _settings.DragVerticalMaxAcceleration * mass,
+            };
 
-            _joint = gameObject.AddComponent<ConfigurableJoint>();
+            // 관절을 회전하지 않는 고정점(_anchorObject, 항상 Quaternion.identity) 쪽에 달아야
+            // xDrive/yDrive/zDrive 가 가구가 기울거나 뒤집혀도 항상 월드 수평/수직 축을 유지한다.
+            _joint = _anchorObject.AddComponent<ConfigurableJoint>();
             _joint.autoConfigureConnectedAnchor = false;
-            _joint.connectedBody = _anchorBody;
-            _joint.anchor = _gripLocal.Value;
-            _joint.connectedAnchor = Vector3.zero;
+            _joint.connectedBody = _rigidbody;
+            _joint.anchor = Vector3.zero;
+            _joint.connectedAnchor = _gripLocal.Value;
             _joint.enableCollision = false;
             _joint.xMotion = ConfigurableJointMotion.Free;
             _joint.yMotion = ConfigurableJointMotion.Free;
@@ -411,15 +420,14 @@ namespace GhostHunter.Gameplay.Furniture
             _joint.angularXMotion = ConfigurableJointMotion.Free;
             _joint.angularYMotion = ConfigurableJointMotion.Free;
             _joint.angularZMotion = ConfigurableJointMotion.Free;
-            _joint.xDrive = drive;
-            _joint.zDrive = drive;
-            _joint.yDrive = canPivot ? drive : new JointDrive();
+            _joint.xDrive = horizontalDrive;
+            _joint.zDrive = horizontalDrive;
+            _joint.yDrive = CanPivot ? verticalDrive : new JointDrive();
 
             _savedAngularDamping = _rigidbody.angularDamping;
             _rigidbody.angularDamping = Mathf.Max(_savedAngularDamping, _settings.DragAngularDamping);
             _snapFrom = worldGrip;
             _dragStartedAt = Time.time;
-            _stretchedFor = 0f;
             _rigidbody.WakeUp();
         }
 
@@ -438,8 +446,8 @@ namespace GhostHunter.Gameplay.Furniture
         }
 
         /// <summary>
-        /// 서버 끌기 — 고정점을 운반자 입으로 옮긴다(물린 직후에는 문 점에서 입까지 부드럽게). 문 점이 벽·문틀에 걸려 입에서
-        /// <see cref="MouthCarrySettings.DragBreakDistance"/> 넘게 벌어진 채 <see cref="MouthCarrySettings.DragBreakSeconds"/> 가 지나면 놓친다.
+        /// 서버 끌기 — 고정점을 운반자 입으로 옮긴다(물린 직후에는 문 점에서 입까지 부드럽게).
+        /// 거리 벌어짐으로 자동 해제하지 않는다 — 플레이어 쪽 <see cref="Player.DragTether"/> 가 가구 물리에 맞춰 플레이어를 당겨 온다.
         /// </summary>
         private void ServerStepDrag()
         {
@@ -459,26 +467,16 @@ namespace GhostHunter.Gameplay.Furniture
             Vector3 target = DragAnchorTarget(_snapFrom, _dragMouth.MouthAnchor, t);
             _anchorBody.MovePosition(target);
             _rigidbody.WakeUp();
-
-            Vector3 grip = transform.TransformPoint(_gripLocal.Value);
-            if (t >= 1f && (grip - target).magnitude > _settings.DragBreakDistance)
-                _stretchedFor += Time.fixedDeltaTime;
-            else
-                _stretchedFor = 0f;
-            if (_stretchedFor > _settings.DragBreakSeconds)
-                ServerReleaseDrag();
         }
 
         /// <summary>물린 직후 고정점 위치 — 문 점에서 입까지 부드럽게(smoothstep) 당긴다. 순수 함수(테스트용).</summary>
         internal static Vector3 DragAnchorTarget(Vector3 bitePoint, Vector3 mouth, float t)
             => Vector3.Lerp(bitePoint, mouth, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t)));
 
-        // ── 표현 ──        // ── 표현 ──
+        // ── 표현 ──
 
         private void HandleStateValueChanged(FurnitureState previous, FurnitureState current)
         {
-            if (current == FurnitureState.Dragged)
-                _clientDragStartedAt = Time.time;
             _physics?.RefreshPresentation();
             RefreshCarrierCollisionIgnore();
             StateChanged?.Invoke(previous, current);
@@ -500,13 +498,11 @@ namespace GhostHunter.Gameplay.Furniture
                 return;
 
             _carrierColliderScratch.Clear();
-            _carrierMouth = null;
             if (_state.Value == FurnitureState.Dragged)
             {
                 NetworkObject player = FindPlayerObject(_carrier.Value);
                 if (player != null)
                 {
-                    _carrierMouth = player.GetComponent<PlayerMouth>();
                     _playerColliderScratch.Clear();
                     player.GetComponentsInChildren(_playerColliderScratch);
                     foreach (Collider part in _playerColliderScratch)

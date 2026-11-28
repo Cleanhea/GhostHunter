@@ -8,7 +8,10 @@ using UnityEngine;
 
 namespace GhostHunter.Gameplay.Sanity
 {
-    /// <summary>플레이어 개인 정신력을 서버에서 변경하고 모든 클라이언트에 복제한다.</summary>
+    /// <summary>
+    /// 플레이어 개인 HP(0~100)와 생존 상태(Alive/Dead)를 서버에서 확정하고 모든 클라이언트에 복제한다
+    /// (docs/project/death-system.md 0.2). 기존 Player 프리팹 GUID 호환을 위해 클래스명을 유지한다.
+    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NetworkObject))]
     public sealed class SanityNetworkState : NetworkBehaviour
@@ -26,16 +29,28 @@ namespace GhostHunter.Gameplay.Sanity
             NetworkVariableWritePermission.Server);
 
         private SanityState _serverState;
-        private float _protectedUntil;
         private ISanityTeamService _teamService;
         private PlayerMotor _playerMotor;
         private MoleBurrowController _burrowController;
         private PlayerHeadlamp _headlamp;
         private PlayerLighter _lighter;
 
+        public SanitySystemSettings Settings => _settings;
+        public bool IsLocalOwner => IsSpawned && IsOwner;
+
+        // HP 프로퍼티.
+        public int Health => _sanity.Value;
+        public int MinimumHealth => _settings != null ? _settings.MinimumHealth : 0;
+        public int MaximumHealth => _settings != null ? _settings.MaximumHealth : 100;
+        public bool IsAlive => _isAlive.Value;
+        public float HealthRatio => MaximumHealth > MinimumHealth
+            ? Mathf.Clamp01((float)(Health - MinimumHealth) / (MaximumHealth - MinimumHealth))
+            : 0f;
+
+        // 기존 호출부 호환 프로퍼티(HP와 생존 상태를 그대로 노출한다).
         public int Sanity => _sanity.Value;
-        public int MinimumSanity => _settings != null ? _settings.MinimumSanity : 0;
-        public int MaximumSanity => _settings != null ? _settings.MaximumSanity : 100;
+        public int MinimumSanity => MinimumHealth;
+        public int MaximumSanity => MaximumHealth;
         public bool HasSanity => _isAlive.Value;
         public bool IsCrouching => _playerMotor != null && _playerMotor.IsCrouching;
 
@@ -57,21 +72,25 @@ namespace GhostHunter.Gameplay.Sanity
         public bool IsBurrowed => _burrowController != null && _burrowController.IsBurrowed
             && (_headlamp == null || !_headlamp.IsOn)
             && (_lighter == null || !_lighter.IsLit);
-        public SanityDebuffFlags CurrentDebuffs => SanityMath.ResolveDebuffs(
-            _sanity.Value,
-            _isAlive.Value,
-            _settings);
 
+        /// <summary>HP 값이 바뀔 때 (previous, current)를 알린다.</summary>
+        public event Action<int, int> HealthChanged;
+
+        /// <summary>기존 호출부 호환 이벤트 — <see cref="HealthChanged"/>와 함께 발생한다.</summary>
         public event Action<int, int> SanityChanged;
-        public event Action<SanityDebuffFlags, SanityDebuffFlags> DebuffsChanged;
-        public event Action BreathingHeartbeatTriggered;
 
         /// <summary>
-        /// 생존 여부가 바뀔 때마다(사망·부활) 알린다. 관전 시스템(spectator-system.md)이 이
-        /// 이벤트로 자유시점 진입·복귀를 판단한다 — 값 자체는 <see cref="HasSanity"/>로 이미
-        /// 읽을 수 있었지만, 변화 시점을 알 공개 경로가 없었다.
+        /// 생존 여부가 바뀔 때마다(사망·부활) 알린다. 관전 시스템(spectator-system.md)과 시체 생성(PlayerVisuals)이
+        /// 이 이벤트로 진입·복귀를 판단한다.
         /// </summary>
         public event Action<bool> AliveStateChanged;
+
+        /// <summary>
+        /// 서버 전용 — 귀신 공격 판정이 성립해 생존한 채 피격됐다. 입 안 재물을 하나 뱉는다(theft-system.md §3.4).
+        /// death-system.md §2.5에 따라 3초 무적 시간은 HP 감소에만 적용되므로, 새 공격 판정이 무적에 막혀도
+        /// 이 이벤트는 호출한다. 사망(HP 0) 시에는 <see cref="AliveStateChanged"/>에서 전부 쏟는다.
+        /// </summary>
+        public event Action ServerGhostHit;
 
         private ILocalPlayerContext _localPlayer;
 
@@ -85,13 +104,13 @@ namespace GhostHunter.Gameplay.Sanity
             if (_settings != null)
                 return;
 
-            Debug.LogError($"{nameof(SanityNetworkState)}: 정신력 설정 에셋이 필요합니다.", this);
+            Debug.LogError($"{nameof(SanityNetworkState)}: HP 시스템 설정 에셋이 필요합니다.", this);
             enabled = false;
         }
 
         public override void OnNetworkSpawn()
         {
-            _sanity.OnValueChanged += HandleSanityChanged;
+            _sanity.OnValueChanged += HandleHealthChanged;
             _isAlive.OnValueChanged += HandleAliveChanged;
 
             _teamService = Services.Get<ISanityTeamService>();
@@ -119,13 +138,13 @@ namespace GhostHunter.Gameplay.Sanity
             _localPlayer?.Unregister(this);
             _localPlayer = null;
 
-            _sanity.OnValueChanged -= HandleSanityChanged;
+            _sanity.OnValueChanged -= HandleHealthChanged;
             _isAlive.OnValueChanged -= HandleAliveChanged;
             _teamService = null;
             _serverState = null;
         }
 
-        /// <summary>스테이지 시작 시 개인 정신력과 목격 기록을 초기화한다.</summary>
+        /// <summary>스테이지 시작 시 HP(100)·생존·무적 기록을 초기화한다.</summary>
         public bool ServerResetForStage()
         {
             if (!CanMutateOnServer() || (_teamService != null && _teamService.IsTeamWiped))
@@ -136,85 +155,114 @@ namespace GhostHunter.Gameplay.Sanity
             return true;
         }
 
-        /// <summary>이 플레이어가 귀신 이벤트를 목격했을 때 설정값(`GhostEventDecrease`, 현재 5)만큼 감소시킨다.</summary>
-        public bool ServerApplyGhostEventWitnessed()
+        /// <summary>
+        /// 서버 전용 — 귀신 공격 등급(<see cref="GhostAttackTier"/>)에 따라 HP를 감소시킨다(death-system.md §2.2~§3).
+        /// HP가 0이 되면 즉시 Dead 상태로 전환(죽음 처리 1번)하고 전멸을 평가한다.
+        /// </summary>
+        public HealthDamageResult ServerApplyAttackDamage(
+            GhostAttackTier tier,
+            ulong attackInstanceId = 0,
+            float attackAnimationDuration = 0f)
         {
-            return ApplyServerMutation(_serverState != null && _serverState.ApplyGhostEvent());
-        }
+            if (!CanMutateOnServer() || _settings == null)
+                return HealthDamageResult.Ignored;
 
-        /// <summary>활동 중 귀신 본체를 마주친 플레이어의 정신력을 설정값(`GhostBodyWitnessDecrease`, 현재 5)만큼 감소시킨다.</summary>
-        public bool ServerApplyGhostBodyWitnessed()
-        {
-            return ApplyServerMutation(_serverState != null && _serverState.WitnessGhostBody());
-        }
-
-        /// <summary>시체를 처음 목격했을 때만 설정값(`CorpseWitnessDecrease`, 현재 10)만큼 감소시킨다.</summary>
-        public bool ServerApplyCorpseWitnessed(ulong corpseNetworkObjectId)
-        {
-            return ApplyServerMutation(
-                _serverState != null && _serverState.WitnessCorpse(corpseNetworkObjectId));
+            return ServerApplyDamage(_settings.GetAttackDamage(tier), attackInstanceId, attackAnimationDuration);
         }
 
         /// <summary>
-        /// 개별 귀신 기획서가 정한 양만큼 개인 정신력을 깎는다 — 인커 귀신의 명령 위반(10)·눈 맞춤(5)·글씨 발견(3)
-        /// (project/ghost-inker.md). 공통 감소(목격·본체·시체)는 각자의 메서드를 쓴다.
+        /// 서버 전용 — 지정 피해량만큼 HP를 감소시킨다(death-system.md §2.2~§3).
+        /// 중복 공격 판정 ID·공격 애니메이션 중·종료 후 3초 무적(및 부활 보호)을 검사한다.
         /// </summary>
-        public bool ServerApplyDecrease(int amount)
+        public HealthDamageResult ServerApplyDamage(
+            int damage,
+            ulong attackInstanceId = 0,
+            float attackAnimationDuration = 0f)
         {
-            bool applied = ApplyServerMutation(_serverState != null && _serverState.Decrease(amount));
-            if (applied)
-                ServerGhostHit?.Invoke();
-            return applied;
+            if (!CanMutateOnServer())
+                return HealthDamageResult.Ignored;
+
+            HealthDamageResult result = _serverState.ApplyAttackDamage(
+                damage,
+                Time.timeAsDouble,
+                attackInstanceId,
+                attackAnimationDuration);
+
+            switch (result)
+            {
+                case HealthDamageResult.Damaged:
+                    _sanity.Value = _serverState.Value;
+                    ServerGhostHit?.Invoke();
+                    break;
+
+                case HealthDamageResult.Killed:
+                    // death-system.md §4 1번: 사망 판정 즉시 Dead 상태 전환 후 전멸 평가.
+                    PublishServerState();
+                    _teamService?.ServerEvaluateTeamWipe();
+                    break;
+
+                case HealthDamageResult.BlockedImmune:
+                    // death-system.md §2.5: 무적 시간은 HP 감소에만 적용된다.
+                    ServerGhostHit?.Invoke();
+                    break;
+            }
+
+            return result;
         }
 
         /// <summary>
-        /// 서버 전용 — 귀신에게 피격됐다(개별 귀신의 정신력 감소). 입 안 재물을 하나 뱉는다(theft-system.md §3.4).
-        /// 포획(사망)은 <see cref="AliveStateChanged"/> 로 따로 알린다.
+        /// 서버 전용 — 지정된 HP 회복 수단을 통해 회복한다(death-system.md §2.4).
+        /// Dead 상태에서는 회복 불가이며 최대 HP(100)를 초과하지 않는다.
         /// </summary>
-        public event Action ServerGhostHit;
-
-        /// <summary>정신력 증가 아이템이 확정한 양만큼 개인 정신력을 회복한다.</summary>
-        public bool ServerRestoreSanity(int amount)
+        public bool ServerHeal(int amount)
         {
-            return ApplyServerMutation(_serverState != null && _serverState.Restore(amount));
-        }
-
-        /// <summary>
-        /// 귀중품·돈을 발견한 플레이어의 정신력을 금액($)에 맞춰 회복한다. 증가량은
-        /// <see cref="SanitySystemSettings"/> 의 표를 따르고, 표에 없는 금액은 증가하지 않는다.
-        /// 호출부(귀중품 획득 시스템)는 아직 없다 — 서버가 획득을 확정한 뒤 획득자의 상태에 호출한다.
-        /// </summary>
-        public bool ServerApplyValuableFound(int dollars)
-        {
-            return CanMutateOnServer()
-                && _settings.TryGetValuableRestore(dollars, out int restore)
-                && ServerRestoreSanity(restore);
-        }
-
-        /// <summary>디버그 HUD 슬라이더 전용: 개인 정신력을 지정 값으로 즉시 맞추고 복제한다.</summary>
-        public bool ServerSetSanity(int value)
-        {
-            if (!CanMutateOnServer() || !_serverState.SetTo(value))
+            if (!CanMutateOnServer() || !_serverState.Heal(amount))
                 return false;
 
             _sanity.Value = _serverState.Value;
             return true;
         }
 
-        /// <summary>서버 전용 — 부활 직후 보호 중인가(이 동안은 죽지 않는다).</summary>
-        public bool IsServerProtected => Time.time < _protectedUntil;
+        /// <summary>기존 호출부 호환 별칭 — <see cref="ServerHeal"/>과 동일하다.</summary>
+        public bool ServerRestoreSanity(int amount) => ServerHeal(amount);
 
-        /// <summary>부활 의식 직후 보호(revival-system.md §8 — 3초). 이 동안 <see cref="ServerMarkDead"/> 를 거절한다.</summary>
+        /// <summary>디버그 HUD 슬라이더 전용: 생존 플레이어의 HP를 지정 값으로 즉시 맞춘다(0이면 사망 처리).</summary>
+        public bool ServerSetHealth(int value)
+        {
+            if (!CanMutateOnServer() || !_serverState.SetTo(value))
+                return false;
+
+            bool died = !_serverState.IsAlive;
+            PublishServerState();
+            if (died)
+                _teamService?.ServerEvaluateTeamWipe();
+            return true;
+        }
+
+        /// <summary>기존 호출부 호환 별칭 — <see cref="ServerSetHealth"/>와 동일하다.</summary>
+        public bool ServerSetSanity(int value) => ServerSetHealth(value);
+
+        /// <summary>서버 전용 — 현재 HP 피해 무적(공격 종료 후 3초 무적·공격 애니 중·부활 3초 보호) 중인가.</summary>
+        public bool IsServerDamageImmune => _serverState != null && _serverState.IsDamageImmune(Time.timeAsDouble);
+
+        /// <summary>기존 호출부 호환 별칭 — <see cref="IsServerDamageImmune"/>와 동일하다.</summary>
+        public bool IsServerProtected => IsServerDamageImmune;
+
+        /// <summary>서버 전용 — 남은 무적 시간(초).</summary>
+        public float ServerRemainingImmunitySeconds =>
+            _serverState != null ? _serverState.RemainingImmunitySeconds(Time.timeAsDouble) : 0f;
+
+        /// <summary>부활 의식 직후 보호(revival-system.md §8 — 3초). 이 동안 HP 피해와 강제 사망을 차단한다.</summary>
         public void ServerGrantProtection(float seconds)
         {
             if (CanMutateOnServer())
-                _protectedUntil = Time.time + Mathf.Max(0f, seconds);
+                _serverState.GrantProtection(Time.timeAsDouble, seconds);
         }
 
-        /// <summary>사망한 플레이어를 팀 평균과 정신력 디버프 대상에서 제외한다.</summary>
+        /// <summary>서버 전용 — 강제 사망(디버그 등). 보호 중이면 거절하고, 아니면 HP 0 + Dead 상태로 전환한다.</summary>
         public bool ServerMarkDead()
         {
-            if (!CanMutateOnServer() || IsServerProtected || !_serverState.MarkDead())
+            if (!CanMutateOnServer() || IsServerDamageImmune || !_serverState.MarkDead())
                 return false;
 
             PublishServerState();
@@ -222,28 +270,31 @@ namespace GhostHunter.Gameplay.Sanity
             return true;
         }
 
-        /// <summary>
-        /// 사망한 플레이어를 다시 생존으로 되돌려 팀 평균과 디버프 대상에 넣는다.
-        /// 정신력 값은 죽을 때 그대로다 — 100으로 되돌리려면 <see cref="ServerResetForStage"/>.
-        /// </summary>
+        /// <summary>사망한 플레이어를 시작 HP(100)로 부활시킨다.</summary>
         public bool ServerRevive()
+        {
+            int restore = _settings != null ? _settings.StartingHealth : 100;
+            return ServerRevive(restore);
+        }
+
+        /// <summary>사망한 플레이어를 지정된 HP(정상 100 / 폐급 50)로 부활시킨다.</summary>
+        public bool ServerRevive(int restoreHealth)
         {
             if (!CanMutateOnServer()
                 || (_teamService != null && _teamService.IsTeamWiped)
-                || !_serverState.Revive())
+                || !_serverState.Revive(restoreHealth))
                 return false;
 
             PublishServerState();
             return true;
         }
 
-        /// <summary>서버 전용 누적 값까지 복구해 전멸 판정 전에 현재 플레이어에 적용한다.</summary>
+        /// <summary>서버 전용 — 호스트 이전 스냅샷의 HP와 생존 상태를 복원한다.</summary>
         public void ServerRestoreStageState(StageRecoverySnapshot.PlayerState snapshot)
         {
             if (!CanMutateOnServer())
                 return;
-            _serverState.RestoreSnapshot(new SanityState.Snapshot(snapshot.Sanity,
-                snapshot.Alive, snapshot.WitnessedCorpses));
+            _serverState.RestoreSnapshot(new SanityState.Snapshot(snapshot.Sanity, snapshot.Alive));
             PublishServerState();
         }
 
@@ -295,15 +346,6 @@ namespace GhostHunter.Gameplay.Sanity
                 sceneFlow.RecordStageFailure(deadCount);
         }
 
-        private bool ApplyServerMutation(bool changed)
-        {
-            if (!CanMutateOnServer() || !changed)
-                return false;
-
-            _sanity.Value = _serverState.Value;
-            return true;
-        }
-
         private bool CanMutateOnServer()
         {
             return IsSpawned && IsServer && _serverState != null;
@@ -315,44 +357,16 @@ namespace GhostHunter.Gameplay.Sanity
             _isAlive.Value = _serverState.IsAlive;
         }
 
-        private void HandleSanityChanged(int previous, int current)
+        private void HandleHealthChanged(int previous, int current)
         {
+            HealthChanged?.Invoke(previous, current);
             SanityChanged?.Invoke(previous, current);
-            PublishDebuffChange(previous, _isAlive.Value, current, _isAlive.Value);
         }
 
         private void HandleAliveChanged(bool previous, bool current)
         {
-            PublishDebuffChange(_sanity.Value, previous, _sanity.Value, current);
-
             if (previous != current)
                 AliveStateChanged?.Invoke(current);
-        }
-
-        private void PublishDebuffChange(
-            int previousSanity,
-            bool wasAlive,
-            int currentSanity,
-            bool isAlive)
-        {
-            SanityDebuffFlags previous = SanityMath.ResolveDebuffs(
-                previousSanity,
-                wasAlive,
-                _settings);
-            SanityDebuffFlags current = SanityMath.ResolveDebuffs(
-                currentSanity,
-                isAlive,
-                _settings);
-            if (previous == current)
-                return;
-
-            DebuffsChanged?.Invoke(previous, current);
-
-            bool heartbeatStarted =
-                (previous & SanityDebuffFlags.BreathingHeartbeat) == 0
-                && (current & SanityDebuffFlags.BreathingHeartbeat) != 0;
-            if (IsOwner && heartbeatStarted)
-                BreathingHeartbeatTriggered?.Invoke();
         }
     }
 }

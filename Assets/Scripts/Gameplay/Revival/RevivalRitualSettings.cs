@@ -43,8 +43,14 @@ namespace GhostHunter.Gameplay.Revival
         [Tooltip("다섯 개가 다 켜진 뒤 부활하기까지(초) [TEMP]. 실패 촛불이 꺼지는 걸 볼 시간을 준다.")]
         [SerializeField, Min(0f)] private float _reviveDelaySeconds = 2f;
 
-        [Tooltip("부활 직후 보호 시간(초) — §8 '3초'.")]
+        [Tooltip("부활 직후 보호 시간(초) — §8 '3초'. HP 피해·강제 사망을 차단한다.")]
         [SerializeField, Min(0f)] private float _protectionSeconds = 3f;
+
+        [Tooltip("정상 부활 시 회복되는 HP(2026-11-29 확정).")]
+        [SerializeField, Range(1, 100)] private int _normalReviveHealth = 100;
+
+        [Tooltip("폐급 부활 시 회복되는 HP(2026-11-29 확정).")]
+        [SerializeField, Range(1, 100)] private int _defectReviveHealth = 50;
 
         [Header("효과음 — 비어 있으면 재생하지 않는다. 촛대 위치에서 3D 로 들린다")]
         [Tooltip("점화 미니게임이 시작될 때(라이터로 촛불에 불을 붙이려 할 때).")]
@@ -70,6 +76,8 @@ namespace GhostHunter.Gameplay.Revival
         public float FailedCandleOutSeconds => _failedCandleOutSeconds;
         public float ReviveDelaySeconds => Mathf.Max(_reviveDelaySeconds, _failedCandleOutSeconds);
         public float ProtectionSeconds => _protectionSeconds;
+        public int NormalReviveHealth => _normalReviveHealth;
+        public int DefectReviveHealth => _defectReviveHealth;
         public SoundCue IgniteStartCue => _igniteStartCue;
         public SoundCue IgniteFinishCue => _igniteFinishCue;
         public int DevCandleStock => _devCandleStock;

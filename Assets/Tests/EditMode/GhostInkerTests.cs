@@ -1,5 +1,6 @@
 using System.Linq;
 using GhostHunter.Gameplay.Ghost;
+using GhostHunter.Gameplay.Sanity;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEditor;
@@ -291,14 +292,12 @@ namespace GhostHunter.Tests.EditMode
             Assert.AreEqual(30f, settings.DoorPeekTiltDegrees);
             Assert.AreEqual(15f, settings.EyeContactAngle);
             Assert.AreEqual(0.3f, settings.EyeContactSeconds, 1e-4f);
-            Assert.AreEqual(5, settings.EyeContactSanityDecrease);
-            Assert.AreEqual(3, settings.DoorWritingSanityDecrease);
             Assert.AreEqual(0.3f, settings.WallWritingChance, 1e-4f, "현상 2 30%");
             Assert.AreEqual(2, settings.WallWritingMaxCount);
             Assert.AreEqual(2f, settings.WallWritingMinDistance);
             Assert.AreEqual(7f, settings.WallWritingMaxDistance);
             Assert.AreEqual(2f, settings.WallRushDistance);
-            Assert.AreEqual(10, settings.ViolationSanityDecrease, "명령 위반 10%(0~100 척도의 10)");
+            Assert.AreEqual(GhostAttackTier.Weak, settings.ViolationDamageTier, "명령 위반 약한 공격(-20 HP)");
             Assert.AreEqual(4, settings.WallCommandCount, "뒤돌기·점프·문 열기·가구 만지기(2026-11-15)");
             Assert.IsNotNull(settings.WritingMaterial, "피 글씨 머티리얼");
             Assert.AreEqual(InkerWritingView.ShaderName, settings.WritingMaterial.shader.name);

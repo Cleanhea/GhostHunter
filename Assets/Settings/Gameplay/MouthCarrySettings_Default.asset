@@ -28,15 +28,21 @@ MonoBehaviour:
   _spitUpwardSpeed: 1.5
   _valuableSpitDistance: 1
   _spitServerMinInterval: 0.1
-  _mouthHeight: 0.8
-  _mouthForward: 0.3
+  _mouthBelowEyes: 0.24
+  _mouthMinHeight: 0.15
+  _mouthForward: 0.38
   _dragSnapSeconds: 0.2
-  _dragStiffness: 600
+  _dragStiffness: 300
   _dragDampingRatio: 0.9
-  _dragMaxAcceleration: 80
+  _dragMaxAcceleration: 25
+  _dragVerticalMaxAcceleration: 6
   _dragAngularDamping: 1.5
-  _dragBreakDistance: 1
-  _dragBreakSeconds: 0.4
+  _dragPlayerMass: 20
+  _dragTetherSlack: 0.08
+  _dragTetherMaxDistance: 0.25
+  _dragPlayerPullStiffness: 28
+  _dragVerticalUpSlack: 0.35
+  _dragVerticalDownSlack: 0.25
   _priceTwoMaxCapacity: 25
   _priceThreeMaxCapacity: 50
   _shoveMaxDistance: 2

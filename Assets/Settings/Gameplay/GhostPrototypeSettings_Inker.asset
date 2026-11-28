@@ -48,6 +48,9 @@ MonoBehaviour:
   _catchRadius: 1.4
   _catchCooldown: 4
   _gravity: 12
+  _attackDamageTier: 1
+  _witnessedShelterDamageTier: 2
+  _attackAnimationDuration: 0
   _doorOpenRange: 2.2
   _aiExperimentsEnabled: 1
   _evidenceTrackingEnabled: 1
@@ -106,7 +109,7 @@ MonoBehaviour:
   _commandDontOpenDoor: 1
   _commandDontTouchFurniture: 1
   _writingWipeStrokes: 6
-  _violationSanityDecrease: 10
+  _violationDamageTier: 0
   _discoverDistance: 8
   _discoverAngle: 35
   _turnAroundWindowSeconds: 1
@@ -140,8 +143,6 @@ MonoBehaviour:
   _doorPeekScratchSeconds: 2
   _eyeContactAngle: 15
   _eyeContactSeconds: 0.3
-  _eyeContactSanityDecrease: 5
-  _doorWritingSanityDecrease: 3
   _wallWritingChance: 0.3
   _wallWritingMaxCount: 2
   _wallWritingMinDistance: 2

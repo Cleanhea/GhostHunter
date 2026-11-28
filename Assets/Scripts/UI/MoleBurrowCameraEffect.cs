@@ -7,9 +7,8 @@ namespace GhostHunter.UI
 {
     /// <summary>
     /// 로컬 플레이어가 굴착 스킬을 쓰는 동안(시전~매몰, <see cref="MoleBurrowController.IsActive"/>)
-    /// Global Volume 의 가중치를 올려 화면 가장자리 비네트를 켠다. <see cref="SanityCameraNoise"/> 와
-    /// 같은 구조 — 이 Volume 은 정신력 노이즈와 별개 프로필·오브젝트다(두 효과가 동시에 걸리면
-    /// 겹쳐서 더 어두워질 뿐, 서로 밀어내지 않는다).
+    /// Global Volume 의 가중치를 올려 화면 가장자리 비네트를 켠다.
+    /// 이 Volume 은 굴착 전용 프로필·오브젝트다.
     ///
     /// 귀신 탐지용 <see cref="MoleBurrowController.IsBurrowed"/> 와 달리 <c>IsActive</c> 는
     /// 시전을 시작한 순간부터 켜진다 — 화면 연출은 "안전하게 숨었는가"가 아니라

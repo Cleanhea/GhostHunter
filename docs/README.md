@@ -17,7 +17,7 @@ docs/
 ├── project/                        무엇을 만드는가
 │   ├── overview.md                 프로젝트 개요·목표·범위
 │   ├── gdd.md                      게임 디자인 문서
-│   ├── sanity-system.md            개인·팀 정신력·증감·디버프·플레이/모니터 UI
+│   ├── sanity-system.md            (개편 완료 · 역사 기록) 과거 정신력 시스템 — 2026-11-29 `death-system.md` HP 시스템으로 전환됨
 │   ├── ghost-system.md             귀신 공통 상태·정신력 연동·어택·탐지·추격 규칙
 │   ├── ghost-base.md               베이스 귀신(튜토리얼) — '뒤돌아보지마' 기믹·공격 시선 조건·미결정, Tutorial 한정 구현
 │   ├── ghost-dino.md               박치기 공룡 귀신 — 추격·돌진 준비·돌진·스턴 사이클, 가구 내구도 피해(FD-7 예외), 어택 종료 예외·미결정
@@ -32,7 +32,7 @@ docs/
 │   ├── cleaning-system.md          대걸레·랜덤 얼룩·HUD 초기화, 상세 룰·진행도 미정
 │   ├── furniture-multidriver-system.md  가구 분해·조립 아이템 — 1.3(2026-10-29) 분해 = 큰 가구 → 짐더미 1개, 조립은 MD-14 재정의 대기
 │   ├── furniture-durability-system.md   가구 내구도 — 수직 상대 속도·초기값·복구 승인, 코드 구현·Unity 검증 대기
-│   ├── death-system.md           죽음 판정·연출·시체·사망 상태·치료비·전멸 — 기획 0.1
+│   ├── death-system.md           HP 0~100·공격 4단계 피해·회복·3초 무적·죽음 판정·연출·시체·치료비·전멸 — **기획 0.2 구현 완료(2026-11-29)**
 │   ├── revival-system.md         부활 의식 — 소환진·촛불 5개·타이밍 점화·폐급 두더지
 │   ├── stage-system.md           스테이지 시작·종료·정산·호스트 이전 — 기획 1.0과 2026-09-27 확정 사항
 │   ├── stage2.md                 Stage1 다음 씬 — 원본 OBJ 맵·물리 가구·필수 배선·검증
@@ -77,7 +77,7 @@ docs/
 | --- | --- | --- |
 | [project/overview.md](project/overview.md) | 이 게임은 무엇이고 어디까지 만드는가 | 범위·플랫폼·목표 변경 |
 | [project/gdd.md](project/gdd.md) | 규칙, 루프, 시스템, 밸런스는 | 게임 디자인 결정 |
-| [project/sanity-system.md](project/sanity-system.md) | 개인·팀 정신력은 어떻게 계산·증감·표현되는가 | 정신력 규칙·UI·피드백 변경 |
+| [project/sanity-system.md](project/sanity-system.md) | (개편 예정) 현행 개인·팀 정신력은 어떻게 계산·증감·표현되는가 | 정신력 → HP 개편(death-system.md) 진행·정리 |
 | [project/ghost-system.md](project/ghost-system.md) | 귀신은 어떤 상태를 가지고 언제 어택하는가 | 귀신 공통 규칙·수치·판정 변경 |
 | [project/ghost-base.md](project/ghost-base.md) | 튜토리얼 귀신은 시선에 어떻게 멈추고 언제 공격하는가 | 베이스 귀신 규칙·수치·적용 스테이지 변경 |
 | [project/ghost-dino.md](project/ghost-dino.md) | 박치기 귀신은 언제 돌진을 준비하고 무엇에 부딪히면 어떻게 되는가 | 박치기 규칙·수치·적용 스테이지·충돌 처리 변경 |
@@ -90,7 +90,7 @@ docs/
 | [project/quick-slot-system.md](project/quick-slot-system.md) | 퀵슬롯 휠은 언제 열리고 무엇을 담는가 | 퀵슬롯 규칙·슬롯 구성 변경 |
 | [project/furniture-multidriver-system.md](project/furniture-multidriver-system.md) | 큰 가구를 어떻게 분해해서 옮기고 다시 조립하는가 | 분해(짐더미)·조립 규칙, 아이템 내구도 |
 | [project/furniture-durability-system.md](project/furniture-durability-system.md) | 가구 내구도는 언제 얼마나 깎이고 0이 되면 어떻게 되는가 | 충돌 파손 규칙·수치·0 도달 결과(FD-1~12) 확정 |
-| [project/death-system.md](project/death-system.md) | 언제 사망하고 시체·사망 상태·치료비·전멸을 어떻게 처리하는가 | 사망·시체·전멸·치료비 규칙 변경 |
+| [project/death-system.md](project/death-system.md) | HP(0~100)·피격 피해량·회복·3초 무적과 사망·시체·치료비·전멸을 어떻게 처리하는가 | HP·사망·시체·전멸·치료비·정신력 개편(DT-1~10) 변경 |
 | [project/revival-system.md](project/revival-system.md) | 시체를 소환진에 놓고 촛불 5개를 점화해 어떻게 부활하고 폐급이 되는가 | 부활 의식·촛불·폐급 규칙 변경 |
 | [project/stage-system.md](project/stage-system.md) | 한 판을 어떻게 시작·종료·정산하고 호스트 이탈 후 이어 가는가 | 시작·종료·정산·세션 이전 규칙 변경 |
 | [project/stage2.md](project/stage2.md) | Stage2 원본 맵·가구·드릴카·청소·귀신·부활의 배선과 검증 | Stage2 씬·가구 배치 변경 |
@@ -139,7 +139,7 @@ docs/
 | --- | --- |
 | project/overview.md | 🟡 본게임 범위 반영 — 정신력 코어 구현, 게임 루프·승패와 귀신 원문 0.3의 잔여 규칙 TBD |
 | project/gdd.md | 🟡 던지기·정신력 방향과 귀신 원문 0.3 요약 반영, 승패·루프·귀신 세부 충돌 TBD |
-| project/sanity-system.md | 🟡 귀신 본체 목격 −5/5초 서버 연결 / 목격 범위 확정·Unity PlayMode 검증 TBD |
+| project/sanity-system.md | ⚪ **HP 시스템으로 개편 완료(2026-11-29).** 본문은 과거 정신력 1.1 역사 기록이며, 현행 HP 규칙은 `project/death-system.md`, 구현은 `architecture/death-system.md` |
 | project/ghost-system.md | 🟡 **2026-11-07 임시 해석 구현** — 청소 40% 일회성 강제 어택(G-22)·0~30 계속 어택(G-9)·`GhostDifficulty`·쉬움 사망 종료(G-23)·어택 시작 7m 스폰(G-30)·말소리 소음(G-27④)·고위험 탐지 임시 수치(G-18). 컴파일·EditMode·PlayMode 통과, 실제 Stage1 체감·음성 클라이언트 왕복·난이도 선택 UI 미검증. 손민지 원문 **0.4** 반영(2026-11-06) — 귀신 움직이는 로직(소리 조사·층 활동량·소음 7단계·플레이어 없을 때 7m 스폰, §9.6, 수치 G-27~30 대기). 소리 조사·층 활동량은 [TEMP] 구현, 7m 스폰·음성 소음은 미구현. 이전 0.3(2026-11-01) — 자연 진정 40초·조기 종료 60초 이내·청소 40~50% 일회성 강제 어택·쉬움 난이도 사망 시 종료·튜토리얼 시야 축소. 자연 진정·조기 종료·Tutorial 시야는 코드 반영, 청소 일회성·난이도 사망 종료는 §12.3에 차이 기록·G-22~26 결정 대기 |
 | project/ghost-dino.md | 🟡 **구현(2026-11-07, Stage1·ProtoTypeGame `_Default` 에셋에 켬)** — 사이클 상태 기계 EditMode 14건·실제 컨트롤러 PlayMode 7건 통과. 실제 Stage1 돌진 장면·예고 연출(몸 조명만)·다인·난이도별 속도 미검증, 임시 해석·미결정 BD-1~15 확인 대기 |
 | project/ghost-inker.md | 🟡 **구현(2026-11-14, 임시 해석)** — Stage1 시작 때 기본·인커 무작위, Hub(Tab)에서 귀신 종류 교체·인커 현상 즉시 실행. 원문에 없는 IK-1~18 은 §8 임시 해석으로 구현, 결정 대기. 자동 검증 통과, 실제 Stage1 화면·다인·합성음 미검증 |
@@ -152,7 +152,7 @@ docs/
 | project/cleaning-system.md | 🟡 **대걸레·좌클릭·랜덤 얼룩·HUD 초기화 구현.** 정식 얼룩 규칙·가구 완료·진행도는 미정 |
 | project/furniture-multidriver-system.md | 🟡 **1.1(2026-09-13) — 우클릭 유지·중앙 원형 게이지로 수정·구현.** MD-1·2·5·9·10·11·12 확정, FM-IMPL-1~3 + FM-IMPL-4 행동 UI 구현. 손목 애니메이션·실루엣 렌더링·원격 검증 남음. MD-3·4·6·13 여전히 TBD, 설명 이미지 2장 저장 대기 |
 | project/furniture-durability-system.md | 🟡 **0.3(2026-09-15).** 수직 상대 속도·초기값·F1/R 복구 승인. 코드·테스트 추가, C# 빌드 통과. Unity 실행·Host/Client 검증 대기. 제품 연출·정산 보류 |
-| project/death-system.md | 🟡 **기획 0.1 기반 임시 외형·시체 물리·전멸 Result 코드 구현.** C# 빌드 통과, Unity Test Runner·Host/Client Play 검증 대기. 치료비 단가·개별 귀신 이벤트 사망 조건 TBD |
+| project/death-system.md | 🟡 **기획 0.2 구현·자동 검증 완료(2026-11-29)** — HP 0~100·공격 4단계(−20/−35/−50/−75)·3초 무적·`HealthHud`·부활 HP(100/50)·모니터/노이즈/테스트베드/반출회복 제거. EditMode 775/775 · 관련 PlayMode 94/94 통과. 실화면·Steam 2PC 미검증, 잔여 `DT-8~DT-10` 대기 |
 | project/spectator-system.md | 🟡 **사망 후 특수능력 제한 + 자유시점/생존자 관전 코드 구현.** 죽음 연출 연결, Host/Client Play 검증 대기 |
 | project/roadmap.md | 🟢 M0~M7 + 마이그레이션 보드, M8 기획 부분 진행 |
 | architecture/overview.md | 🟢 씬·서비스·스크립트 레이어와 asmdef 구조 반영됨 |
@@ -161,7 +161,7 @@ docs/
 | architecture/player-controller.md | 🟢 구현됨 |
 | architecture/furniture-physics.md | 🟢 구현됨 |
 | architecture/ghost-prototype.md | 🟡 원문 0.2 기반 상태·실제 청소 진행도·NavMesh 경로·목격·연출 코드 반영 / 고위험 수치·Unity PlayMode 검증 TBD |
-| architecture/sanity-system.md | 🟢 코어 P1·World Space 4인 숫자 모니터 구현 / 실제 연출·콘텐츠 연결 TBD |
+| architecture/sanity-system.md | ⚪ 2026-11-29 HP 시스템 개편 완료 — 현행 구현·검증은 `architecture/death-system.md` (본문은 과거 정신력 1.1 기록) |
 | architecture/map-generation.md | 🟡 **B안 선택 + 가구 랜덤 배치 1차 구현(2026-09-12, MAP-19).** 임시 4종 16개 설정·서버 재배치·대상 복제·B안 앞마당 시작 위치를 설치했다. 풀 16개·안전 후보 91개 저장 및 설치 내부 seed 0~15 검증 완료. C# 빌드 경고 0·오류 0, 순수 계획 테스트 13/13 통과. **Unity Test Runner·Host/Client Play 검증 대기**. 정식 작업량·운반 완료·계단 세부·열쇠는 TBD → [설치 절차 §10.1.3](architecture/map-generation.md), [ADR-0013](architecture/decisions/ADR-0013-plan-b-random-furniture.md) |
 | architecture/lift-system.md | 🟡 **코드·프리팹·Tutorial/Stage1 배치 구현(2026-11-06).** EditMode·PlayMode 자동 검증 통과(§7). **화면 배치·조작감·클라이언트·호스트 이전 미검증** |
 | architecture/theft-system.md | 🟡 **구현(2026-11-27).** 자동 검증 결과는 roadmap §0. 볼 연출·애니메이션 없음, 실기·Steam 2인 미검증 |
@@ -175,7 +175,11 @@ docs/
 
 ---
 
-최종 갱신: 2026-11-14 (명령(인커) 귀신 기획서 project/ghost-inker.md 추가·구현 — 인덱스·상태 반영.)
+최종 갱신: 2026-11-29 (죽음 0.2 / 정신력 → HP 시스템 개편 `DEATH-7` 구현·자동 검증 완료 반영 — EditMode 775/775 · 관련 PlayMode 94/94 통과.)
+
+이전 갱신: 2026-11-28 (죽음 시스템 기획서 0.2 반영 및 기존 정신력 → HP 개편 예고 — 문서만.)
+
+이전 갱신: 2026-11-14 (명령(인커) 귀신 기획서 project/ghost-inker.md 추가·구현 — 인덱스·상태 반영.)
 
 이전 갱신: 2026-11-06 (리프트 시스템 기획·구현 문서 추가 — 인덱스·라우팅·상태 반영.)
 

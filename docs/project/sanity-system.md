@@ -1,5 +1,12 @@
 # 정신력 시스템 기획서
 
+> **HP 시스템으로 개편 완료 (2026-11-29 · `DEATH-7`):**
+> 사용자 결정(DT-1~DT-6)에 따라 기존 정신력 시스템은 [죽음 시스템 기획서 0.2](death-system.md#2-hp-시스템-02-신설)의 **HP 시스템**(0~100, 귀신 공격 4단계 −20/−35/−50/−75, 0 도달 시 사망, 공격 종료 후 3초 무적, 좌측 하단 개인 HP 바 `HealthHud`)으로 전환·구현됐다.
+>
+> - **제거된 항목:** 귀신 이벤트·본체·시체 목격 감소, 재물 반출 회복, 저정신력 디버프(`≤20/10/5`)·카메라 노이즈(`SanityCameraNoise`), 드릴카 4인 월드 모니터(`SanityWorldMonitor`), 테스트베드(`SanityTestbed`).
+> - **유지된 호환 요소:** `SanityNetworkState`/`SanitySystemSettings` 클래스·GUID, 팀 평균 HP 집계(`SanityTeamService` — 귀신 기획서 개정 전까지 어택 조건 임시 유지).
+> - 아래 본문은 개편 이전 정신력 1.1 역사 기록으로 보존한다. 현행 규칙은 [death-system.md](death-system.md), 구현은 [architecture/death-system.md](../architecture/death-system.md)를 따른다.
+
 ## 1. 버전 관리
 
 | 항목 | 내용 |
@@ -247,9 +254,11 @@ P1으로 구현했다.
 
 ---
 
-관련: [귀신 시스템 기획서](ghost-system.md) · [GDD §5.2](gdd.md) ·
+관련: [죽음 시스템 기획서 0.2 (HP 개편안)](death-system.md) · [귀신 시스템 기획서](ghost-system.md) · [GDD §5.2](gdd.md) ·
 [ghost-prototype.md](../architecture/ghost-prototype.md) · [roadmap.md](roadmap.md)
 
-최종 갱신: 2026-10-29 (원문 0.4 반영 — 귀신 이벤트 5·시체 10·어둠 감소 삭제·귀중품 증가표, 모니터는 월드 P1~P4 유지.
+최종 갱신: 2026-11-28 (**개편 예고 추가** — 기존 정신력 시스템을 [죽음 시스템 기획서 0.2](death-system.md)의 HP 시스템으로 개편할 예정이며 미결정 DT-1~DT-4 확정 대기. 현행 코드는 아래 1.1 기준 그대로 동작.)
+
+이전 갱신: 2026-10-29 (원문 0.4 반영 — 귀신 이벤트 5·시체 10·어둠 감소 삭제·귀중품 증가표, 모니터는 월드 P1~P4 유지.
 이전: 2026-09-27 귀신 원문 0.2의 활동 중 본체 목격 −5/5초 반복과 팀 평균 구간 반영. 구현은 아직 과거 귀신 규칙 기준이며
 귀신 이벤트와 본체 목격(각 −5)의 중복 판정은 G-17 대기.)

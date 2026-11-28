@@ -14,8 +14,6 @@ namespace GhostHunter.Gameplay.Furniture
 
         [SerializeField] private Color _targetableColor = Color.white;
         [SerializeField] private Color _blockedColor = Color.gray;
-        [SerializeField] private Color _mineColor = new(0.1f, 1f, 0.9f);
-        [SerializeField] private Color _partnerColor = new(1f, 0.45f, 0.1f);
 
         private FurnitureGrabTarget _target;
         private MaterialPropertyBlock _propertyBlock;
@@ -69,21 +67,9 @@ namespace GhostHunter.Gameplay.Furniture
             if (_outlineRenderers == null || _outlineRenderers.Length == 0 || !IsSpawned)
                 return;
 
-            bool show = false;
-            Color color = _targetableColor;
-            ulong localClientId = NetworkManager != null ? NetworkManager.LocalClientId : ulong.MaxValue;
-
-            // 입 안 가구는 숨어 있다. 끄는 가구는 내가 끌면 내 색, 남이 끌면 동료 색. 그 밖에는 조준했을 때만 보인다.
-            if (_target.IsDragged)
-            {
-                show = true;
-                color = _target.Carrier == localClientId ? _mineColor : _partnerColor;
-            }
-            else if (_isTargeted && !_target.IsInMouth)
-            {
-                show = true;
-                color = _target.CanBite ? _targetableColor : _blockedColor;
-            }
+            // 입 안·물고 끄는 중인 가구는 외곽선 하이라이트를 켠 채 두지 않는다. 바닥에 놓인 가구를 조준했을 때만 켠다.
+            bool show = _isTargeted && !_target.IsInMouth && !_target.IsDragged;
+            Color color = _target.CanBite ? _targetableColor : _blockedColor;
 
             SetRenderersEnabled(show);
             if (!show)

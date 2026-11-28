@@ -15,20 +15,22 @@ MonoBehaviour:
   _minimumSanity: 0
   _maximumSanity: 100
   _startingSanity: 100
-  _ghostEventDecrease: 5
-  _ghostBodyWitnessDecrease: 5
-  _corpseWitnessDecrease: 10
-  _valuableRewards:
-  - Dollars: 2
-    Restore: 3
-  - Dollars: 3
-    Restore: 5
-  - Dollars: 5
-    Restore: 10
-  - Dollars: 10
-    Restore: 15
-  _cameraNoiseThreshold: 20
-  _whisperThreshold: 10
-  _breathingHeartbeatThreshold: 5
-  _whisperMinimumInterval: 3
-  _whisperMaximumInterval: 10
+  _weakAttackDamage: 20
+  _normalAttackDamage: 35
+  _strongAttackDamage: 50
+  _lethalAttackDamage: 75
+  _postAttackInvulnerabilitySeconds: 3
+  _hudBarWidth: 280
+  _hudBarHeight: 20
+  _hudLeftMargin: 36
+  _hudBottomMargin: 36
+  _hudFontSize: 18
+  _hudFillColor: {r: 0.86, g: 0.22, b: 0.24, a: 1}
+  _hudLowHealthColor: {r: 1, g: 0.16, b: 0.16, a: 1}
+  _hudLowHealthRatio: 0.35
+  _hudTrailColor: {r: 1, g: 0.78, b: 0.35, a: 0.9}
+  _hudTrailDelaySeconds: 0.25
+  _hudTrailSpeed: 1.4
+  _hudDamageFlashSeconds: 0.22
+  _hudBackgroundColor: {r: 0.08, g: 0.08, b: 0.1, a: 0.72}
+  _hudReferenceResolution: {x: 1920, y: 1080}

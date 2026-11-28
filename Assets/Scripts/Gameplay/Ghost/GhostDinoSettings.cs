@@ -1,3 +1,4 @@
+using GhostHunter.Gameplay.Sanity;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Ghost
@@ -29,8 +30,10 @@ namespace GhostHunter.Gameplay.Ghost
         [SerializeField, Min(0.1f)] private float _dinoChargeSpeedHard = 9f;
         [Tooltip("준비 중 귀신이 돌진 방향으로 몸을 돌리는 속도(도/초). 방향 조정·고정 연출이다.")]
         [SerializeField, Min(30f)] private float _dinoTurnSpeedDegrees = 540f;
-        [Tooltip("돌진 중 귀신 중심과 플레이어 사이 수평 거리가 이 값(m) 이하면 충돌해 즉사한다. 귀신 컨트롤러 반경 + 플레이어 반경 정도.")]
+        [Tooltip("돌진 중 귀신 중심과 플레이어 사이 수평 거리가 이 값(m) 이하면 충돌해 피해를 준다. 귀신 컨트롤러 반경 + 플레이어 반경 정도.")]
         [SerializeField, Min(0.1f)] private float _dinoHitRadius = 0.7f;
+        [Tooltip("박치기 돌진 충돌 피해 등급(death-system.md §2.3 · 2026-11-29 확정). 기본 Lethal(-75 HP).")]
+        [SerializeField] private GhostAttackTier _dinoChargeDamageTier = GhostAttackTier.Lethal;
         [Tooltip("돌진으로 가구와 부딪혔을 때 돌진 거리 1m당 내구도 손실. 손실 = ⌊거리 × 이 값⌋, 최소 1. 기획 5.")]
         [SerializeField, Min(0f)] private float _dinoDamagePerMeter = 5f;
         [Tooltip("돌진이 이 시간(초)을 넘기면 충돌이 없어도 끝낸다. 보이지 않는 장애물에 끼어 영원히 도는 것을 막는 안전장치.")]
@@ -57,6 +60,7 @@ namespace GhostHunter.Gameplay.Ghost
 
         public float DinoTurnSpeedDegrees => _dinoTurnSpeedDegrees;
         public float DinoHitRadius => _dinoHitRadius;
+        public GhostAttackTier DinoChargeDamageTier => _dinoChargeDamageTier;
         public float DinoDamagePerMeter => _dinoDamagePerMeter;
         public float DinoMaxChargeSeconds => _dinoMaxChargeSeconds;
 

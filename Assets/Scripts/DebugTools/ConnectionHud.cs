@@ -149,7 +149,7 @@ namespace GhostHunter.DebugTools
             if (_showConnection)
                 DrawConnectionBody();
 
-            _showSanity = SectionHeader(SectionTitle("정신력", _sanityDebug != null), _showSanity);
+            _showSanity = SectionHeader(SectionTitle("HP · 죽음", _sanityDebug != null), _showSanity);
             if (_showSanity)
                 DrawSanityBody();
 
@@ -430,7 +430,7 @@ namespace GhostHunter.DebugTools
         {
             if (_sanityDebug == null)
             {
-                GUILayout.Label("스테이지 씬의 정신력 서비스가 아직 없습니다.");
+                GUILayout.Label("스테이지 씬의 HP·죽음 서비스가 아직 없습니다.");
                 return;
             }
 
@@ -441,24 +441,28 @@ namespace GhostHunter.DebugTools
             DrawSanitySliders();
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("귀신 이벤트 -5"))
-                _sanityDebug.ApplyLocalGhostEvent();
-            if (GUILayout.Button("아이템 +10"))
+            if (GUILayout.Button("약한 -20"))
+                _sanityDebug.ApplyLocalAttackDamage(GhostAttackTier.Weak);
+            if (GUILayout.Button("일반 -35"))
+                _sanityDebug.ApplyLocalAttackDamage(GhostAttackTier.Normal);
+            if (GUILayout.Button("강한 -50"))
+                _sanityDebug.ApplyLocalAttackDamage(GhostAttackTier.Strong);
+            if (GUILayout.Button("치명 -75"))
+                _sanityDebug.ApplyLocalAttackDamage(GhostAttackTier.Lethal);
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("HP +25 회복"))
                 _sanityDebug.RestoreLocalSanity();
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("새 시체 -10"))
-                _sanityDebug.WitnessNewCorpse();
-            if (GUILayout.Button("같은 시체 재목격"))
-                _sanityDebug.WitnessSameCorpse();
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
             if (GUILayout.Button("사망 처리"))
                 _sanityDebug.MarkLocalPlayerDead();
-            if (GUILayout.Button("부활"))
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("부활 (100)"))
                 _sanityDebug.ReviveLocalPlayer();
+            if (GUILayout.Button("폐급 부활 (50)"))
+                _sanityDebug.ReviveLocalPlayerWithHealth(50);
             GUILayout.EndHorizontal();
 
             if (GUILayout.Button("원격 플레이어 1명 사망 처리 (봇 검증)"))
@@ -476,7 +480,7 @@ namespace GhostHunter.DebugTools
         }
 
         /// <summary>
-        /// 개인 정신력과 팀 전체 정신력을 0~100 사이 임의 값으로 바로 맞추는 슬라이더 두 줄.
+        /// 개인 HP와 팀 전체 HP를 0~100 사이 임의 값으로 바로 맞추는 슬라이더 두 줄.
         /// 팀 줄은 호스트(서버)에서 연결된 모든 플레이어에 일괄 적용한다.
         /// </summary>
         private void DrawSanitySliders()
@@ -484,8 +488,8 @@ namespace GhostHunter.DebugTools
             int min = _sanityDebug.SanityMinimum;
             int max = _sanityDebug.SanityMaximum;
 
-            float mine = _sanityDebug.TryGetLocalSanity(out int localSanity) ? localSanity : min;
-            if (SanitySliderRow("내 정신력", mine, min, max, out int myTarget))
+            float mine = _sanityDebug.TryGetLocalSanity(out int localHealth) ? localHealth : min;
+            if (SanitySliderRow("내 HP", mine, min, max, out int myTarget))
                 _sanityDebug.SetLocalSanity(myTarget);
 
             float team = _sanityDebug.TryGetTeamSanity(out int teamAverage) ? teamAverage : min;
@@ -503,7 +507,7 @@ namespace GhostHunter.DebugTools
             float slid = GUILayout.HorizontalSlider(current, min, max, GUILayout.MinWidth(150));
             bool draggedThisFrame = GUI.changed;
 
-            GUILayout.Label($"{Mathf.RoundToInt(slid)}%", GUILayout.Width(38));
+            GUILayout.Label($"{Mathf.RoundToInt(slid)}", GUILayout.Width(38));
             GUILayout.EndHorizontal();
 
             target = Mathf.RoundToInt(slid);

@@ -1,0 +1,430 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using GhostHunter.Core;
+using GhostHunter.Core.Networking;
+using GhostHunter.Core.Scenes;
+using GhostHunter.Core.Steam;
+using GhostHunter.Gameplay.Casino;
+using GhostHunter.Gameplay.Player;
+using GhostHunter.UI;
+using NUnit.Framework;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace GhostHunter.Tests.PlayMode
+{
+    /// <summary>
+    /// 실제 Bootstrap → InGameLobby 로컬 호스트 세션에서 카지노 슬롯머신(Classic·VIP)과
+    /// 6덱 블랙잭 테이블의 상호작용·UI 잠금·3D 비주얼·공동 자금 원자적 정산을 검증한다.
+    /// </summary>
+    public sealed class CasinoFlowTests
+    {
+        private const ushort TestPort = 17798;
+        private readonly List<string> _exceptions = new();
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            _exceptions.Clear();
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceived += CollectException;
+            SceneManager.LoadScene(0, LoadSceneMode.Single);
+            yield return WaitUntil(() => Services.TryGet(out ISceneFlow flow) && flow.Current == SceneId.Title,
+                "Bootstrap 이 Title 을 올리지 못했다");
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Application.logMessageReceived -= CollectException;
+            NetworkManager network = NetworkManager.Singleton;
+            if (network != null && network.IsListening)
+                network.Shutdown();
+            for (int i = 0; i < 10; i++)
+                yield return null;
+
+            Scene cleanup = SceneManager.CreateScene($"{nameof(CasinoFlowTests)}Cleanup");
+            SceneManager.SetActiveScene(cleanup);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene != cleanup && scene.isLoaded)
+                    yield return SceneManager.UnloadSceneAsync(scene);
+            }
+
+            if (network != null)
+                Object.Destroy(network.gameObject);
+            yield return null;
+            LogAssert.ignoreFailingMessages = false;
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator 슬롯머신_상호작용과_스핀_배당과_잔액부족_거절이_동작한다()
+        {
+            yield return StartLocalHostInLobby();
+
+            CasinoLobbyManager manager = Object.FindFirstObjectByType<CasinoLobbyManager>();
+            CasinoHudController hud = Object.FindFirstObjectByType<CasinoHudController>();
+            IStageShopService shop = Services.Get<IStageShopService>();
+            yield return WaitUntil(() => shop.IsAvailable && manager != null && hud != null, "카지노 매니저/HUD 대기");
+
+            Assert.AreEqual(16, manager.SlotMachines.Count, "슬롯머신 16대 발견");
+            Assert.AreEqual(2, manager.BlackjackTables.Count, "블랙잭 테이블 2대 발견");
+            Assert.IsNotNull(manager.Art);
+            Assert.IsNotNull(manager.Sound);
+            Assert.IsFalse(hud.IsOpen);
+
+            Assert.IsTrue(shop.TrySetBalanceForDebug(100));
+            CasinoSlotMachine slot = manager.SlotMachines[0];
+            Assert.IsNotNull(slot.transform.Find("SlotLiveVisuals"), "3D 슬롯 릴·레버·코인 비주얼이 생성돼야 한다");
+
+            // 멀리 떨어져 있으면 서버가 거리 검증으로 거절한다.
+            NetworkObject player = LocalPlayer();
+            MovePlayerNear(player, slot.transform.position + new Vector3(0f, 0f, 10f));
+            string notice = null;
+            manager.LocalNoticeReceived += msg => notice = msg;
+            slot.RequestInteract();
+            yield return null;
+            Assert.IsFalse(hud.IsSlotOpen, "거리 초과 슬롯은 열리지 않는다");
+            Assert.IsFalse(string.IsNullOrEmpty(notice));
+
+            // 가까이 이동해 열기 — 3D 착석 + 카메라 포커스 진입 검증.
+            Vector3 standingBeforeSeat = slot.transform.position + slot.transform.forward * 1.4f;
+            MovePlayerNear(player, standingBeforeSeat);
+            slot.RequestInteract();
+            yield return null;
+            Assert.IsTrue(hud.IsSlotOpen, "슬롯 인월드 도크가 열려야 한다");
+            Assert.IsTrue(manager.IsSeatedInWorld, "3D 슬롯머신에 착석해야 한다");
+            Assert.IsTrue(player.GetComponent<PlayerMotor>().MovementLocked, "착석 중 이동 잠금");
+            Assert.IsTrue(player.GetComponent<PlayerLook>().LookLocked, "착석 중 기본 마우스 시점 잠금");
+            Assert.AreEqual(slot, manager.ActiveSlot);
+            Assert.AreEqual(CursorLockMode.None, Cursor.lockState);
+            Assert.IsTrue(Services.Get<ILocalPlayerContext>().Input.IsGameplayInputLocked);
+
+            // 실제 스핀 — 즉시 베팅 차감 후 3번 릴 정지 시점에 배당 정산.
+            int bet = manager.Settings.GetSlotBets(slot.Tier)[1];
+            manager.RequestSlotSpin(bet);
+            yield return null;
+            Assert.IsTrue(slot.IsSpinning);
+            Assert.AreEqual(100 - bet, shop.Balance, "스핀 시작 즉시 베팅이 원자적 차감된다");
+
+            yield return WaitUntil(() => manager.IsMachineReadyForSpin(slot), "릴 정지 및 배당 정산 대기", 10f);
+            Assert.AreEqual(100 - bet + slot.LastOutcome.Payout, shop.Balance,
+                "3번 릴 정지 후 공동 자금이 정확히 정산돼야 한다");
+
+            // 잔액 0일 때 스핀 거절.
+            Assert.IsTrue(shop.TrySetBalanceForDebug(0));
+            notice = null;
+            manager.RequestSlotSpin(bet);
+            yield return null;
+            Assert.IsFalse(slot.IsSpinning);
+            Assert.AreEqual(0, shop.Balance);
+            Assert.IsFalse(string.IsNullOrEmpty(notice));
+
+            // 닫기 — 점유 해제 + 착석 복원 + 입력 잠금 해제.
+            hud.Close();
+            yield return null;
+            Assert.IsFalse(hud.IsOpen);
+            Assert.IsFalse(manager.IsSeatedInWorld);
+            Assert.IsFalse(player.GetComponent<PlayerMotor>().MovementLocked);
+            Assert.IsFalse(player.GetComponent<PlayerLook>().LookLocked);
+            Assert.IsNull(manager.ActiveSlot);
+            Assert.AreEqual(CasinoSlotMachine.NoOccupant, slot.OccupantClientId);
+            Assert.IsFalse(Services.Get<ILocalPlayerContext>().Input.IsGameplayInputLocked);
+
+            Assert.IsEmpty(_exceptions, "예외:\n" + string.Join("\n---\n", _exceptions));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator 블랙잭_테이블_베팅_딜_스탠드_서렌더_정산과_3D_카드칩이_동작한다()
+        {
+            yield return StartLocalHostInLobby();
+
+            CasinoLobbyManager manager = Object.FindFirstObjectByType<CasinoLobbyManager>();
+            CasinoHudController hud = Object.FindFirstObjectByType<CasinoHudController>();
+            IStageShopService shop = Services.Get<IStageShopService>();
+            yield return WaitUntil(() => shop.IsAvailable && manager != null && hud != null, "카지노 매니저/HUD 대기");
+
+            Assert.IsTrue(shop.TrySetBalanceForDebug(120));
+            CasinoBlackjackTable table = manager.BlackjackTables[0];
+            Assert.IsNotNull(table.transform.Find("BlackjackLiveVisuals"), "3D 펠트 카드·칩 루트 생성");
+
+            NetworkObject player = LocalPlayer();
+            MovePlayerNear(player, table.transform.position + table.transform.forward * 1.4f);
+            table.RequestInteract();
+            yield return null;
+            Assert.IsTrue(hud.IsBlackjackOpen, "블랙잭 UGUI 오버레이가 열려야 한다");
+            Assert.AreEqual(0, table.FindSeatOf(manager.LocalClientId), "좌석 0 착석");
+
+            // 라운드 1: $10 베팅 → 딜 → 스탠드 → 정산 금액 정확성 확인.
+            manager.RequestBjSetBet(10);
+            yield return null;
+            Assert.AreEqual(10, table.Seats[0].StagedBet);
+
+            int balanceBeforeDeal = shop.Balance;
+            manager.RequestBjDeal();
+            yield return null;
+            Assert.AreEqual(2, table.DealerCards.Count);
+            Assert.AreEqual(2, table.Seats[0].Hands[0].Cards.Count);
+            Assert.AreEqual(308, table.ShoeRemaining, "6덱(312) - 4장 = 308장");
+            // 딜 직후 플레이어/딜러 내추럴 블랙잭이 나오면 같은 프레임에 즉시 정산되므로 미정산일 때만 중간 차감을 확인한다.
+            if (table.Phase != BlackjackPhase.Settled)
+                Assert.AreEqual(balanceBeforeDeal - 10, shop.Balance, "딜 시 베팅 차감");
+
+            if (table.Phase == BlackjackPhase.Insurance)
+            {
+                manager.RequestBjInsurance(false);
+                yield return null;
+            }
+            if (table.Phase == BlackjackPhase.PlayerTurn)
+            {
+                manager.RequestBjStand();
+                yield return null;
+            }
+
+            yield return WaitUntil(() => table.Phase == BlackjackPhase.Settled, "딜러 드로우 및 라운드 정산 대기", 12f);
+            Assert.IsTrue(table.DealerHoleRevealed);
+            (BlackjackHandOutcome expectedOutcome, int expectedPayout) = BlackjackRules.SettleHand(
+                table.Seats[0].Hands[0].Cards, 10, false, false, table.DealerCards);
+            Assert.AreEqual(expectedOutcome, table.Seats[0].Hands[0].Outcome);
+            Assert.AreEqual(expectedPayout, table.Seats[0].Hands[0].Payout);
+            Assert.AreEqual(balanceBeforeDeal - 10 + expectedPayout, shop.Balance, "공동 자금 정산 일치");
+
+            // 라운드 2: 새 라운드 → 딜 → 플레이어 턴이면 서렌더(절반 회수) 검증.
+            manager.RequestBjNewRound();
+            yield return null;
+            Assert.AreEqual(BlackjackPhase.Betting, table.Phase);
+            Assert.IsTrue(shop.TrySetBalanceForDebug(100));
+            manager.RequestBjSetBet(20);
+            manager.RequestBjDeal();
+            yield return null;
+            if (table.Phase == BlackjackPhase.Insurance)
+            {
+                manager.RequestBjInsurance(false);
+                yield return null;
+            }
+            if (table.Phase == BlackjackPhase.PlayerTurn)
+            {
+                manager.RequestBjSurrender();
+                yield return WaitUntil(() => table.Phase == BlackjackPhase.Settled, "서렌더 정산 대기", 8f);
+                Assert.AreEqual(BlackjackHandOutcome.Surrender, table.Seats[0].Hands[0].Outcome);
+                Assert.AreEqual(10, table.Seats[0].Hands[0].Payout);
+                Assert.AreEqual(90, shop.Balance, "서렌더 시 $20 중 $10 회수");
+            }
+
+            // 테이블 일어나기.
+            hud.Close();
+            yield return null;
+            Assert.IsFalse(hud.IsOpen);
+            Assert.AreEqual(-1, table.FindSeatOf(manager.LocalClientId));
+            Assert.AreEqual(BlackjackPhase.Betting, table.Phase);
+
+            Assert.IsEmpty(_exceptions, "예외:\n" + string.Join("\n---\n", _exceptions));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator 카지노_3D_비주얼과_UGUI_오버레이가_실제_렌더링된다()
+        {
+            yield return StartLocalHostInLobby();
+
+            CasinoLobbyManager manager = Object.FindFirstObjectByType<CasinoLobbyManager>();
+            CasinoHudController hud = Object.FindFirstObjectByType<CasinoHudController>();
+            IStageShopService shop = Services.Get<IStageShopService>();
+            yield return WaitUntil(() => shop.IsAvailable && manager != null && hud != null, "카지노 매니저/HUD 대기");
+            Assert.IsTrue(shop.TrySetBalanceForDebug(250));
+
+            string dumpDir = Environment.GetEnvironmentVariable("GH_CASINO_CAPTURE_DIR");
+            NetworkObject player = LocalPlayer();
+            Camera playerCam = player.GetComponent<PlayerLook>().PlayerCamera;
+            Assert.IsNotNull(playerCam, "로컬 플레이어 1인칭 카메라가 있어야 한다");
+            Canvas overlayCanvas = hud.GetComponentInChildren<Canvas>(true);
+            Assert.IsNotNull(overlayCanvas);
+
+            // 1) 3D 슬롯머신 착석 시점(실제 1인칭 카메라 + World-Space LED/데크 라벨 + 슬림 하단 도크).
+            float originalFov = playerCam.fieldOfView;
+            CasinoSlotMachine slot = manager.SlotMachines[0];
+            MovePlayerNear(player, slot.transform.position + slot.transform.forward * 1.6f);
+            slot.RequestInteract();
+            yield return new WaitForSeconds(0.45f);
+            manager.SetSelectedSlotBetIndex(2); // $10
+            manager.TriggerSelectedSlotSpin();
+            yield return new WaitForSeconds(0.25f);
+            CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-inworld-slot.png");
+            yield return WaitUntil(() => manager.IsMachineReadyForSpin(slot), "슬롯 정지 대기", 10f);
+
+            // 1-b) 서스펜스 긴장감 포스트프로세싱(블룸·비네트·렌즈왜곡·FOV 줌인) 실렌더 검증.
+            manager.Juice.ResetImmediate();
+            float suspenseUntil = Time.unscaledTime + 0.40f;
+            while (Time.unscaledTime < suspenseUntil)
+            {
+                manager.Juice.SetTension(0.96f, "3RD REEL · FEVER CHANCE!!");
+                yield return null;
+            }
+            Assert.Greater(manager.Juice.VolumeWeight, 0.7f, "서스펜스 중 URP 포스트 Volume 활성화");
+            Assert.Greater(manager.Juice.ActiveBloomIntensity, 2.2f, "서스펜스 중 블룸 상승");
+            CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-juice-suspense.png");
+
+            // 1-c) 잭팟 극한 폭주(180° 화면 뒤집기 + 블룸/색수차 오버드라이브 + 콘페티 + 컷인 슬래시) 실렌더 검증.
+            manager.Juice.TriggerWinCelebration(
+                CasinoWinIntensity.Jackpot,
+                "★★★ JACKPOT 777!! ★★★",
+                "77× 잭팟 폭주 · 완전 화면 반전!!",
+                770,
+                77);
+            yield return new WaitForSeconds(0.68f);
+            Assert.IsTrue(manager.Juice.IsScreenFlipped, "잭팟 연출 중 1인칭 카메라가 실제로 180° 뒤집혀야 한다");
+            Assert.Greater(manager.Juice.ActiveBloomIntensity, 3.0f, "잭팟 연출 중 블룸 폭주");
+            CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-juice-jackpot.png");
+
+            hud.Close();
+            yield return null;
+            Assert.AreEqual(0f, manager.Juice.VolumeWeight, 0.001f, "자리 이탈 후 포스트프로세싱 즉시 복구");
+            Assert.AreEqual(0f, manager.Juice.CurrentRollDegrees, 0.001f, "자리 이탈 후 카메라 롤 즉시 복구");
+            Assert.AreEqual(originalFov, playerCam.fieldOfView, 0.05f, "자리 이탈 후 카메라 FOV 즉시 복구");
+
+            // 2) 3D 블랙잭 테이블 착석 시점 — 베팅 단계(에메랄드 벨벳 펠트 + 3D 칩 랙 + World-Space 배지).
+            CasinoBlackjackTable table = manager.BlackjackTables[0];
+            MovePlayerNear(player, table.transform.position + table.transform.forward * 1.6f);
+            table.RequestInteract();
+            yield return new WaitForSeconds(0.45f);
+            manager.RequestBjSetBet(35);
+            yield return null;
+            CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-inworld-bj-betting.png");
+
+            // 3) 3D 블랙잭 테이블 착석 시점 — 딜 완료 플레이 중(대형 3D 카드 + 브라스 점수 배지 + 하단 액션 도크).
+            manager.RequestBjDeal();
+            yield return new WaitForSeconds(0.50f);
+            CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-inworld-bj-play.png");
+
+            hud.Close();
+            yield return null;
+
+            Assert.IsEmpty(_exceptions, "예외:\n" + string.Join("\n---\n", _exceptions));
+        }
+
+        private static void CaptureFrame(Camera cam, Canvas overlay, int width, int height, string dir, string fileName)
+        {
+            RenderMode prevMode = RenderMode.ScreenSpaceOverlay;
+            Camera prevCam = null;
+            float prevDist = 100f;
+            if (overlay != null)
+            {
+                prevMode = overlay.renderMode;
+                prevCam = overlay.worldCamera;
+                prevDist = overlay.planeDistance;
+                overlay.renderMode = RenderMode.ScreenSpaceCamera;
+                overlay.worldCamera = cam;
+                overlay.planeDistance = 0.18f;
+                Canvas.ForceUpdateCanvases();
+            }
+
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            RenderTexture prevActive = RenderTexture.active;
+            try
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+                try
+                {
+                    tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    tex.Apply();
+                    Color32[] pixels = tex.GetPixels32();
+                    int nonDark = 0;
+                    for (int i = 0; i < pixels.Length; i += 37)
+                    {
+                        if (pixels[i].r > 20 || pixels[i].g > 20 || pixels[i].b > 20)
+                            nonDark++;
+                    }
+                    Assert.Greater(nonDark, 50, $"{fileName} 렌더 결과가 비어 있습니다");
+
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                        File.WriteAllBytes(Path.Combine(dir, fileName), tex.EncodeToPNG());
+                    }
+                }
+                finally
+                {
+                    Object.Destroy(tex);
+                }
+            }
+            finally
+            {
+                RenderTexture.active = prevActive;
+                cam.targetTexture = null;
+                Object.Destroy(rt);
+                if (overlay != null)
+                {
+                    overlay.renderMode = prevMode;
+                    overlay.worldCamera = prevCam;
+                    overlay.planeDistance = prevDist;
+                    Canvas.ForceUpdateCanvases();
+                }
+            }
+        }
+
+        private IEnumerator StartLocalHostInLobby()
+        {
+            ISceneFlow flow = Services.Get<ISceneFlow>();
+            IStageSessionFlow stages = Services.Get<IStageSessionFlow>();
+            IConnectionService connection = Services.Get<IConnectionService>();
+            foreach (UnityTransport transport in Object.FindObjectsByType<UnityTransport>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+                transport.SetConnectionData("127.0.0.1", TestPort, "127.0.0.1");
+
+            connection.SetTransportMode(TransportMode.Local);
+            connection.StartHostInGameScene(SceneId.InGameLobby);
+            yield return WaitUntil(() =>
+                flow.Current == SceneId.InGameLobby
+                && !flow.IsLoading
+                && LocalPlayer() != null
+                && LocalPlayer().gameObject.scene.name == "InGameLobby",
+                "InGameLobby 호스트 세션 진입 실패", 60f);
+            for (int i = 0; i < 4; i++)
+                yield return null;
+        }
+
+        private static void MovePlayerNear(NetworkObject player, Vector3 worldPos)
+        {
+            worldPos.y = 0.05f;
+            if (player.TryGetComponent(out PlayerMotor motor))
+                motor.Teleport(worldPos, Quaternion.identity);
+            else
+                player.transform.position = worldPos;
+            Physics.SyncTransforms();
+        }
+
+        private static NetworkObject LocalPlayer()
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsListening || nm.LocalClient == null)
+                return null;
+            return nm.LocalClient.PlayerObject;
+        }
+
+        private static IEnumerator WaitUntil(Func<bool> predicate, string reason, float timeoutSeconds = 30f)
+        {
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+            while (!predicate())
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                    Assert.Fail($"시간 초과 ({timeoutSeconds:0.#}s): {reason}");
+                yield return null;
+            }
+        }
+
+        private void CollectException(string condition, string stackTrace, LogType type)
+        {
+            if (type == LogType.Exception)
+                _exceptions.Add($"{condition}\n{stackTrace}");
+        }
+    }
+}

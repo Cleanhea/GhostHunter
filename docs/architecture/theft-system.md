@@ -28,8 +28,9 @@
 | --- | --- |
 | `Gameplay/Loot/MouthCarrySettings.cs` + `Settings/Gameplay/MouthCarrySettings_Default.asset` | 물기·뱉기·끌기·자동 계산·밀치기 값. **GUID는 옛 `FurnitureThrowSettings` 것을 이어받았다** — 가구 프리팹 84개와 Player 프리팹이 그대로 참조한다 |
 | `Gameplay/Loot/LootRules.cs` | 순수 규칙: 물기 판정 표(끌기 지정이면 크기와 상관없이 끌기), 지정 값 > 자동 값 합치기(`ResolveFurniture`), 무게 감속, 볼 단계, 부피 → 용량, 질량 → 무게, 용량 → 가구 가격, 콜라이더 정의로 부피 재기. `LootKind`·`BiteDecision`·`MouthItem`(NetworkList 항목, memcpy 직렬화)·`LootMetrics` |
-| `Gameplay/Loot/PlayerMouth.cs` | Player 프리팹. 소유자 조준·안내·F/R 입력, 서버 물기·뱉기·끌기 기록·피격/사망 처리, 이동 속도 배율(`SpeedModifierSource.MouthLoad`) |
-| `Gameplay/Furniture/FurnitureGrabTarget.cs` | 가구 쪽 상태 `Idle`/`InMouth`/`Dragged` + 운반자. **가구마다 지정하는 운반 방식(`LootCarryMode` Auto/Mouth/Drag)·용량·무게·가치** 칸과 그 결과(`Metrics`, `LootRules.ResolveFurniture`), 숨김(물리 컴포넌트에 반영), **서버 끌림 물리**, 끄는 동안 운반자 몸과 충돌 끄기. 클래스명은 프리팹 GUID 때문에 그대로 |
+| `Gameplay/Loot/PlayerMouth.cs` | Player 프리팹. 소유자 조준·안내·F/R 입력, 서버 물기·뱉기·끌기 기록·피격/사망 처리, 눈높이 연동 입 고정점(`MouthOffset`·`MouthAnchor`), 이동 속도 배율(`SpeedModifierSource.MouthLoad`) |
+| `Gameplay/Player/DragTether.cs` | `PlayerMotor` 가 소유하는 양방향 끌기 구속(ADR-0008 연장, 새 네트워크 상태 없음). 끌고 있는 가구의 실제 문 점 위치·속도·질량비를 읽어 벽 걸림 구속·외부 충격 운동량 전달·난간 낙하/점프/상승 수직 구속을 적용한다 |
+| `Gameplay/Furniture/FurnitureGrabTarget.cs` | 가구 쪽 상태 `Idle`/`InMouth`/`Dragged` + 운반자. **가구마다 지정하는 운반 방식(`LootCarryMode` Auto/Mouth/Drag)·용량·무게·가치** 칸과 그 결과(`Metrics`, `LootRules.ResolveFurniture`), 숨김(물리 컴포넌트에 반영), **서버 월드 축 끌림 관절**(자동 해제 없음), 끄는 동안 운반자 몸과 충돌 끄기. 클래스명은 프리팹 GUID 때문에 그대로 |
 | `Gameplay/Furniture/FurnitureNetworkPhysics.cs` | `IsInMouth` 면 보관과 같이 숨기고 콜라이더·물리·귀신 경로 장애물을 끈다(`IsAvailable` false) |
 | `Gameplay/Theft/Valuable.cs` | 귀중품. 상태 `IsInMouth`/`IsDelivered`, `PlaceAt`(뱉은 자리), `Metrics`. 번호는 **처음** 위치로 정해 옮겨진 뒤에도 같다 |
 | `Gameplay/Theft/StageTheftService.cs` | 씬 하나의 귀중품 상태: 입 안 번호, 옮겨진 자리, 정산된 번호, 이번 판 반출 금액 |
@@ -50,8 +51,10 @@
   재물 상태(물 수 있음)를 다시 보고 `LootRules` 로 판정한다. 동시에 물면 RPC 처리 순서상 먼저 온 요청만 통과한다(TH-Q3).
 - **입 안 목록**은 `NetworkList<MouthItem>`(종류·id·용량·무게·가치)이고 **끄는 가구**는 `NetworkVariable<ulong>`·무게 1바이트다. 모든 피어가 읽어
   게이지·볼 단계·이동 속도(소유자 권위 이동, ADR-0008)를 같은 값으로 계산한다.
-- **가구**: 상태·운반자가 복제된다. 입 안이면 모든 피어에서 렌더러·콜라이더를 끄고 서버 강체는 키네마틱이 된다. 위치는 물었던 자리에 그대로 두고,
-  뱉을 때 `NetworkTransform.Teleport` 로 눈앞에 꺼낸다. **끌기는 서버에서만**(ADR-0010) 문 점을 입에 매단다 — 운반자 입을 따라 `MovePosition` 하는 키네마틱 고정점(스테이지 씬의 숨은 `MouthAnchor_{id}`)에 `ConfigurableJoint` 로 문 점을 붙인다. 위치 구동은 질량 비례로 단단하고(600/s², 감쇠비 0.9, 최대 80m/s²) 회전은 자유라 가구가 문 점에 매달려 처지고 나머지 끝이 바닥에 끌린다. 물린 점은 0.2초 동안 입까지 당겨 올라온다(`DragAnchorTarget`). 회전 고정 몸(리프트)은 위로 구동하지 않는다. 1m 넘게 벌어진 채 0.4초면 놓친다. **클라이언트 화면**: 가구 위치는 네트워크 지연으로 운반자보다 늦게 오므로, 각 클라이언트가 `LateUpdate` 에서 문 점(복제된 `_gripLocal`)을 그 피어가 보는 운반자 입에 맞춰 옮겨 그린다(회전은 서버 값) — 입과 가구가 떨어져 보이지 않는다.
+- **가구**: 상태·운반자·문 점(`_gripLocal`)이 복제된다. 입 안이면 모든 피어에서 렌더러·콜라이더를 끄고 서버 강체는 키네마틱이 된다. 위치는 물었던 자리에 그대로 두고,
+  뱉을 때 `NetworkTransform.Teleport` 로 눈앞에 꺼낸다. **끌기는 서버 관절(ADR-0010)과 소유자 구속(`DragTether`, ADR-0008 연장)의 양방향 결합이다.**
+  서버에서는 운반자 입(눈높이 아래 0.24m·앞 0.38m, 자세 연동)을 따라 `MovePosition` 하는 회전 없는 키네마틱 고정점(스테이지 씬의 숨은 `MouthAnchor_{id}`) 쪽에 `ConfigurableJoint` 를 달아 문 점을 붙인다 — 고정점이 회전하지 않으므로 가구가 기울거나 뒤집혀도 구동 축이 항상 월드 수평/수직으로 유지된다. 수평 구동(`300/s²`, 감쇠비 0.9, 최대 `25m/s²`)과 중력보다 작은 수직 구동(최대 `6m/s²`)·자유 회전 덕분에 바닥에서는 문 끝만 들려 나머지 끝이 끌리고, 지지 없는 난간 밖에서는 가구가 중력으로 떨어진다. 회전 고정 몸(리프트)은 수직 구동을 0으로 둔다. **거리 벌어짐에 의한 자동 해제는 없다.**
+  클라이언트 가짜 `LateUpdate` 스냅은 없애고 모든 피어가 서버 `NetworkTransform` 의 실제 가구 위치를 본다. 소유자의 `PlayerMotor.TickMovement` 는 매 프레임 `DragTether` 로 문 점의 실제 위치·속도(서버는 `GetPointVelocity`, 원격 클라이언트는 보간 위치 차분 + RTT 리드 보정)·질량비를 읽어, 여유(0.08m) 밖에서는 질량비에 비례해 플레이어를 가구 쪽으로 당기고 최대 수평 거리(0.25m) 밖으로 못 벗어나게 묶으며, 외부 충격·관성 운동량과 낙하/상승/점프 수직 구속을 전달한다. 새 `NetworkVariable`·RPC 는 없다. `FurnitureOutline` 은 물고 끄는 동안(조준선이 닿아도) 외곽선 하이라이트를 끈다.
 - **귀중품**: 네트워크 오브젝트가 아니다(1.0 과 같은 이유 — 씬 배치 `NetworkObject` 해시 절차 회피). 서버가 상태를 확정하고 `PlayerTheft` 가
   `NotServer` RPC 로 알린다. 물리 몸이 없어 뱉으면 서버가 착지점(1m 앞에서 아래로 레이캐스트)을 정해 모두에게 보낸다.
 - **늦게 붙은 피어**: `PlayerTheft.OnNetworkSpawn`(서버)이 그 소유자에게 정산·입 안·옮겨진 자리 목록을 보낸다. 가구는 NGO 복제로 따라온다.
@@ -96,21 +99,21 @@
 - 물기·뱉기 애니메이션·소리가 없다(TH-Q5).
 - 입 안 가구는 물었던 자리에 숨어 있다. 그 자리를 다른 가구가 차지한 뒤 그쪽으로 뱉지는 않으므로(눈앞에서 나온다) 겹침 문제는 없지만,
   뱉는 자리가 좁으면 PhysX 겹침 해소로 튈 수 있다.
-- 끄는 가구가 문틀에 걸리면 3.5m 벌어질 때까지 끌리다가 놓친다(옛 2인 운반의 끼임 보조는 없앴다).
+- 끄는 가구가 벽·문틀이나 닫힌 문 너머에 걸려도 자동으로 놓이지 않는다 — 플레이어도 반대쪽에서 구속되며 `R` 로 직접 놓아야 풀린다(옛 2인 운반의 끼임 보조는 없앴다).
 - 외형·폰트가 임시다(귀중품 코드 상자, 기본 폰트 굵게).
 - Steam 2인·실기 화면 검증 전.
 
 ## 8. 검증
 
 - EditMode `MouthCarryRulesTests`: 물기 판정 표 전체, 감속 3%·상한 60%, 볼 30·60·90, 부피 → 용량·질량 → 무게·가격(금액표 안), 꺼진 콜라이더 부피,
-  물린 점이 입까지 당겨 올라오는 고정점 경로, 설정 에셋 원문 값, 입력 바인딩(F 물기·R 뱉기·G 헤드라이트·휠 회전 없음·F 중복 없음).
+  물린 점이 입까지 당겨 올라오는 고정점 경로, `DragTether` 수평 여유·벽 구속·질량비 충격 당김·점프 억제·상승 매달림·스냅 반경 축소, 설정 에셋 원문·물리 값, 입력 바인딩(F 물기·R 뱉기·G 헤드라이트·휠 회전 없음·F 중복 없음).
 - EditMode `TheftSystemTests`: Player 프리팹 배선(PlayerMouth 설정·입력·카메라·모터·정신력·도둑질, HUD 의 `_mouth`), 원문 UI 값, 임시 배치.
 - PlayMode `MouthCarryFlowTests`(호스트 세션): 입에 넣기·숨김·용량·무게·감속, 공간 부족 시 제자리, 뱉기, 끌기(문 점이 입에서 0.2m 안에 붙고 물러나는 내내 0.5m 안)·끄는 중 새 물기 거절·R 은 끄는 것부터,
-  밀쳐짐 1개·사망 전부, 풀로 돌아간 가구는 입 기록에서 빠짐.
+  **벽에 걸려도 자동 해제 없이 플레이어가 가구에 묶임·외부 물리 충격 시 플레이어가 함께 끌림·난간 밖 낙하 시 플레이어도 딸려 떨어짐**, 밀쳐짐 1개·사망 전부, 풀로 돌아간 가구는 입 기록에서 빠짐.
 - PlayMode `TheftFlowTests`(실제 Tutorial 세션): 사거리 밖 거절 → 조준 안내·게이지 → 물기(수입 없음) → 구역 밖 뱉기(다시 놓임) → 반출 구역 뱉기 →
   잔액 +10·정신력 +15·"+ 10$"·테두리 → 2초 뒤 꺼짐 → 정산 `StolenMoney` 10.
 - 결과는 [roadmap.md §0](../project/roadmap.md).
 
 ---
 
-최종 갱신: 2026-11-27 (입 운반으로 전면 교체. 이전: 2026-11-12 E 훔치기·회복 테두리 구현)
+최종 갱신: 2026-11-28 (끌기 자동 해제 제거·눈높이 연동 입 고정점·`DragTether` 양방향 물리 구속 반영. 이전: 2026-11-27 입 운반으로 전면 교체)

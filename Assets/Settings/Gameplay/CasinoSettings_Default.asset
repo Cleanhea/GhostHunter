@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c40002e7b24c389d11000000000002, type: 3}
+  m_Name: CasinoSettings_Default
+  m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Casino.CasinoSettings
+  _serverInteractRange: 4.5
+  _classicSlotBets:
+  - 1
+  - 5
+  - 10
+  - 25
+  _vipSlotBets:
+  - 5
+  - 10
+  - 25
+  - 50
+  _reel1StopSeconds: 1.05
+  _reel2StopSeconds: 1.55
+  _reel3StopSeconds: 2.05
+  _anticipationExtraSeconds: 0.85
+  _winCelebrationSeconds: 1.6
+  _blackjackMinBet: 1
+  _blackjackMaxBet: 250
+  _blackjackDefaultBet: 10
+  _blackjackDeckCount: 6
+  _blackjackReshuffleThreshold: 52
+  _dealerDrawInterval: 0.55
+  _blackjackSettleHoldSeconds: 1.2

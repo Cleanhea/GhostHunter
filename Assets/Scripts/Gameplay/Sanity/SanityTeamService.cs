@@ -15,20 +15,17 @@ using UnityEngine;
 
 namespace GhostHunter.Gameplay.Sanity
 {
-    /// <summary>플레이어 정신력을 등록하고 생존자 팀 평균과 F1 검증 기능을 제공한다.</summary>
+    /// <summary>플레이어 HP·생존 상태를 등록하고 전멸 판정·팀 평균 HP·Tab 개발 HUD 제어를 제공한다.</summary>
     [DisallowMultipleComponent]
     public sealed class SanityTeamService : MonoBehaviour, ISanityTeamService, ISanityDebug
     {
-        private const int DebugRestoreAmount = 10;
-        private const ulong NoDebugCorpse = ulong.MaxValue;
-        private const ulong FirstDebugCorpse = 0xD000000000000001;
+        private const int DebugHealAmount = 25;
 
         private readonly List<SanityNetworkState> _states = new(4);
         private readonly StringBuilder _statusBuilder = new(256);
 
-        private string _lastStatus = "정신력 시스템 대기";
-        private ulong _nextDebugCorpse = FirstDebugCorpse;
-        private ulong _lastDebugCorpse = NoDebugCorpse;
+        private string _lastStatus = "HP · 죽음 시스템 대기";
+        private ulong _nextDebugAttackId = 0xD100000000000001;
         private bool _teamWiped;
         private bool _stageEnding;
 
@@ -42,7 +39,7 @@ namespace GhostHunter.Gameplay.Sanity
                 for (int i = 0; i < _states.Count; i++)
                 {
                     SanityNetworkState state = _states[i];
-                    if (state != null && state.IsSpawned && !state.HasSanity)
+                    if (state != null && state.IsSpawned && !state.IsAlive)
                         count++;
                 }
 
@@ -74,10 +71,10 @@ namespace GhostHunter.Gameplay.Sanity
         public string LastStatus => _lastStatus;
 
         public int SanityMinimum =>
-            TryGetLocalState(out SanityNetworkState state) ? state.MinimumSanity : 0;
+            TryGetLocalState(out SanityNetworkState state) ? state.MinimumHealth : 0;
 
         public int SanityMaximum =>
-            TryGetLocalState(out SanityNetworkState state) ? state.MaximumSanity : 100;
+            TryGetLocalState(out SanityNetworkState state) ? state.MaximumHealth : 100;
 
         public void Register(SanityNetworkState state)
         {
@@ -116,7 +113,7 @@ namespace GhostHunter.Gameplay.Sanity
                     continue;
 
                 players++;
-                if (state.HasSanity)
+                if (state.IsAlive)
                     return;
             }
 
@@ -183,7 +180,7 @@ namespace GhostHunter.Gameplay.Sanity
                 SanityNetworkState state = _states[i];
                 if (state == null || !state.IsSpawned)
                     continue;
-                if (!state.HasSanity)
+                if (!state.IsAlive)
                     dead++;
                 else if (DrillCarSafeZone.Contains(state.transform.position))
                     survivors++;
@@ -199,7 +196,7 @@ namespace GhostHunter.Gameplay.Sanity
 
             CleaningController cleaning = FindFirstObjectByType<CleaningController>();
             int cleaned = cleaning != null ? cleaning.ProgressPercent : 0;
-            // 훔친 금액은 이미 공동 잔액에 들어갔다 — 정산은 따로 보여 주기만 한다(theft-system.md TH-Q2).
+            // 반출 금액은 이미 공동 잔액에 들어갔다 — 정산은 따로 보여 주기만 한다(theft-system.md TH-Q2).
             int stolen = Services.TryGet(out IStageTheftService theft) ? theft.StolenMoney : 0;
             return new StageSettlementRecord(delivered, targets, cleaned,
                 survivors, missing, dead, wiped, stolen);
@@ -277,7 +274,7 @@ namespace GhostHunter.Gameplay.Sanity
             out int roundedAverage,
             out int livingPlayerCount)
         {
-            int totalSanity = 0;
+            int totalHealth = 0;
             livingPlayerCount = 0;
 
             for (int i = _states.Count - 1; i >= 0; i--)
@@ -289,10 +286,10 @@ namespace GhostHunter.Gameplay.Sanity
                     continue;
                 }
 
-                if (!state.IsSpawned || !state.HasSanity)
+                if (!state.IsSpawned || !state.IsAlive)
                     continue;
 
-                totalSanity += state.Sanity;
+                totalHealth += state.Health;
                 livingPlayerCount++;
             }
 
@@ -303,49 +300,26 @@ namespace GhostHunter.Gameplay.Sanity
                 return false;
             }
 
-            exactAverage = (float)totalSanity / livingPlayerCount;
-            roundedAverage = SanityMath.RoundTeamAverage(totalSanity, livingPlayerCount);
+            exactAverage = (float)totalHealth / livingPlayerCount;
+            roundedAverage = SanityMath.RoundTeamAverage(totalHealth, livingPlayerCount);
             return true;
         }
 
-        public void ApplyLocalGhostEvent()
+        public void ApplyLocalAttackDamage(GhostAttackTier tier)
         {
             if (!TryGetControllableLocalState(out SanityNetworkState state))
                 return;
 
-            _lastStatus = state.ServerApplyGhostEventWitnessed()
-                ? "귀신 이벤트 목격: 정신력 감소."
-                : "귀신 이벤트 적용 없음.";
-        }
-
-        public void WitnessNewCorpse()
-        {
-            if (!TryGetControllableLocalState(out SanityNetworkState state))
-                return;
-
-            ulong corpseId = _nextDebugCorpse;
-            _nextDebugCorpse++;
-            _lastDebugCorpse = corpseId;
-
-            _lastStatus = state.ServerApplyCorpseWitnessed(corpseId)
-                ? "새 시체 목격: 정신력 감소."
-                : "새 시체 목격 적용 없음.";
-        }
-
-        public void WitnessSameCorpse()
-        {
-            if (!TryGetControllableLocalState(out SanityNetworkState state))
-                return;
-
-            if (_lastDebugCorpse == NoDebugCorpse)
+            HealthDamageResult result = state.ServerApplyAttackDamage(tier, _nextDebugAttackId++);
+            int amount = state.Settings != null ? state.Settings.GetAttackDamage(tier) : 0;
+            _lastStatus = result switch
             {
-                _lastStatus = "먼저 새 시체 목격을 실행하세요.";
-                return;
-            }
-
-            _lastStatus = state.ServerApplyCorpseWitnessed(_lastDebugCorpse)
-                ? "동일 시체가 다시 적용됐습니다. 중복 방지 오류입니다."
-                : "동일 시체 재목격: 정신력 감소 없음.";
+                HealthDamageResult.Damaged => $"{TierLabel(tier)}(−{amount} HP) → 남은 HP {state.Health}.",
+                HealthDamageResult.Killed => $"{TierLabel(tier)}(−{amount} HP) → HP 0 사망.",
+                HealthDamageResult.BlockedImmune => $"무적 시간 중({state.ServerRemainingImmunitySeconds:0.0}s 남음): HP 감소 차단.",
+                HealthDamageResult.IgnoredDead => "이미 사망한 상태입니다.",
+                _ => "공격 피해 적용 없음.",
+            };
         }
 
         public void RestoreLocalSanity()
@@ -353,20 +327,20 @@ namespace GhostHunter.Gameplay.Sanity
             if (!TryGetControllableLocalState(out SanityNetworkState state))
                 return;
 
-            _lastStatus = state.ServerRestoreSanity(DebugRestoreAmount)
-                ? $"디버그 아이템: 정신력 {DebugRestoreAmount} 회복."
-                : "정신력 회복 적용 없음.";
+            _lastStatus = state.ServerHeal(DebugHealAmount)
+                ? $"디버그 회복: +{DebugHealAmount} HP → {state.Health}/{state.MaximumHealth}."
+                : (state.IsAlive ? "이미 최대 HP입니다." : "Dead 상태에서는 일반 회복이 불가능합니다.");
         }
 
-        public bool TryGetLocalSanity(out int sanity)
+        public bool TryGetLocalSanity(out int health)
         {
-            if (TryGetLocalState(out SanityNetworkState state) && state.HasSanity)
+            if (TryGetLocalState(out SanityNetworkState state) && state.IsAlive)
             {
-                sanity = state.Sanity;
+                health = state.Health;
                 return true;
             }
 
-            sanity = 0;
+            health = 0;
             return false;
         }
 
@@ -375,9 +349,11 @@ namespace GhostHunter.Gameplay.Sanity
             if (!TryGetControllableLocalState(out SanityNetworkState state))
                 return;
 
-            _lastStatus = state.ServerSetSanity(value)
-                ? $"정신력을 {state.Sanity}%로 설정했습니다."
-                : "정신력 설정 적용 없음 (사망 상태).";
+            _lastStatus = state.ServerSetHealth(value)
+                ? (state.IsAlive
+                    ? $"HP를 {state.Health}/{state.MaximumHealth}로 설정했습니다."
+                    : "HP를 0으로 설정해 사망 처리했습니다.")
+                : "HP 설정 적용 없음 (사망 상태).";
         }
 
         public bool TryGetTeamSanity(out int roundedAverage)
@@ -390,7 +366,7 @@ namespace GhostHunter.Gameplay.Sanity
             NetworkManager network = NetworkManager.Singleton;
             if (network == null || !network.IsServer)
             {
-                _lastStatus = "팀 정신력 제어 실패: 호스트(서버)가 필요합니다.";
+                _lastStatus = "팀 HP 제어 실패: 호스트(서버)가 필요합니다.";
                 return;
             }
 
@@ -404,13 +380,13 @@ namespace GhostHunter.Gameplay.Sanity
                     continue;
                 }
 
-                if (state.IsSpawned && state.ServerSetSanity(value))
+                if (state.IsSpawned && state.ServerSetHealth(value))
                     appliedCount++;
             }
 
             _lastStatus = appliedCount > 0
-                ? $"팀 {appliedCount}명의 정신력을 {value}%로 설정했습니다."
-                : "팀 정신력 설정 대상이 없습니다 (전원 사망·미접속).";
+                ? $"팀 {appliedCount}명의 HP를 {value}로 설정했습니다."
+                : "팀 HP 설정 대상이 없습니다 (전원 사망·미접속).";
         }
 
         public void MarkLocalPlayerDead()
@@ -419,8 +395,8 @@ namespace GhostHunter.Gameplay.Sanity
                 return;
 
             _lastStatus = state.ServerMarkDead()
-                ? "플레이어 사망 처리: 팀 평균에서 제외."
-                : "사망 처리 적용 없음.";
+                ? "플레이어 사망 처리: HP 0 · Dead 전환."
+                : "사망 처리 적용 없음 (이미 사망 또는 무적 보호 중).";
         }
 
         public void MarkNextRemotePlayerDead()
@@ -436,7 +412,7 @@ namespace GhostHunter.Gameplay.Sanity
             for (int i = 0; i < _states.Count; i++)
             {
                 SanityNetworkState candidate = _states[i];
-                if (candidate == null || !candidate.IsSpawned || !candidate.HasSanity
+                if (candidate == null || !candidate.IsSpawned || !candidate.IsAlive
                     || candidate.OwnerClientId == network.LocalClientId)
                     continue;
 
@@ -455,8 +431,18 @@ namespace GhostHunter.Gameplay.Sanity
                 return;
 
             _lastStatus = state.ServerRevive()
-                ? "플레이어 부활: 팀 평균에 다시 포함."
-                : "부활 적용 없음 (이미 생존 중).";
+                ? $"플레이어 부활: HP {state.Health}/{state.MaximumHealth}."
+                : "부활 적용 없음 (이미 생존 중 또는 전멸).";
+        }
+
+        public void ReviveLocalPlayerWithHealth(int health)
+        {
+            if (!TryGetControllableLocalState(out SanityNetworkState state))
+                return;
+
+            _lastStatus = state.ServerRevive(health)
+                ? $"플레이어 부활: HP {state.Health}/{state.MaximumHealth}."
+                : "부활 적용 없음 (이미 생존 중 또는 전멸).";
         }
 
         public void ReviveTeam()
@@ -484,7 +470,7 @@ namespace GhostHunter.Gameplay.Sanity
 
             _lastStatus = revivedCount > 0
                 ? $"팀 {revivedCount}명을 부활시켰습니다."
-                : "부활 대상이 없습니다 (전원 생존 중이거나 미접속).";
+                : "부활 대상이 없습니다 (전원 생존 중이거나 전멸·미접속).";
         }
 
         public void ResetLocalPlayerForStage()
@@ -493,8 +479,8 @@ namespace GhostHunter.Gameplay.Sanity
                 return;
 
             _lastStatus = state.ServerResetForStage()
-                ? "스테이지 정신력을 100으로 초기화했습니다."
-                : "정신력 초기화 실패.";
+                ? "스테이지 HP를 100으로 초기화했습니다."
+                : "HP 초기화 실패.";
         }
 
         private void BuildStatusSummary()
@@ -503,7 +489,7 @@ namespace GhostHunter.Gameplay.Sanity
 
             if (_states.Count == 0)
             {
-                _statusBuilder.Append("정신력 플레이어 상태 없음");
+                _statusBuilder.Append("플레이어 HP 상태 없음");
                 return;
             }
 
@@ -519,15 +505,22 @@ namespace GhostHunter.Gameplay.Sanity
                     _statusBuilder.Append(" (나)");
                 _statusBuilder.Append(": ");
 
-                if (state.HasSanity)
+                if (state.IsAlive)
                 {
-                    _statusBuilder.Append(state.Sanity);
-                    _statusBuilder.Append("% / ");
-                    _statusBuilder.Append(DebuffLabel(state.CurrentDebuffs));
+                    _statusBuilder.Append(state.Health);
+                    _statusBuilder.Append('/');
+                    _statusBuilder.Append(state.MaximumHealth);
+                    _statusBuilder.Append(" HP");
+                    if (state.IsServer && state.IsServerDamageImmune)
+                    {
+                        _statusBuilder.Append(" (무적 ");
+                        _statusBuilder.Append(state.ServerRemainingImmunitySeconds.ToString("0.0"));
+                        _statusBuilder.Append("s)");
+                    }
                 }
                 else
                 {
-                    _statusBuilder.Append("-% / 사망");
+                    _statusBuilder.Append("0 HP / 사망");
                 }
 
                 _statusBuilder.AppendLine();
@@ -535,16 +528,16 @@ namespace GhostHunter.Gameplay.Sanity
 
             if (TryGetTeamAverage(out float exact, out int rounded, out int living))
             {
-                _statusBuilder.Append("팀 평균 ");
+                _statusBuilder.Append("팀 평균 HP ");
                 _statusBuilder.Append(exact.ToString("0.00"));
                 _statusBuilder.Append(" → ");
                 _statusBuilder.Append(rounded);
-                _statusBuilder.Append("% / 생존 ");
+                _statusBuilder.Append(" / 생존 ");
                 _statusBuilder.Append(living);
             }
             else
             {
-                _statusBuilder.Append("팀 평균 -% / 생존 0");
+                _statusBuilder.Append("팀 평균 HP - / 생존 0");
             }
         }
 
@@ -554,7 +547,7 @@ namespace GhostHunter.Gameplay.Sanity
             NetworkManager network = NetworkManager.Singleton;
             if (network == null || !network.IsServer || !TryGetLocalState(out state))
             {
-                _lastStatus = "정신력 제어 실패: Local Host의 플레이어가 필요합니다.";
+                _lastStatus = "HP 제어 실패: Local Host의 플레이어가 필요합니다.";
                 return false;
             }
 
@@ -577,18 +570,13 @@ namespace GhostHunter.Gameplay.Sanity
             return false;
         }
 
-        private static string DebuffLabel(SanityDebuffFlags flags)
+        private static string TierLabel(GhostAttackTier tier) => tier switch
         {
-            return flags switch
-            {
-                SanityDebuffFlags.None => "정상",
-                SanityDebuffFlags.CameraNoise => "노이즈",
-                SanityDebuffFlags.CameraNoise | SanityDebuffFlags.Whisper => "노이즈+속삭임",
-                SanityDebuffFlags.CameraNoise
-                    | SanityDebuffFlags.Whisper
-                    | SanityDebuffFlags.BreathingHeartbeat => "노이즈+속삭임+심장",
-                _ => flags.ToString(),
-            };
-        }
+            GhostAttackTier.Weak => "약한 공격",
+            GhostAttackTier.Normal => "일반 공격",
+            GhostAttackTier.Strong => "강한 공격",
+            GhostAttackTier.Lethal => "치명적인 공격",
+            _ => tier.ToString(),
+        };
     }
 }

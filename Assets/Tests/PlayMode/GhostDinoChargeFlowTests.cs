@@ -173,14 +173,29 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [Test]
-        public void 돌진은_플레이어와_부딪히면_즉사시키고_스턴한다()
+        public void 돌진은_플레이어와_부딪히면_치명적_피해를_주고_스턴한다()
         {
             SanityNetworkState victim = SpawnPlayer(new Vector3(0f, 0f, 3f), 999);
             Set(_ghost, "_target", victim);
 
             TickUntilStage(GhostDinoCharge.Stage.Stun);
 
-            Assert.IsFalse(victim.HasSanity, "돌진 경로의 플레이어는 사망");
+            Assert.AreEqual(25, victim.Health, "풀 HP(100)에서 박치기 돌진(-75 HP)에 맞으면 25 HP로 생존한다");
+            Assert.IsTrue(victim.IsAlive);
+            Assert.Less((float)Get(_ghost, "_dinoChargeDistance"), 3f);
+        }
+
+        [Test]
+        public void 돌진은_남은_HP가_피해량_이하인_플레이어를_사망시키고_스턴한다()
+        {
+            SanityNetworkState victim = SpawnPlayer(new Vector3(0f, 0f, 3f), 999);
+            Assert.IsTrue(victim.ServerSetHealth(75));
+            Set(_ghost, "_target", victim);
+
+            TickUntilStage(GhostDinoCharge.Stage.Stun);
+
+            Assert.AreEqual(0, victim.Health);
+            Assert.IsFalse(victim.IsAlive, "HP 75 이하에서 치명적 공격(-75 HP)을 맞으면 사망한다");
             Assert.Less((float)Get(_ghost, "_dinoChargeDistance"), 3f);
         }
 

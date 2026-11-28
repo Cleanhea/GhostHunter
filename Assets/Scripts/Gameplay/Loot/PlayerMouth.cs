@@ -39,6 +39,7 @@ namespace GhostHunter.Gameplay.Loot
         private const float AimOriginMaxOffset = 3f;
         private const float ReachSlack = 1.2f;
         private const float StalePurgeInterval = 0.5f;
+        private const float DefaultEyeHeight = 1.2f;
 
         [SerializeField] private MouthCarrySettings _settings;
         [SerializeField] private PlayerInputReader _input;
@@ -116,18 +117,34 @@ namespace GhostHunter.Gameplay.Loot
         /// <summary>소유자 — 조준한 귀중품(없으면 null).</summary>
         public Valuable TargetValuable { get; private set; }
 
-        /// <summary>끌기 기준이 되는 입 위치(서버 끌림 물리). 몸 앞쪽 입 높이.</summary>
-        public Vector3 MouthAnchor
+        /// <summary>발(루트)에서 입 고정점까지의 월드 오프셋. 눈높이(자세 반영) 살짝 아래, 몸 앞쪽.</summary>
+        public Vector3 MouthOffset
         {
             get
             {
-                Vector3 forward = transform.forward;
-                forward.y = 0f;
-                forward = forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward;
-                float height = _settings != null ? _settings.MouthHeight : 0.8f;
-                float ahead = _settings != null ? _settings.MouthForward : 0.35f;
-                return transform.position + Vector3.up * height + forward * ahead;
+                Vector3 forward = FlatForward;
+                float eyeHeight = _motor != null && _motor.CameraLocalHeight > 0.01f
+                    ? _motor.CameraLocalHeight
+                    : DefaultEyeHeight;
+                float belowEyes = _settings != null ? _settings.MouthBelowEyes : 0.24f;
+                float minHeight = _settings != null ? _settings.MouthMinHeight : 0.15f;
+                float height = Mathf.Max(minHeight, eyeHeight - belowEyes);
+                float ahead = _settings != null ? _settings.MouthForward : 0.38f;
+                return Vector3.up * height + forward * ahead;
             }
+        }
+
+        /// <summary>끌기 기준이 되는 입 위치(서버 끌림 물리·플레이어 구속 공통). 시야 살짝 아래, 몸 앞쪽.</summary>
+        public Vector3 MouthAnchor => transform.position + MouthOffset;
+
+        /// <summary>지금 입 밖에 물고 끌고 있는 가구(모든 피어). 끌고 있지 않거나 아직 스폰되지 않았으면 false.</summary>
+        public bool TryGetDraggedFurniture(out FurnitureGrabTarget target)
+        {
+            target = null;
+            return IsDragging
+                && TryResolveFurniture(_draggedId.Value, out target)
+                && target.IsDragged
+                && target.Carrier == OwnerClientId;
         }
 
         private void Awake()

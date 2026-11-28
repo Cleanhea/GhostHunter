@@ -530,7 +530,7 @@ namespace GhostHunter.Gameplay.Ghost
                 _inkerDoor.NetworkObjectId, local, rotation, width, height, letterHeight, wrapWidth, revealSeconds);
         }
 
-        /// <summary>③ 대기 중 눈 맞춤: 카메라 정면 15° 안에 귀신 얼굴이 0.3초 이상(원문 §2-3-1). 맞춘 플레이어마다 한 번 −5.</summary>
+        /// <summary>③ 대기 중 눈 맞춤: 카메라 정면 15° 안에 귀신 얼굴이 0.3초 이상(원문 §2-3-1). HP 피해는 없다(2026-11-29 확정).</summary>
         private bool ServerEvaluateEyeContact(GhostInkerSettings settings, int playerCount, float deltaTime)
         {
             bool contact = false;
@@ -552,12 +552,7 @@ namespace GhostHunter.Gameplay.Ghost
                     continue;
 
                 contact = true;
-                if (!watch.EyeContactApplied)
-                {
-                    watch.EyeContactApplied = true;
-                    if (settings.EyeContactSanityDecrease > 0)
-                        player.ServerApplyDecrease(settings.EyeContactSanityDecrease);
-                }
+                watch.EyeContactApplied = true;
             }
 
             return contact;
@@ -725,7 +720,7 @@ namespace GhostHunter.Gameplay.Ghost
 
         /// <summary>
         /// 다 쓴 글씨를 처음 본 플레이어를 기록한다. [임시 해석 IK-4] 본 플레이어만 그 명령을 지켜야 한다.
-        /// 현상 1의 "I SEE YOU" 는 문 앞에서 발견하면 −3(원문 §2-4). 명령이 있는 글씨를 새로 봤으면 true.
+        /// 현상 1의 "I SEE YOU" 발견은 연출 전용이며 HP 피해가 없다(2026-11-29 확정). 명령이 있는 글씨를 새로 봤으면 true.
         /// </summary>
         private bool ServerInkerDiscover(GhostInkerSettings settings, SanityNetworkState player, ulong id,
             Vector3 eye, Vector3 forward, InkerWatch watch)
@@ -753,9 +748,6 @@ namespace GhostHunter.Gameplay.Ghost
                     watch.Turn.Reset();
                     boundCommand = true;
                 }
-
-                if (writing.Source == InkerPhenomenon.DoorPeek && settings.DoorWritingSanityDecrease > 0)
-                    player.ServerApplyDecrease(settings.DoorWritingSanityDecrease);
             }
 
             return boundCommand;
@@ -781,13 +773,15 @@ namespace GhostHunter.Gameplay.Ghost
             if (_inkerRemoveIds.Count == 0)
                 return;
 
-            // 닦지 않은 상태에서 명령 위반 → 정신력 10% 감소 → 귀신이 화냄(갑툭튀) → 글씨 자동 제거(원문 §3).
+            // 닦지 않은 상태에서 명령 위반 → 약한 공격 HP 피해(기본 -20) → 귀신이 화냄(갑툭튀) → 글씨 자동 제거(2026-11-29 확정).
             foreach (int writingId in _inkerRemoveIds)
                 ServerRemoveWriting(writingId);
-            if (settings.ViolationSanityDecrease > 0)
-                player.ServerApplyDecrease(settings.ViolationSanityDecrease);
+            HealthDamageResult result = player.ServerApplyAttackDamage(
+                settings.ViolationDamageTier,
+                ++_attackInstanceId,
+                _settings.AttackAnimationDuration);
             _inkerViolationCount++;
-            _inkerLastEvent = $"명령 위반 '{InkerCommandText.Of(violated)}' (client {id}) → 정신력 −{settings.ViolationSanityDecrease}, 갑툭튀";
+            _inkerLastEvent = $"명령 위반 '{InkerCommandText.Of(violated)}' (client {id}) → {settings.ViolationDamageTier} ({result}, HP {player.Health}), 갑툭튀";
             InkerJumpScareRpc(RpcTarget.Single(id, RpcTargetUse.Temp));
         }
 

@@ -63,6 +63,12 @@ namespace GhostHunter.Core.Steam
         /// </summary>
         bool ServerAddStolenMoney(int amount);
 
+        /// <summary>
+        /// 서버 전용 — 카지노 베팅 차감(음수) 또는 배당 지급(양수)으로 공동 잔액을 원자적으로 조정한다.
+        /// 인게임 로비(전환 중 아님)에서만 허용하며, 차감 시 잔액이 부족하면 거짓을 돌려주고 잔액을 보존한다.
+        /// </summary>
+        bool ServerTryAdjustBalance(int delta);
+
         /// <summary>개발 튜닝 — 호스트가 현재 공동 잔액을 0 이상의 정수로 바꾼다. 세션 상태에만 반영한다.</summary>
         bool TrySetBalanceForDebug(int balance);
 

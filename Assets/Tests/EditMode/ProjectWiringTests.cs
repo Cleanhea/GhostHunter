@@ -290,7 +290,51 @@ namespace GhostHunter.Tests.EditMode
             Assert.AreEqual(
                 settings,
                 serialized.FindProperty("_settings").objectReferenceValue,
-                "Player 정신력 설정 배선이 잘못됐습니다.");
+                "Player HP 설정 배선이 잘못됐습니다.");
+
+            Assert.AreEqual(0, settings.MinimumHealth);
+            Assert.AreEqual(100, settings.MaximumHealth);
+            Assert.AreEqual(100, settings.StartingHealth);
+            Assert.AreEqual(20, settings.WeakAttackDamage);
+            Assert.AreEqual(35, settings.NormalAttackDamage);
+            Assert.AreEqual(50, settings.StrongAttackDamage);
+            Assert.AreEqual(75, settings.LethalAttackDamage);
+            Assert.AreEqual(3f, settings.PostAttackInvulnerabilitySeconds, 0.001f);
+
+            GhostHunter.UI.HealthHud healthHud =
+                GetProjectComponentOrIgnore<GhostHunter.UI.HealthHud>(player, PlayerPrefabPath);
+            Assert.AreEqual(
+                state,
+                new SerializedObject(healthHud).FindProperty("_health").objectReferenceValue,
+                "Player 개인 HP HUD 가 같은 Player 의 SanityNetworkState 를 가리키지 않습니다.");
+        }
+
+        [Test]
+        public void 드릴카와_플레이어_프리팹에_누락된_스크립트가_없고_부활_HP_설정이_확정값이다()
+        {
+            foreach (string path in new[] { PlayerPrefabPath, "Assets/Prefabs/Map/DrillCar.prefab" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab, $"{path} 를 찾지 못했습니다.");
+                foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
+                    Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject),
+                        $"{path} 의 {t.name} 에 Missing Script 가 있습니다.");
+            }
+
+            var revival = AssetDatabase.LoadAssetAtPath<GhostHunter.Gameplay.Revival.RevivalRitualSettings>(
+                "Assets/Settings/Gameplay/RevivalRitualSettings_Default.asset");
+            Assert.IsNotNull(revival);
+            Assert.AreEqual(100, revival.NormalReviveHealth);
+            Assert.AreEqual(50, revival.DefectReviveHealth);
+
+            var basicGhost = AssetDatabase.LoadAssetAtPath<GhostPrototypeSettings>(GhostSettingsPath);
+            Assert.AreEqual(GhostAttackTier.Normal, basicGhost.AttackDamageTier);
+            Assert.AreEqual(GhostAttackTier.Strong, basicGhost.WitnessedShelterDamageTier);
+
+            var dinoGhost = AssetDatabase.LoadAssetAtPath<GhostDinoSettings>(
+                "Assets/Settings/Gameplay/GhostPrototypeSettings_Tutorial.asset");
+            Assert.IsNotNull(dinoGhost);
+            Assert.AreEqual(GhostAttackTier.Lethal, dinoGhost.DinoChargeDamageTier);
         }
 
         [Test]

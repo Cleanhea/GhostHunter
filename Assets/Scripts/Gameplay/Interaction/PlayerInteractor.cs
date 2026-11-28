@@ -1,5 +1,6 @@
 using GhostHunter.Core;
 using GhostHunter.Core.Steam;
+using GhostHunter.Gameplay.Casino;
 using GhostHunter.Gameplay.Player;
 using GhostHunter.Gameplay.Ghost;
 using GhostHunter.Gameplay.Lift;
@@ -40,6 +41,8 @@ namespace GhostHunter.Gameplay.Interaction
 
         private StageExitInteractable _currentStageExit;
         private StageLobbyTerminal _currentLobbyTerminal;
+        private CasinoSlotMachine _currentSlotMachine;
+        private CasinoBlackjackTable _currentBlackjackTable;
         private RevivalCandleSlot _currentCandleSlot;
         private DrillCarShelfItem _currentShelfItem;
         private string _shelfMessage = string.Empty;
@@ -77,6 +80,8 @@ namespace GhostHunter.Gameplay.Interaction
             CurrentDoor = null;
             CurrentBatteryPack = null;
             CurrentLiftButton = null;
+            _currentSlotMachine = null;
+            _currentBlackjackTable = null;
         }
 
         private void Update()
@@ -113,6 +118,15 @@ namespace GhostHunter.Gameplay.Interaction
                 && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
                 _currentLobbyTerminal.RequestOpen();
 
+            // 인게임 로비 카지노 — 슬롯머신 · 블랙잭 테이블.
+            if (_currentSlotMachine != null && _input.InteractPressedThisFrame
+                && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                _currentSlotMachine.RequestInteract();
+
+            if (_currentBlackjackTable != null && _input.InteractPressedThisFrame
+                && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                _currentBlackjackTable.RequestInteract();
+
             // 부활 의식 촛불 자리(revival-system.md) — 놓기·점화 시작. 점화 중 E 는 의식 쪽 미니게임이 읽는다.
             if (_currentCandleSlot != null && _input.InteractPressedThisFrame
                 && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
@@ -133,6 +147,8 @@ namespace GhostHunter.Gameplay.Interaction
                 CurrentDoor = null;
                 _currentStageExit = null;
                 _currentLobbyTerminal = null;
+                _currentSlotMachine = null;
+                _currentBlackjackTable = null;
                 _currentCandleSlot = null;
                 _currentShelfItem = null;
                 CurrentBatteryPack = null;
@@ -144,6 +160,8 @@ namespace GhostHunter.Gameplay.Interaction
             CurrentDoor = hit.collider.GetComponentInParent<DoorInteractable>();
             _currentStageExit = hit.collider.GetComponentInParent<StageExitInteractable>();
             _currentLobbyTerminal = hit.collider.GetComponentInParent<StageLobbyTerminal>();
+            _currentSlotMachine = hit.collider.GetComponentInParent<CasinoSlotMachine>();
+            _currentBlackjackTable = hit.collider.GetComponentInParent<CasinoBlackjackTable>();
             _currentCandleSlot = hit.collider.GetComponent<RevivalCandleSlot>();
             _currentShelfItem = hit.collider.GetComponent<DrillCarShelfItem>();
             CurrentBatteryPack = hit.collider.GetComponentInParent<BatteryPack>();
@@ -219,6 +237,14 @@ namespace GhostHunter.Gameplay.Interaction
                 else if (_currentLobbyTerminal != null && _input != null && !_input.IsGameplayInputLocked)
                     GUI.Label(new Rect((Screen.width - 220f) * 0.5f,
                         Screen.height * 0.62f, 220f, 28f), "E: 상점 · 스테이지 출발");
+                else if (_currentSlotMachine != null && _input != null
+                    && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                    GUI.Label(new Rect((Screen.width - 340f) * 0.5f,
+                        Screen.height * 0.62f, 340f, 28f), _currentSlotMachine.InteractionPrompt);
+                else if (_currentBlackjackTable != null && _input != null
+                    && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                    GUI.Label(new Rect((Screen.width - 360f) * 0.5f,
+                        Screen.height * 0.62f, 360f, 28f), _currentBlackjackTable.InteractionPrompt);
                 else if (_currentCandleSlot != null && _input != null
                     && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked
                     && !string.IsNullOrEmpty(_currentCandleSlot.Prompt))

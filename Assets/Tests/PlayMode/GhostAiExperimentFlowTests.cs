@@ -133,10 +133,12 @@ namespace GhostHunter.Tests.PlayMode
             Physics.SyncTransforms();
             Set(_ghost, "_target", player);
             Call("TryCatch");
-            Assert.IsTrue(player.HasSanity);
+            Assert.AreEqual(100, player.Health);
+            Assert.IsTrue(player.IsAlive);
             Set(_settings, "_evidenceTrackingEnabled", false);
             Call("TryCatch");
-            Assert.IsFalse(player.HasSanity, "OFF면 기존 포획 규칙과 비교할 수 있어야 한다");
+            Assert.AreEqual(65, player.Health, "OFF면 기존 포획 규칙으로 일반 공격(-35 HP)이 들어가야 한다");
+            Assert.IsTrue(player.IsAlive);
         }
 
         [Test]
@@ -197,7 +199,8 @@ namespace GhostHunter.Tests.PlayMode
 
             _ghost.transform.position = new Vector3(0f, 0f, 3f);
             Call("ServerTickWitnessedBed");
-            Assert.IsFalse(player.HasSanity);
+            Assert.AreEqual(50, player.Health, "목격된 침대 밑 은신은 강한 공격(-50 HP)이 적용되어야 한다");
+            Assert.IsNull(Get(_ghost, "_witnessedBedPlayer"));
         }
 
         [Test]
@@ -356,7 +359,8 @@ namespace GhostHunter.Tests.PlayMode
 
             _ghost.transform.position = new Vector3(0f, 0f, 3f);
             TickAttack();
-            Assert.IsFalse(player.HasSanity, "감지된 채 굴착해도 접근한 귀신에게 잡혀야 한다.");
+            Assert.AreEqual(50, player.Health, "감지된 채 굴착해도 접근한 귀신에게 강한 공격(-50 HP)을 맞아야 한다.");
+            Assert.IsNull(Get(_ghost, "_witnessedBurrowPlayer"));
         }
 
         [TestCase(false)]

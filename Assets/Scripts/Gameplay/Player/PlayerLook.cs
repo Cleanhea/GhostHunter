@@ -29,6 +29,22 @@ namespace GhostHunter.Gameplay.Player
         private IUserSettings _userSettings;
 
         public Camera PlayerCamera => _playerCamera;
+        public Transform CameraPivot => _cameraPivot;
+
+        /// <summary>true 인 동안 마우스 시점 회전을 건너뛴다(카지노 착석 카메라 전환용).</summary>
+        public bool LookLocked { get; set; }
+
+        /// <summary>외부(카지노 착석 복원 등)에서 피치를 즉시 지정한다.</summary>
+        public void SetPitchImmediate(float pitchDegrees)
+        {
+            if (!IsOwner || _cameraPivot == null)
+                return;
+            float limit = _settings != null ? _settings.PitchLimit : 85f;
+            _pitch = Mathf.Clamp(pitchDegrees, -limit, limit);
+            _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            if (IsSpawned)
+                _networkPitch.Value = _pitch;
+        }
 
         /// <summary>
         /// 상하 시선(도, 위가 음수). 소유자는 로컬 값을 그대로, 원격에서는 복제된 값을 읽는다 —
@@ -93,7 +109,7 @@ namespace GhostHunter.Gameplay.Player
 
         private void Update()
         {
-            if (_settings == null || _input == null || _cameraPivot == null)
+            if (_settings == null || _input == null || _cameraPivot == null || LookLocked)
                 return;
 
             // ESC 는 일시정지 메뉴가 가져갔고, 커서 잠금도 그 메뉴가 관리한다

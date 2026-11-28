@@ -220,6 +220,25 @@ namespace GhostHunter.Systems.Shop
             return true;
         }
 
+        public bool ServerTryAdjustBalance(int delta)
+        {
+            if (delta == 0)
+                return true;
+            if (!TryGetShopScene(out SceneId scene, out bool loading)
+                || scene != SceneId.InGameLobby || loading)
+                return false;
+            if (InSteamRoom)
+                return _lobby.IsLobbyOwner && _lobby.TryAdjustShopBalance(delta);
+            if (!IsLocalHost)
+                return false;
+            long next = (long)_localBalance + delta;
+            if (next < 0)
+                return false;
+            _localBalance = (int)Math.Min(next, int.MaxValue);
+            LocalStateChanged();
+            return true;
+        }
+
         private bool TryGetShopScene(out SceneId scene, out bool loading)
         {
             scene = _sceneFlow != null ? _sceneFlow.Current : SceneId.Bootstrap;

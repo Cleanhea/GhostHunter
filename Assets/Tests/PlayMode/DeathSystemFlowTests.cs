@@ -6,6 +6,7 @@ using GhostHunter.Gameplay.Furniture;
 using GhostHunter.Gameplay.Interaction;
 using GhostHunter.Gameplay.Player;
 using GhostHunter.Gameplay.Sanity;
+using GhostHunter.UI;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -21,6 +22,7 @@ namespace GhostHunter.Tests.PlayMode
         private SanitySystemSettings _sanitySettings;
         private SpectatorSettings _deathSettings;
         private SanityTeamService _team;
+        private LocalPlayerContext _localPlayer;
         private NetworkManager _network;
         private uint _hash = 0x6F300000;
 
@@ -31,6 +33,8 @@ namespace GhostHunter.Tests.PlayMode
             _deathSettings = ScriptableObject.CreateInstance<SpectatorSettings>();
             _team = Create("DeathTestTeam").AddComponent<SanityTeamService>();
             Services.Bind<ISanityTeamService>(_team);
+            _localPlayer = new LocalPlayerContext();
+            Services.Bind<ILocalPlayerContext>(_localPlayer);
 
             GameObject root = Create("DeathTestNetwork");
             root.SetActive(false);
@@ -57,6 +61,7 @@ namespace GhostHunter.Tests.PlayMode
             }
 
             Services.Unbind<ISanityTeamService>(_team);
+            Services.Unbind<ILocalPlayerContext>(_localPlayer);
             for (int i = _objects.Count - 1; i >= 0; i--)
             {
                 if (_objects[i] != null)
@@ -183,6 +188,131 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsFalse(second.ServerResetForStage());
             Assert.IsFalse(second.ServerMarkDead());
             Assert.AreEqual(1, wipeEvents);
+        }
+
+        [UnityTest]
+        public IEnumerator 공격_피해로_HP가_0이_되면_즉시_사망하고_시체가_생성된다()
+        {
+            SanityNetworkState victim = SpawnPlayer(999, out PlayerVisuals visuals);
+            SpawnPlayer(998, out _);
+            yield return null;
+
+            Assert.AreEqual(100, victim.Health);
+            Assert.IsTrue(victim.ServerSetHealth(20));
+            Assert.AreEqual(HealthDamageResult.Killed, victim.ServerApplyAttackDamage(GhostAttackTier.Normal, 1));
+            yield return null;
+
+            Assert.AreEqual(0, victim.Health);
+            Assert.IsFalse(victim.IsAlive);
+            Assert.IsTrue(visuals.HasCorpse, "HP 0 사망 즉시 시체가 생성되어야 한다");
+            Assert.AreEqual(1, _team.DeadPlayerCount);
+        }
+
+        [UnityTest]
+        public IEnumerator 공격_후_3초_무적은_HP_감소만_차단하고_피격_이벤트는_전달한다()
+        {
+            SanityNetworkState victim = SpawnPlayer(999, out _);
+            SpawnPlayer(998, out _);
+            int ghostHits = 0;
+            victim.ServerGhostHit += () => ghostHits++;
+            yield return null;
+
+            Assert.AreEqual(HealthDamageResult.Damaged, victim.ServerApplyAttackDamage(GhostAttackTier.Normal, 10));
+            Assert.AreEqual(65, victim.Health);
+            Assert.AreEqual(1, ghostHits);
+            Assert.IsTrue(victim.IsServerDamageImmune);
+
+            Assert.AreEqual(HealthDamageResult.BlockedDuplicate, victim.ServerApplyAttackDamage(GhostAttackTier.Normal, 10));
+            Assert.AreEqual(65, victim.Health);
+            Assert.AreEqual(1, ghostHits, "같은 공격 판정 중복은 피격 이벤트도 다시 쏘지 않는다");
+
+            Assert.AreEqual(HealthDamageResult.BlockedImmune, victim.ServerApplyAttackDamage(GhostAttackTier.Strong, 11));
+            Assert.AreEqual(65, victim.Health, "3초 무적 중에는 HP가 줄지 않는다");
+            Assert.AreEqual(2, ghostHits, "무적 시간은 HP 감소에만 적용된다(death-system.md §2.5)");
+
+            yield return new WaitForSeconds(3.1f);
+            Assert.IsFalse(victim.IsServerDamageImmune);
+            Assert.AreEqual(HealthDamageResult.Damaged, victim.ServerApplyAttackDamage(GhostAttackTier.Weak, 12));
+            Assert.AreEqual(45, victim.Health);
+            Assert.AreEqual(3, ghostHits);
+        }
+
+        [UnityTest]
+        public IEnumerator HP_회복과_정상_폐급_부활_HP와_부활_보호가_규칙대로_적용된다()
+        {
+            SanityNetworkState player = SpawnPlayer(999, out _);
+            SpawnPlayer(998, out _);
+            yield return null;
+
+            Assert.IsTrue(player.ServerSetHealth(60));
+            Assert.IsTrue(player.ServerHeal(25));
+            Assert.AreEqual(85, player.Health);
+            Assert.IsTrue(player.ServerHeal(50));
+            Assert.AreEqual(100, player.Health, "최대 HP(100)를 초과하지 않는다");
+            Assert.IsFalse(player.ServerHeal(10));
+
+            Assert.IsTrue(player.ServerMarkDead());
+            Assert.AreEqual(0, player.Health);
+            Assert.IsFalse(player.ServerHeal(50), "Dead 상태에서는 일반 회복 불가");
+
+            Assert.IsTrue(player.ServerRevive(50));
+            Assert.IsTrue(player.IsAlive);
+            Assert.AreEqual(50, player.Health, "폐급 부활은 50 HP");
+
+            Assert.IsTrue(player.ServerMarkDead());
+            Assert.IsTrue(player.ServerRevive(100));
+            player.ServerGrantProtection(3f);
+            Assert.AreEqual(100, player.Health, "정상 부활은 100 HP");
+            Assert.AreEqual(HealthDamageResult.BlockedImmune, player.ServerApplyAttackDamage(GhostAttackTier.Lethal, 99));
+            Assert.AreEqual(100, player.Health, "부활 3초 보호 동안 HP 피해 차단");
+        }
+
+        [UnityTest]
+        public IEnumerator 개인_HP_HUD는_로컬_생존_중에만_보이고_피해와_사망과_부활을_반영한다()
+        {
+            SanityNetworkState local = SpawnHealthHudPlayer(_network.LocalClientId, out HealthHud localHud);
+            SanityNetworkState remote = SpawnHealthHudPlayer(998, out HealthHud remoteHud);
+            yield return null;
+
+            Assert.IsTrue(localHud.IsVisible, "로컬 생존 플레이어는 개인 HP 바를 본다");
+            Assert.AreEqual("HP 100 / 100", localHud.HealthText);
+            Assert.AreEqual(1f, localHud.FillRatio, 0.001f);
+            Assert.IsFalse(remoteHud.IsVisible, "원격 플레이어의 개인 HP 바는 표시하지 않는다");
+
+            Assert.AreEqual(HealthDamageResult.Damaged, local.ServerApplyAttackDamage(GhostAttackTier.Normal, 1));
+            yield return null;
+            Assert.AreEqual("HP 65 / 100", localHud.HealthText);
+            Assert.AreEqual(0.65f, localHud.FillRatio, 0.001f);
+
+            Assert.IsTrue(local.ServerSetHealth(0));
+            yield return null;
+            Assert.IsFalse(local.IsAlive);
+            Assert.IsFalse(localHud.IsVisible, "사망(관전) 상태에서는 개인 HP 바를 숨긴다");
+
+            Assert.IsTrue(local.ServerRevive(50));
+            yield return null;
+            Assert.IsTrue(localHud.IsVisible, "부활하면 개인 HP 바를 다시 표시한다");
+            Assert.AreEqual("HP 50 / 100", localHud.HealthText);
+            Assert.AreEqual(0.5f, localHud.FillRatio, 0.001f);
+        }
+
+        private SanityNetworkState SpawnHealthHudPlayer(ulong ownerId, out HealthHud hud)
+        {
+            GameObject root = Create($"HealthHudTestPlayer_{ownerId}");
+            root.SetActive(false);
+            NetworkObject identity = root.AddComponent<NetworkObject>();
+            typeof(NetworkObject).GetField("GlobalObjectIdHash",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .SetValue(identity, ++_hash);
+
+            SanityNetworkState sanity = root.AddComponent<SanityNetworkState>();
+            Set(sanity, "_settings", _sanitySettings);
+            hud = root.AddComponent<HealthHud>();
+            Set(hud, "_health", sanity);
+
+            root.SetActive(true);
+            identity.SpawnWithOwnership(ownerId);
+            return sanity;
         }
 
         private SanityNetworkState SpawnPlayer(ulong ownerId, out PlayerVisuals visuals,

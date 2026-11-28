@@ -13,8 +13,8 @@ namespace GhostHunter.Gameplay.Ghost
 {
     /// <summary>
     /// 서버 권위 귀신 프로토타입. 서버는 <see cref="GhostStateMachine"/> 로 상태를 정하고, 어택 중에는
-    /// 원뿔 시야·소리로 플레이어를 탐지해 추격·수색·공격(§8·§9)한다. 잡히면 기존 정신력 시스템의
-    /// <see cref="SanityNetworkState.ServerMarkDead"/> 를 호출한다. 클라이언트는 복제된
+    /// 원뿔 시야·소리로 플레이어를 탐지해 추격·수색·공격(§8·§9)한다. 공격이 닿으면 HP 시스템의
+    /// <see cref="SanityNetworkState.ServerApplyAttackDamage"/> 를 호출한다. 클라이언트는 복제된
     /// <see cref="GhostPhase"/> 로 본체·점광원·빨간 시야 표시만 재생한다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -72,7 +72,7 @@ namespace GhostHunter.Gameplay.Ghost
             NetworkVariableWritePermission.Server);
 
         private readonly SanityNetworkState[] _players = new SanityNetworkState[MaxTrackedPlayers];
-        private readonly Dictionary<ulong, float> _bodyWitnessTimers = new();
+        private ulong _attackInstanceId;
 
         private readonly struct GazeReport
         {
@@ -227,11 +227,10 @@ namespace GhostHunter.Gameplay.Ghost
                 ulong clientId = player.OwnerClientId;
                 _bedHide.TryGetValue(clientId, out BedHideEvaluator bed);
                 _burrowExposure.TryGetValue(clientId, out BurrowExposureTracker burrow);
-                _bodyWitnessTimers.TryGetValue(clientId, out float witness);
                 tracked.Add(new StageRecoverySnapshot.GhostTrackedPlayerState
                 {
                     SteamId = steamId,
-                    BodyWitnessRemaining = witness,
+                    BodyWitnessRemaining = 0f,
                     BedConcealTimer = bed != null ? bed.ConcealTimer : 0f,
                     BedGranted = bed != null && bed.Granted,
                     WasBurrowed = burrow != null && burrow.WasBurrowed,
@@ -302,7 +301,6 @@ namespace GhostHunter.Gameplay.Ghost
                 _searchMemory.Clear();
             _bedHide.Clear();
             _burrowExposure.Clear();
-            _bodyWitnessTimers.Clear();
             ResetGaze();
             _serverReady = true;
         }
@@ -341,8 +339,6 @@ namespace GhostHunter.Gameplay.Ghost
                     burrow.Restore(state.WasBurrowed, state.BurrowExposed);
                     _burrowExposure[id] = burrow;
                 }
-                if (state.BodyWitnessRemaining > 0f && !_bodyWitnessTimers.ContainsKey(id))
-                    _bodyWitnessTimers[id] = state.BodyWitnessRemaining;
             }
         }
 
@@ -538,7 +534,6 @@ namespace GhostHunter.Gameplay.Ghost
             _target = null;
             _serverReady = false;
             _perception?.Clear();
-            _bodyWitnessTimers.Clear();
             _bedHide.Clear();
             _burrowExposure.Clear();
             _navigation?.Dispose();
@@ -788,7 +783,6 @@ namespace GhostHunter.Gameplay.Ghost
             GhostPhase current = _machine.Tick(deltaTime, teamSanity, hasLiving, _cleaningProgress);
             if (_highRisk.Value != _machine.IsHighRiskAttack)
                 _highRisk.Value = _machine.IsHighRiskAttack;
-            ServerTickBodyWitness(deltaTime, playerCount, current);
             if (current != previous)
             {
                 _phase.Value = current;
@@ -992,39 +986,6 @@ namespace GhostHunter.Gameplay.Ghost
                 ServerExecutePhenomenon(fired);
         }
 
-        private void ServerTickBodyWitness(float deltaTime, int playerCount, GhostPhase phase)
-        {
-            for (int i = 0; i < playerCount; i++)
-            {
-                SanityNetworkState player = _players[i];
-                if (player == null || !player.IsSpawned)
-                    continue;
-
-                ulong id = player.OwnerClientId;
-                if (phase != GhostPhase.Active || !_perception.CanWitnessBody(player))
-                {
-                    _bodyWitnessTimers.Remove(id);
-                    continue;
-                }
-
-                if (!_bodyWitnessTimers.TryGetValue(id, out float remaining))
-                {
-                    player.ServerApplyGhostBodyWitnessed();
-                    _bodyWitnessTimers[id] = 5f;
-                    continue;
-                }
-
-                remaining -= deltaTime;
-                if (remaining <= 0f)
-                {
-                    player.ServerApplyGhostBodyWitnessed();
-                    remaining = 5f;
-                }
-
-                _bodyWitnessTimers[id] = remaining;
-            }
-        }
-
         /// <summary>F1 디버그 — 주기를 무시하고 현상 하나를 즉시 실행한다.</summary>
         public GhostPhenomenonKind ServerForcePhenomenon()
         {
@@ -1093,7 +1054,6 @@ namespace GhostHunter.Gameplay.Ghost
                 // WallKnock / Footsteps 는 오디오 에셋 대기 — 디렉터 Pool 에서 이미 빠져 있다.
             }
 
-            ServerCheckPhenomenonWitnessed(origin);
             PlayPhenomenonRpc(kind, origin, seed);
             if (_settings.TensionPacingEnabled && kind == GhostPhenomenonKind.Apparition)
             {
@@ -1101,39 +1061,6 @@ namespace GhostHunter.Gameplay.Ghost
                 _phenomena?.SetTension(_tension);
             }
             return affected;
-        }
-
-        /// <summary>
-        /// §6.3 귀신 이벤트 목격 (G-6 해결 — 사용자 확정 2026-08-31): 어떤 초자연현상이든 실제로
-        /// "본" 플레이어의 정신력을 <see cref="SanitySystemSettings.GhostEventDecrease"/> 만큼 깎는다.
-        /// 물리적으로 대상을 찾았는지(<c>affected</c>)와 무관하게, 현상 발생 지점을 볼 수 있었는가만
-        /// 본다. 서버는 카메라 피치를 모르므로(<see cref="Sanity.SanityWitnessProp"/> 과 같은 이유)
-        /// 플레이어 정면(요) 기준 각도·거리·가림만으로 판정한다.
-        /// </summary>
-        private void ServerCheckPhenomenonWitnessed(Vector3 origin)
-        {
-            int playerCount = _sanity.CopyPlayerStates(_players);
-
-            for (int i = 0; i < playerCount; i++)
-            {
-                SanityNetworkState player = _players[i];
-                if (player == null || !player.IsSpawned || !player.HasSanity || player.IsBurrowed)
-                    continue;
-
-                Vector3 eye = player.transform.position + Vector3.up * _settings.PhenomenonWitnessEyeHeight;
-                Vector3 toOrigin = origin - eye;
-                float distance = toOrigin.magnitude;
-
-                bool inCone = GhostVision.IsInsideCone(
-                    player.transform.forward,
-                    toOrigin,
-                    _settings.PhenomenonWitnessAngle,
-                    distance,
-                    _settings.PhenomenonWitnessDistance);
-
-                if (inCone && GhostPerception.HasLineOfSight(eye, origin, transform))
-                    player.ServerApplyGhostEventWitnessed();
-            }
         }
 
         /// <summary>귀신 반경(`PhenomenonRadius`) 안의 Idle 가구를 전부 동시에 흔든다(§6.5 #1·#9).</summary>
@@ -1665,7 +1592,15 @@ namespace GhostHunter.Gameplay.Ghost
             offset.y = 0f;
             if (CanCatchAt(player, offset.magnitude))
             {
-                player.ServerMarkDead();
+                HealthDamageResult result = player.ServerApplyAttackDamage(
+                    _settings.WitnessedShelterDamageTier,
+                    ++_attackInstanceId,
+                    _settings.AttackAnimationDuration);
+                Debug.Log(
+                    $"[GhostPrototype] Client {player.OwnerClientId} 목격 은신처 공격 " +
+                    $"({_settings.WitnessedShelterDamageTier}, 결과: {result}, 남은 HP: {player.Health}).",
+                    this);
+                _catchCooldownRemaining = _settings.CatchCooldown;
                 if (hidingSpot)
                     _witnessedHidingPlayer = null;
                 else
@@ -2004,7 +1939,15 @@ namespace GhostHunter.Gameplay.Ghost
             if (Mathf.Abs(delta.y) <= GhostNavigation.ArrivalVerticalTolerance
                 && CanCatchAt(player, new Vector2(delta.x, delta.z).magnitude))
             {
-                player.ServerMarkDead();
+                HealthDamageResult result = player.ServerApplyAttackDamage(
+                    _settings.WitnessedShelterDamageTier,
+                    ++_attackInstanceId,
+                    _settings.AttackAnimationDuration);
+                Debug.Log(
+                    $"[GhostPrototype] Client {player.OwnerClientId} 목격 침대 밑 공격 " +
+                    $"({_settings.WitnessedShelterDamageTier}, 결과: {result}, 남은 HP: {player.Health}).",
+                    this);
+                _catchCooldownRemaining = _settings.CatchCooldown;
                 _witnessedBedPlayer = null;
             }
         }
@@ -2052,10 +1995,15 @@ namespace GhostHunter.Gameplay.Ghost
             if (!CanCatchAt(_target, delta.magnitude))
                 return;
 
-            if (_target.ServerMarkDead())
+            HealthDamageResult result = _target.ServerApplyAttackDamage(
+                _settings.AttackDamageTier,
+                ++_attackInstanceId,
+                _settings.AttackAnimationDuration);
+            if (result is HealthDamageResult.Damaged or HealthDamageResult.Killed)
             {
                 Debug.Log(
-                    $"[GhostPrototype] Client {_target.OwnerClientId} 를 잡았습니다. 어택은 계속됩니다.",
+                    $"[GhostPrototype] Client {_target.OwnerClientId} 를 공격했습니다 " +
+                    $"({_settings.AttackDamageTier}, 결과: {result}, 남은 HP: {_target.Health}).",
                     this);
             }
 

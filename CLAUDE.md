@@ -29,12 +29,12 @@ Facepunch.Steamworks 2.5.2 · UniTask 2.5.11 · PhysX · Force Text 직렬화.
 | Tutorial 모텔·첫 스테이지 흐름 | `project/tutorial-stage.md`, ADR-0021 · 에셋 규약 `conventions/unity-assets.md` |
 | 스테이지 시작·종료·정산·호스트 이전 | `project/stage-system.md`, 구현 시 `architecture/networking.md`·ADR-0017 |
 | 플레이어 이동·시점·입력·캐릭터 모델 | `architecture/player-controller.md` |
-| 사망·시체·전멸 / 관전 | `project/death-system.md`·`architecture/death-system.md` / `project/spectator-system.md` |
+| 사망·HP·시체·전멸 / 관전 | `project/death-system.md`(0.2, 정신력 개편안)·`architecture/death-system.md` / `project/spectator-system.md` |
 | 가구 물리 | `architecture/furniture-physics.md` |
 | 가구 내구도 | `project/furniture-durability-system.md` |
 | 가구 분해·조립 | `architecture/furniture-multidriver.md`, `project/furniture-multidriver-system.md` |
 | 청소 | `project/cleaning-system.md`, `architecture/cleaning-system.md` |
-| 귀신 / 정신력 | `project/ghost-system.md`·`architecture/ghost-prototype.md`(튜토리얼 베이스 귀신: `project/ghost-base.md` · 박치기 공룡: `project/ghost-dino.md` · 명령(인커): `project/ghost-inker.md`) / `project/sanity-system.md`·`architecture/sanity-system.md` |
+| 귀신 / 정신력(HP 개편 예정) | `project/ghost-system.md`·`architecture/ghost-prototype.md`(튜토리얼 베이스 귀신: `project/ghost-base.md` · 박치기 공룡: `project/ghost-dino.md` · 명령(인커): `project/ghost-inker.md`) / `project/sanity-system.md`·`architecture/sanity-system.md`(개편안: `project/death-system.md`) |
 | 플레이어 스킬 | `project/mole-skill-system.md` |
 | 헤드라이트(손전등)·배터리·충전 UI | `project/headlamp-system.md`, `architecture/headlamp.md` |
 | 리프트(승강 발판)·리프트 본체 밀기·버튼 | `project/lift-system.md`, `architecture/lift-system.md` |

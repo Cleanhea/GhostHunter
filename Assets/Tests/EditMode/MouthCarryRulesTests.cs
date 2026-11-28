@@ -1,6 +1,7 @@
 using System.Linq;
 using GhostHunter.Gameplay.Furniture;
 using GhostHunter.Gameplay.Loot;
+using GhostHunter.Gameplay.Player;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -152,6 +153,86 @@ namespace GhostHunter.Tests.EditMode
             Assert.AreEqual(60, settings.CheekStage2);
             Assert.AreEqual(90, settings.CheekStage3);
             Assert.AreEqual(2f, settings.SpitRepeatInterval, 0.0001f);
+            Assert.Less(settings.DragVerticalMaxAcceleration, 9.81f, "수직 구동이 중력보다 작아야 바닥에 끌리고 난간 밖에서 떨어진다");
+            Assert.Greater(settings.DragTetherMaxDistance, settings.DragTetherSlack);
+        }
+
+        [Test]
+        public void 끌기_구속은_여유_안_이동은_유지하고_막힌_가구를_벗어나지_못하게_잡아둔다()
+        {
+            Vector3 feet = Vector3.zero;
+            Vector3 mouthOffset = new(0f, 0.96f, 0.38f);
+            Vector3 grip = new(0f, 0.96f, 0.38f);
+
+            // 여유(0.08m) 안의 짧은 이동은 방해하지 않는다.
+            Vector3 smallDisp = new(0f, 0f, -0.04f);
+            float vy = -2f;
+            DragTether.ApplyConstraint(feet, mouthOffset, grip, Vector3.zero, 25f, 20f,
+                0.08f, 0.25f, 28f, 0.35f, 0.25f, grounded: true, deltaTime: 0.02f, ref smallDisp, ref vy);
+            Assert.AreEqual(-0.04f, smallDisp.z, 0.0001f);
+
+            // 막힌 가구(속도 0)에서 멀리 걸어가려 하면 최대 구속 거리(0.25m) 안으로 잡아둔다.
+            Vector3 awayDisp = new(0f, 0f, -0.6f);
+            DragTether.ApplyConstraint(feet, mouthOffset, grip, Vector3.zero, 25f, 20f,
+                0.08f, 0.25f, 28f, 0.35f, 0.25f, grounded: true, deltaTime: 0.02f, ref awayDisp, ref vy);
+            float finalDist = Mathf.Abs((feet.z + mouthOffset.z + awayDisp.z) - grip.z);
+            Assert.LessOrEqual(finalDist, 0.251f, "막힌 가구에서 최대 구속 거리보다 멀어졌다");
+        }
+
+        [Test]
+        public void 가구가_외부_물리로_밀리거나_무거울수록_플레이어가_더_강하게_딸려간다()
+        {
+            Vector3 feet = Vector3.zero;
+            Vector3 mouthOffset = new(0f, 0.96f, 0.38f);
+            Vector3 grip = new(0.2f, 0.96f, 0.38f); // 오른쪽으로 0.2m 밀린 상태
+            Vector3 gripVel = new(8f, 0f, 0f);
+
+            Vector3 lightDisp = Vector3.zero;
+            float vyLight = -2f;
+            DragTether.ApplyConstraint(feet, mouthOffset, grip, gripVel, 8f, 20f,
+                0.08f, 0.25f, 28f, 0.35f, 0.25f, grounded: true, deltaTime: 0.02f, ref lightDisp, ref vyLight);
+
+            Vector3 heavyDisp = Vector3.zero;
+            float vyHeavy = -2f;
+            DragTether.ApplyConstraint(feet, mouthOffset, grip, gripVel, 25f, 20f,
+                0.08f, 0.25f, 28f, 0.35f, 0.25f, grounded: true, deltaTime: 0.02f, ref heavyDisp, ref vyHeavy);
+
+            Assert.Greater(lightDisp.x, 0f, "가구가 밀리는 방향으로 플레이어도 끌려야 한다");
+            Assert.Greater(heavyDisp.x, lightDisp.x, "무거운 가구일수록 플레이어를 더 강하게 끌어당겨야 한다");
+        }
+
+        [Test]
+        public void 끌기_수직_구속은_점프를_눌러주고_올라가는_가구에는_매달려_올라간다()
+        {
+            Vector3 feet = Vector3.zero;
+            Vector3 mouthOffset = new(0f, 0.96f, 0.38f);
+
+            // 바닥에 붙은 가구를 문 채 위로 뛰면 아래로 당겨 상승 속도를 꺾는다.
+            Vector3 lowGrip = new(0f, 0.96f, 0.38f);
+            Vector3 jumpDisp = new(0f, 0.5f, 0f);
+            float jumpVy = 6f;
+            DragTether.ApplyConstraint(feet, mouthOffset, lowGrip, Vector3.zero, 25f, 20f,
+                0.08f, 0.25f, 28f, 0.35f, 0.25f, grounded: false, deltaTime: 0.02f, ref jumpDisp, ref jumpVy);
+            Assert.LessOrEqual(jumpDisp.y, 0.251f, "무거운 가구를 문 채 높이 뛸 수 없어야 한다");
+            Assert.LessOrEqual(jumpVy, 0.001f);
+
+            // 가구가 위로 올라가면(리프트·충격) 플레이어도 위로 매달려 올라간다.
+            Vector3 highGrip = new(0f, 1.8f, 0.38f);
+            Vector3 riseDisp = new(0f, -0.04f, 0f);
+            float riseVy = -2f;
+            DragTether.ApplyConstraint(feet, mouthOffset, highGrip, new Vector3(0f, 3f, 0f), 25f, 20f,
+                0.08f, 0.25f, 28f, 0.35f, 0.25f, grounded: true, deltaTime: 0.02f, ref riseDisp, ref riseVy);
+            Assert.Greater(riseDisp.y, 0.3f, "올라가는 가구가 플레이어를 위로 끌어올려야 한다");
+            Assert.GreaterOrEqual(riseVy, 3f);
+        }
+
+        [Test]
+        public void 초기_물기_간격은_스냅_시간에_걸쳐_부드럽게_구속_거리로_좁혀진다()
+        {
+            Assert.AreEqual(1.4f, DragTether.AllowedHorizontalDistance(1.4f, 0.25f, 0.2f, 0f), 0.0001f);
+            Assert.AreEqual(0.825f, DragTether.AllowedHorizontalDistance(1.4f, 0.25f, 0.2f, 0.1f), 0.0001f);
+            Assert.AreEqual(0.25f, DragTether.AllowedHorizontalDistance(1.4f, 0.25f, 0.2f, 0.2f), 0.0001f);
+            Assert.AreEqual(0.25f, DragTether.AllowedHorizontalDistance(0.1f, 0.25f, 0.2f, 0f), 0.0001f);
         }
 
         [Test]

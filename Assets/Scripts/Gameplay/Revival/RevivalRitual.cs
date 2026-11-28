@@ -500,8 +500,11 @@ namespace GhostHunter.Gameplay.Revival
 
             DefectKind kind = RevivalRules.Judge(failedCount, Random.value, Random.Range(0, int.MaxValue));
             SanityNetworkState player = _revivee;
+            int reviveHealth = kind == DefectKind.None
+                ? _settings.NormalReviveHealth
+                : _settings.DefectReviveHealth;
             string message;
-            if (player != null && player.IsSpawned && !player.HasSanity && player.ServerRevive())
+            if (player != null && player.IsSpawned && !player.HasSanity && player.ServerRevive(reviveHealth))
             {
                 player.ServerGrantProtection(_settings.ProtectionSeconds);
                 PlayerMotor motor = player.GetComponent<PlayerMotor>();
@@ -511,7 +514,7 @@ namespace GhostHunter.Gameplay.Revival
                 // 폐급은 스테이지 끝까지 간다 — 다시 정상으로 부활해도 풀지 않는다(§8).
                 if (kind != DefectKind.None)
                     player.GetComponent<PlayerDefectState>()?.ServerApply(kind);
-                message = $"{NameOf(player)} 부활 — {RevivalRules.DisplayName(kind)}";
+                message = $"{NameOf(player)} 부활 — {RevivalRules.DisplayName(kind)} (HP {reviveHealth})";
             }
             else
             {

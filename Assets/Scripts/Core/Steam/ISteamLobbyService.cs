@@ -38,6 +38,9 @@ namespace GhostHunter.Core.Steam
         /// <summary>방장이 공동 잔액에 양수 금액을 더한다 — 귀중품을 훔친 순간(theft-system.md). 선반 재고와 장비는 보존한다.</summary>
         bool TryAddShopBalance(int amount);
 
+        /// <summary>방장이 카지노 베팅/배당 금액만큼 공동 잔액을 가감한다. 차감 후 0 미만이면 거절하고 선반·장비는 보존한다.</summary>
+        bool TryAdjustShopBalance(int delta);
+
         /// <summary>개발 튜닝 — 방장이 공동 잔액을 바꾼다. 선반 재고와 장비는 보존한다.</summary>
         bool TrySetShopBalanceForDebug(int balance);
 

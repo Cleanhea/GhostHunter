@@ -111,11 +111,11 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [Test]
-        public void 벽_글씨를_다_쓴_뒤_본_플레이어가_뒤돌면_정신력_10이_깎이고_글씨가_사라진다()
+        public void 벽_글씨를_다_쓴_뒤_본_플레이어가_뒤돌면_HP_20이_깎이고_글씨가_사라진다()
         {
             CreateWall();
             SanityNetworkState player = SpawnPlayer(Vector3.zero, 0f, _network.LocalClientId);
-            int before = player.Sanity;
+            int before = player.Health;
 
             StartPhenomenon(InkerPhenomenon.WallWriting);
             Assert.AreEqual(1, _ghost.InkerWritingCount);
@@ -128,19 +128,19 @@ namespace GhostHunter.Tests.PlayMode
             // 쓰는 중에는 위반 판정을 하지 않는다.
             TurnPlayer(player, 0f, 180f, 0.3f);
             TurnPlayer(player, 180f, 360f, 0.3f);
-            Assert.AreEqual(before, player.Sanity);
+            Assert.AreEqual(before, player.Health);
 
             Tick(4.1f);
             Assert.IsTrue(_ghost.TryGetInkerWriting(0, out writing));
             Assert.IsTrue(writing.Complete, "4초 뒤 다 썼다");
             Assert.IsFalse(_ghost.InkerSequence.IsRunning, "다 쓰면 현상이 끝난다(목 돌리기·응시 없음, 2026-11-16)");
-            Assert.AreEqual(before, player.Sanity, "현상 2 자체로는 정신력이 줄지 않는다");
+            Assert.AreEqual(before, player.Health, "현상 2 자체로는 HP가 줄지 않는다");
 
             ForceCommand(InkerCommand.DontTurnAround);
             Tick(0.2f);
             TurnPlayer(player, 0f, 180f, 0.4f);
 
-            Assert.AreEqual(before - 10, player.Sanity, "닦지 않고 어기면 −10");
+            Assert.AreEqual(before - 20, player.Health, "닦지 않고 어기면 약한 공격 −20 HP");
             Assert.AreEqual(0, _ghost.InkerWritingCount, "위반하면 글씨는 자동으로 사라진다");
             Assert.AreEqual(1, _ghost.InkerViolationCount);
         }
@@ -164,7 +164,7 @@ namespace GhostHunter.Tests.PlayMode
 
             // 본 뒤에 다시 뒤돌면 위반.
             TurnPlayer(player, 0f, 180f, 0.4f);
-            Assert.AreEqual(before - 10, player.Sanity);
+            Assert.AreEqual(before - 20, player.Health);
             Assert.AreEqual(0, _ghost.InkerWritingCount);
         }
 
@@ -200,11 +200,11 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [Test]
-        public void 문틈_귀신과_눈이_마주치면_5_문_글씨를_발견하면_3이_깎이고_문은_닫힌_채로_풀린다()
+        public void 문틈_귀신과_눈이_마주치거나_문_글씨를_발견해도_HP는_줄지_않고_문은_닫힌_채로_풀린다()
         {
             DoorInteractable door = SpawnDoor(new Vector3(0f, 0f, 4f));
             SanityNetworkState player = SpawnPlayer(new Vector3(0.5f, 0f, 0f), 0f, _network.LocalClientId);
-            int before = player.Sanity;
+            int before = player.Health;
 
             StartPhenomenon(InkerPhenomenon.DoorPeek);
             Assert.AreEqual(InkerStep.DoorOpening, _ghost.InkerSequence.Step);
@@ -215,7 +215,7 @@ namespace GhostHunter.Tests.PlayMode
             Assert.AreEqual(InkerStep.DoorWatching, _ghost.InkerSequence.Step);
             Tick(0.4f);
             Assert.AreEqual(InkerStep.DoorTilt, _ghost.InkerSequence.Step, "정면 15° 안에 0.3초 → 눈 맞춤");
-            Assert.AreEqual(before - 5, player.Sanity);
+            Assert.AreEqual(before, player.Health, "눈 맞춤은 연출만 진행하며 HP 피해 없음(2026-11-29 확정)");
 
             Tick(1.05f);
             Assert.AreEqual(InkerStep.DoorScratch, _ghost.InkerSequence.Step);
@@ -232,12 +232,12 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsTrue(writing.Complete);
 
             Tick(0.2f);
-            Assert.AreEqual(before - 5 - 3, player.Sanity, "문 앞 글씨 발견 −3 (한 번만)");
+            Assert.AreEqual(before, player.Health, "문 앞 글씨 발견도 HP 피해 없음");
             Tick(0.5f);
-            Assert.AreEqual(before - 5 - 3, player.Sanity);
+            Assert.AreEqual(before, player.Health);
 
             TurnPlayer(player, 0f, 180f, 0.4f);
-            Assert.AreEqual(before - 5 - 3, player.Sanity, "\"I SEE YOU\" 는 금지하는 행동이 없다(IK-3 임시)");
+            Assert.AreEqual(before, player.Health, "\"I SEE YOU\" 는 금지하는 행동이 없다(IK-3 임시)");
             Assert.AreEqual(1, _ghost.InkerWritingCount);
         }
 
@@ -316,7 +316,7 @@ namespace GhostHunter.Tests.PlayMode
 
             DoorInteractable.ServerNotifyOpenedByPlayer(null, _network.LocalClientId);
             Tick(Dt);
-            Assert.AreEqual(before - 10, player.Sanity, "문을 열면 −10");
+            Assert.AreEqual(before - 20, player.Health, "문을 열면 약한 공격 −20 HP");
             Assert.AreEqual(0, _ghost.InkerWritingCount, "위반하면 글씨는 사라진다");
             Assert.AreEqual(1, _ghost.InkerViolationCount);
         }
@@ -338,7 +338,7 @@ namespace GhostHunter.Tests.PlayMode
 
             FurnitureGrabTarget.ServerNotifyTouched(null, _network.LocalClientId);
             Tick(Dt);
-            Assert.AreEqual(before - 10, player.Sanity, "가구를 만지면 −10");
+            Assert.AreEqual(before - 20, player.Health, "가구를 만지면 약한 공격 −20 HP");
             Assert.AreEqual(0, _ghost.InkerWritingCount);
         }
 
@@ -363,7 +363,7 @@ namespace GhostHunter.Tests.PlayMode
 
             DoorInteractable.ServerNotifyOpenedByPlayer(null, _network.LocalClientId);
             Tick(Dt);
-            Assert.AreEqual(before - 10, player.Sanity, "본 뒤에 열면 위반");
+            Assert.AreEqual(before - 20, player.Health, "본 뒤에 열면 위반(약한 공격 −20 HP)");
         }
 
         [Test]

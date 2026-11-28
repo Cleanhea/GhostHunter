@@ -12,8 +12,8 @@ namespace GhostHunter.Gameplay.Theft
     /// <summary>
     /// 플레이어의 도둑질 정산·귀중품 상태 전파(theft-system.md). 물기·뱉기 판정은 <see cref="Loot.PlayerMouth"/> 가 하고,
     /// 이 컴포넌트는 서버가 확정한 귀중품 상태(입 안·놓인 자리·정산)를 모든 피어에 알리고, 반출 수입을 처리한다.
-    /// 반출 정산: (1) 공동 잔액에 가격을 즉시 더하고(TH-Q2·TH-5), (2) 반출한 사람의 정신력을 금액표대로 올리고
-    /// (sanity-system.md §4.1), (3) 그 사람에게 "+ n$"·테두리 연출을 알린다. 수입은 무는 순간이 아니라 반출 때만 생긴다.
+    /// 반출 정산: (1) 공동 잔액에 가격을 즉시 더하고(TH-Q2·TH-5), (2) 그 사람에게 "+ n$" 수입 알림을 보낸다.
+    /// HP 개편(2026-11-29)으로 반출 시 HP/정신력 회복은 제거했다. 수입은 무는 순간이 아니라 반출 때만 생긴다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerTheft : NetworkBehaviour
@@ -69,14 +69,12 @@ namespace GhostHunter.Gameplay.Theft
             return false;
         }
 
-        /// <summary>서버 — 이 플레이어가 반출한 재물 하나를 정산한다(잔액·이번 판 합계·정신력·연출).</summary>
+        /// <summary>서버 — 이 플레이어가 반출한 재물 하나를 정산한다(잔액·이번 판 합계·수입 알림).</summary>
         public void ServerPayout(int price)
         {
             if (!IsServer || price <= 0)
                 return;
             ServerAddMoney(price);
-            if (_sanity != null && _sanity.HasSanity)
-                _sanity.ServerApplyValuableFound(price);
             StealConfirmedRpc(price);
         }
 

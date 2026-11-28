@@ -61,33 +61,51 @@ namespace GhostHunter.Gameplay.Loot
         [Tooltip("서버가 받아들이는 뱉기 요청 최소 간격(초). 연타는 허용하되 한 프레임 중복을 막는다.")]
         [SerializeField, Min(0f)] private float _spitServerMinInterval = 0.1f;
 
-        [Header("끌기 — 문 점이 입에 매달리고 나머지는 바닥에 끌린다 [TEMP]")]
-        [Tooltip("[TEMP] 입 위치 — 발에서 위로(m).")]
-        [SerializeField, Min(0f)] private float _mouthHeight = 0.8f;
+        [Header("끌기 — 시야 살짝 아래에 문 점이 붙고 가구 물리가 플레이어에 반영된다 [TEMP]")]
+        [Tooltip("[TEMP] 입 위치 — 눈(시야)에서 아래로(m). 시야 살짝 아래에 문 점이 걸린다.")]
+        [SerializeField, Min(0f)] private float _mouthBelowEyes = 0.24f;
+
+        [Tooltip("[TEMP] 입 높이 최솟값(m, 발 기준). 엎드려도 바닥 아래로 내려가지 않는다.")]
+        [SerializeField, Min(0f)] private float _mouthMinHeight = 0.15f;
 
         [Tooltip("[TEMP] 입 위치 — 몸 중심에서 앞으로(m).")]
-        [SerializeField, Min(0f)] private float _mouthForward = 0.3f;
+        [SerializeField, Min(0f)] private float _mouthForward = 0.38f;
 
-        [Tooltip("[TEMP] 물었을 때 문 점이 입까지 당겨 올라오는 시간(초). 이후로는 입에 붙어 있다.")]
+        [Tooltip("[TEMP] 물었을 때 문 점과 입이 서로 맞물리는 시간(초). 이후로는 입에 붙어 있다.")]
         [SerializeField, Min(0f)] private float _dragSnapSeconds = 0.2f;
 
         [Tooltip("[TEMP] 문 점을 입에 붙여 두는 관절의 단단함(1/s², 질량에 곱한다). 클수록 입에서 덜 늘어진다.")]
-        [SerializeField, Min(1f)] private float _dragStiffness = 600f;
+        [SerializeField, Min(1f)] private float _dragStiffness = 300f;
 
         [Tooltip("[TEMP] 관절 감쇠비. 1이면 출렁임 없이 붙는다.")]
         [SerializeField, Range(0f, 2f)] private float _dragDampingRatio = 0.9f;
 
-        [Tooltip("[TEMP] 관절이 낼 수 있는 최대 가속도(m/s², 질량에 곱한다). 넘으면 늘어나다가 놓친다.")]
-        [SerializeField, Min(1f)] private float _dragMaxAcceleration = 80f;
+        [Tooltip("[TEMP] 관절이 수평으로 낼 수 있는 최대 가속도(m/s², 질량에 곱한다).")]
+        [SerializeField, Min(1f)] private float _dragMaxAcceleration = 25f;
+
+        [Tooltip("[TEMP] 관절이 수직으로 낼 수 있는 최대 가속도(m/s², 질량에 곱한다). 중력(9.81)보다 작아 한쪽 끝만 들려 바닥에 질질 끌리고, 난간 밖으로 빠지면 아래로 떨어지며 플레이어를 당긴다.")]
+        [SerializeField, Min(0f)] private float _dragVerticalMaxAcceleration = 6f;
 
         [Tooltip("[TEMP] 끄는 동안 가구 회전 감쇠. 매달린 가구가 팽이처럼 돌지 않게 한다.")]
         [SerializeField, Min(0f)] private float _dragAngularDamping = 1.5f;
 
-        [Tooltip("[TEMP] 문 점이 입에서 이 거리(m)보다 벌어진 채(벽·문틀에 걸림) 아래 시간이 지나면 놓친다.")]
-        [SerializeField, Min(0.1f)] private float _dragBreakDistance = 1f;
+        [Tooltip("[TEMP] 끌기 반작용 계산에 쓰는 플레이어 유효 질량(kg). 가구가 무거울수록 플레이어가 가구에 더 강하게 끌려간다.")]
+        [SerializeField, Min(1f)] private float _dragPlayerMass = 20f;
 
-        [Tooltip("[TEMP] 위 거리를 넘은 채 버티는 시간(초).")]
-        [SerializeField, Min(0f)] private float _dragBreakSeconds = 0.4f;
+        [Tooltip("[TEMP] 입과 문 점 사이의 수평 여유(m). 이 안에서는 일반 이동을 방해하지 않는다.")]
+        [SerializeField, Min(0f)] private float _dragTetherSlack = 0.08f;
+
+        [Tooltip("[TEMP] 입과 문 점 사이의 최대 수평 거리(m). 벽에 걸리거나 가구가 밀리면 플레이어가 이 거리 안으로 딸려온다(자동으로 놓치지 않는다).")]
+        [SerializeField, Min(0.05f)] private float _dragTetherMaxDistance = 0.25f;
+
+        [Tooltip("[TEMP] 수평 여유를 넘겼을 때 가구 쪽으로 플레이어를 당기는 반응 강도(1/s, 질량비 반영).")]
+        [SerializeField, Min(0f)] private float _dragPlayerPullStiffness = 28f;
+
+        [Tooltip("[TEMP] 문 점이 입보다 이 높이(m) 넘게 올라가면(리프트·충격·난간 추락) 플레이어도 위로 매달려 끌려간다.")]
+        [SerializeField, Min(0f)] private float _dragVerticalUpSlack = 0.35f;
+
+        [Tooltip("[TEMP] 공중·점프 중 입이 문 점보다 이 높이(m) 넘게 올라가지 못하게 아래로 당긴다.")]
+        [SerializeField, Min(0f)] private float _dragVerticalDownSlack = 0.25f;
 
         [Header("가치 — 가구 자동 가격 [TEMP]")]
         [Tooltip("[TEMP] 가구 점유 용량이 이 값 이하면 $2, 다음 값 이하면 $3, 최대 용량 이하면 $5, 넘으면(끄는 가구) $10.")]
@@ -123,15 +141,21 @@ namespace GhostHunter.Gameplay.Loot
         public float SpitUpwardSpeed => _spitUpwardSpeed;
         public float ValuableSpitDistance => _valuableSpitDistance;
         public float SpitServerMinInterval => _spitServerMinInterval;
-        public float MouthHeight => _mouthHeight;
+        public float MouthBelowEyes => _mouthBelowEyes;
+        public float MouthMinHeight => _mouthMinHeight;
         public float MouthForward => _mouthForward;
         public float DragSnapSeconds => _dragSnapSeconds;
         public float DragStiffness => _dragStiffness;
         public float DragDampingRatio => _dragDampingRatio;
         public float DragMaxAcceleration => _dragMaxAcceleration;
+        public float DragVerticalMaxAcceleration => _dragVerticalMaxAcceleration;
         public float DragAngularDamping => _dragAngularDamping;
-        public float DragBreakDistance => _dragBreakDistance;
-        public float DragBreakSeconds => _dragBreakSeconds;
+        public float DragPlayerMass => _dragPlayerMass;
+        public float DragTetherSlack => _dragTetherSlack;
+        public float DragTetherMaxDistance => Mathf.Max(_dragTetherSlack, _dragTetherMaxDistance);
+        public float DragPlayerPullStiffness => _dragPlayerPullStiffness;
+        public float DragVerticalUpSlack => _dragVerticalUpSlack;
+        public float DragVerticalDownSlack => _dragVerticalDownSlack;
         public int PriceTwoMaxCapacity => _priceTwoMaxCapacity;
         public int PriceThreeMaxCapacity => Mathf.Max(_priceTwoMaxCapacity, _priceThreeMaxCapacity);
         public float ShoveMaxDistance => _shoveMaxDistance;

@@ -77,10 +77,12 @@ namespace GhostHunter.DebugTools
             ("굴착 스킬  (MoleBurrowSettings)", "굴착", typeof(MoleBurrowController)),
             ("탐지 스킬  (DetectionSkillSettings)", "탐지", typeof(DetectionSkillController)),
             ("입 운반 · 밀치기  (MouthCarrySettings)", "입", typeof(GhostHunter.Gameplay.Loot.PlayerMouth)),
-            ("정신력  (SanitySystemSettings)", "정신력", typeof(SanityNetworkState)),
+            ("HP · 죽음  (SanitySystemSettings)", "HP", typeof(SanityNetworkState)),
+            ("부활 의식  (RevivalRitualSettings)", "부활", typeof(GhostHunter.Gameplay.Revival.RevivalRitual)),
             ("스태미나  (StaminaSettings)", "스태미나", typeof(PlayerStamina)),
             ("캐릭터 애니메이션  (PlayerCharacterAnimationSettings)", "애니", typeof(PlayerCharacterAnimator)),
             ("스테이지 조명  (StageLightingSettings)", "조명", typeof(StageLightingController)),
+            ("카지노  (CasinoSettings)", "카지노", typeof(GhostHunter.Gameplay.Casino.CasinoLobbyManager)),
         };
 
         private const BindingFlags FieldFlags =

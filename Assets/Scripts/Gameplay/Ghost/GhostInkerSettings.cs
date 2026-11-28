@@ -1,3 +1,4 @@
+using GhostHunter.Gameplay.Sanity;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Ghost
@@ -25,8 +26,8 @@ namespace GhostHunter.Gameplay.Ghost
         [SerializeField] private bool _commandDontTouchFurniture = true;
         [Tooltip("[TEMP IK-7] 글씨를 '전부 닦는' 데 필요한 대걸레 좌클릭 횟수.")]
         [SerializeField, Range(1, 30)] private int _writingWipeStrokes = 6;
-        [Tooltip("[TEMP IK-5] 닦지 않고 명령을 어기면 깎는 개인 정신력. 원문 '10%' 를 0~100 척도의 10 으로 해석했다.")]
-        [SerializeField, Range(0, 100)] private int _violationSanityDecrease = 10;
+        [Tooltip("닦지 않고 명령을 어기면 적용하는 HP 공격 등급(death-system.md §2.3 · 2026-11-29 확정). 기본 Weak(-20 HP).")]
+        [SerializeField] private GhostAttackTier _violationDamageTier = GhostAttackTier.Weak;
         [Tooltip("[TEMP IK-4·13] 글씨를 '발견'하는 최대 거리(m). 발견한 플레이어만 그 명령을 지켜야 한다.")]
         [SerializeField, Min(1f)] private float _discoverDistance = 8f;
         [Tooltip("[TEMP IK-4·13] 카메라 정면에서 글씨 중심까지 이 각도(도) 안이면 발견으로 본다.")]
@@ -92,12 +93,8 @@ namespace GhostHunter.Gameplay.Ghost
         [SerializeField, Min(0.1f)] private float _doorPeekScratchSeconds = 2f;
         [Tooltip("눈 맞춤: 카메라 정면 이 각도(도) 안에 귀신 얼굴. 원문 15°.")]
         [SerializeField, Range(1f, 60f)] private float _eyeContactAngle = 15f;
-        [Tooltip("눈 맞춤: 그 상태가 이 시간(초) 이상. 원문 0.3초.")]
+        [Tooltip("눈 맞춤: 그 상태가 이 시간(초) 이상. 원문 0.3초. HP 피해 없음(2026-11-29 확정).")]
         [SerializeField, Min(0f)] private float _eyeContactSeconds = 0.3f;
-        [Tooltip("눈이 마주치면 깎는 개인 정신력. 원문 −5.")]
-        [SerializeField, Range(0, 100)] private int _eyeContactSanityDecrease = 5;
-        [Tooltip("문 앞에서 'I SEE YOU' 글씨를 발견하면 깎는 개인 정신력. 원문 −3.")]
-        [SerializeField, Range(0, 100)] private int _doorWritingSanityDecrease = 3;
 
         [Header("현상 2 · 벽에 저절로 써지는 글씨 (§5 — 2026-11-16 귀신 모습 없앰)")]
         [Tooltip("플레이어가 방(집 안)에 있을 때 판정마다 발생 확률. 원문 30%.")]
@@ -118,7 +115,7 @@ namespace GhostHunter.Gameplay.Ghost
 
         public float InkerCheckInterval => _inkerCheckInterval;
         public int WritingWipeStrokes => Mathf.Clamp(_writingWipeStrokes, 1, 255);
-        public int ViolationSanityDecrease => _violationSanityDecrease;
+        public GhostAttackTier ViolationDamageTier => _violationDamageTier;
         public float DiscoverDistance => _discoverDistance;
         public float DiscoverAngle => _discoverAngle;
         public float TurnAroundWindowSeconds => _turnAroundWindowSeconds;
@@ -147,8 +144,6 @@ namespace GhostHunter.Gameplay.Ghost
         public float DoorPeekTiltDegrees => _doorPeekTiltDegrees;
         public float EyeContactAngle => _eyeContactAngle;
         public float EyeContactSeconds => _eyeContactSeconds;
-        public int EyeContactSanityDecrease => _eyeContactSanityDecrease;
-        public int DoorWritingSanityDecrease => _doorWritingSanityDecrease;
 
         public float WallWritingChance => _wallWritingChance;
         public int WallWritingMaxCount => _wallWritingMaxCount;

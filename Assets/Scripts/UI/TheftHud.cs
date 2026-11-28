@@ -12,8 +12,8 @@ namespace GhostHunter.UI
     /// 같은 자리에 "입 안 공간 부족"(1.0 의 "E 훔치기" 자리 — 오른쪽 378·아래 161 여백, 높이 50).</item>
     /// <item>화면 중앙 하단에 입 안 용량 게이지 — 재물 개수가 아니라 "사용 용량 / 최대 용량"을 연속으로 채운다
     /// (배경 #5e5e5e, 채움 #FFFFFF). 입이 비어 있고 조준한 재물도 없으면 숨긴다.</item>
-    /// <item>반출 구역에 재물을 뱉어 정산되면 화면 가운데 아래에 "+ n$"(#54d6ad)와 화면 테두리 2초 빛(#c2fcf3) —
-    /// 전역 셰이더 값을 넣으면 <see cref="TheftRecoveryGlowFeature"/> 가 그린다.</item>
+    /// <item>반출 구역에 재물을 뱉어 정산되면 화면 가운데 아래에 "+ n$"(#54d6ad) 수입 알림을 띄운다
+    /// (HP 개편 2026-11-29로 반출 시 회복·테두리 빛은 제거했다).</item>
     /// </list>
     /// 폰트는 원문 Noto Sans KR Bold 지만 저장소에 폰트 에셋이 없어 [TEMP] 기본 폰트 굵게로 쓴다.
     /// </summary>
@@ -44,7 +44,6 @@ namespace GhostHunter.UI
         private float _stolenAt = float.NegativeInfinity;
         private float _rejectedAt = float.NegativeInfinity;
         private bool _subscribed;
-        private bool _glowActive;
 
         /// <summary>테스트·디버그용 — 지금 물기 안내가 보이는가.</summary>
         public bool IsPromptVisible => _prompt != null && _prompt.activeSelf;
@@ -75,12 +74,10 @@ namespace GhostHunter.UI
         private void OnDisable()
         {
             Unsubscribe();
-            ClearGlow();
         }
 
         private void OnDestroy()
         {
-            ClearGlow();
             _ui.Dispose();
         }
 
@@ -90,7 +87,6 @@ namespace GhostHunter.UI
             if (!local)
             {
                 Unsubscribe();
-                ClearGlow();
                 if (_canvas != null && _canvas.gameObject.activeSelf)
                     _canvas.gameObject.SetActive(false);
                 return;
@@ -181,18 +177,6 @@ namespace GhostHunter.UI
                 _priceRect.anchoredPosition = new Vector2(0f,
                     -_settings.PriceOffsetBelowCenter + _settings.PriceRiseAt(elapsed));
             }
-
-            // 가장자리에서 안쪽으로 빛의 폭과 밝기가 선형으로 차오르고, 폭을 유지한 채 선형으로 빠진다.
-            float glow = _settings.GlowIntensityAt(elapsed) * _settings.GlowStrength;
-            if (glow > 0f)
-            {
-                Shader.SetGlobalFloat(TheftRecoveryGlowFeature.IntensityId, glow);
-                Shader.SetGlobalColor(TheftRecoveryGlowFeature.ColorId, _settings.GlowColor);
-                Shader.SetGlobalFloat(TheftRecoveryGlowFeature.EdgeId, _settings.GlowWidthAt(elapsed));
-                _glowActive = true;
-            }
-            else
-                ClearGlow();
         }
 
         private void OnStealConfirmed(int price)
@@ -213,14 +197,6 @@ namespace GhostHunter.UI
             if (_mouth != null)
                 _mouth.LocalBiteRejected -= OnBiteRejected;
             _subscribed = false;
-        }
-
-        private void ClearGlow()
-        {
-            if (!_glowActive)
-                return;
-            Shader.SetGlobalFloat(TheftRecoveryGlowFeature.IntensityId, 0f);
-            _glowActive = false;
         }
 
         private void BuildCanvas()

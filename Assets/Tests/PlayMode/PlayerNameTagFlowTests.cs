@@ -297,6 +297,7 @@ namespace GhostHunter.Tests.PlayMode
             public bool TryConsumeCandle(ulong steamId) => false;
             public bool TryGrantStageReward() => false;
             public bool TryAddShopBalance(int amount) => false;
+            public bool TryAdjustShopBalance(int delta) => false;
             public bool TrySetShopBalanceForDebug(int balance) => false;
             public MemberGear GetMemberGear(ulong steamId) => MemberGear.Starting;
             public bool TryPurchase(ShopItem item) => false;

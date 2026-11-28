@@ -1,3 +1,4 @@
+using GhostHunter.Gameplay.Sanity;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Ghost
@@ -82,6 +83,14 @@ namespace GhostHunter.Gameplay.Ghost
         [SerializeField] private float _catchRadius = 1.4f;
         [SerializeField] private float _catchCooldown = 4f;
         [SerializeField] private float _gravity = 12f;
+
+        [Header("Attack damage tiers (death-system.md §2.3 · 2026-11-29 확정)")]
+        [Tooltip("일반 추격·포획 공격의 피해 등급. 기본·베이스 귀신 = Normal(-35 HP, 3회 피격 사망).")]
+        [SerializeField] private GhostAttackTier _attackDamageTier = GhostAttackTier.Normal;
+        [Tooltip("귀신이 들어가는 것을 목격한 은신처·침대 밑·땅굴 포획의 피해 등급. 기본 Strong(-50 HP, 2회 피격 사망).")]
+        [SerializeField] private GhostAttackTier _witnessedShelterDamageTier = GhostAttackTier.Strong;
+        [Tooltip("공격 애니메이션 재생 시간(초). 이 시간 동안 중복 피해를 막고, 종료 후 3초 무적이 시작된다(death-system.md §2.5).")]
+        [SerializeField, Min(0f)] private float _attackAnimationDuration;
 
         [Tooltip("추격·수색 중 이 거리 안의 닫힌 방문을 직접 연다 (§9.4).")]
         [SerializeField] private float _doorOpenRange = 2.2f;
@@ -252,13 +261,11 @@ namespace GhostHunter.Gameplay.Ghost
         [Tooltip("0이면 구현된 모든 종류. 각 GhostPhenomenonKind 값에 해당하는 비트로 후보를 제한한다.")]
         [SerializeField] private uint _phenomenaCandidateMask;
 
-        [Header("Ghost event witnessed (§6.3 · G-6 해결 — 사용자 확정 2026-08-31)")]
-        [Tooltip("발생한 초자연현상을 '목격'으로 인정하는 최대 거리(m). 어떤 현상이든 이 범위 안에서 " +
-            "각도·가림을 모두 통과한 플레이어만 정신력이 줄어든다(SanitySystemSettings.GhostEventDecrease).")]
+        [Header("Ghost event witness range (레거시 필드 · HP 개편으로 목격 감소 제거)")]
+        [Tooltip("초자연현상 가시 범위 참고 거리(m). HP 개편(2026-11-29) 이후 현상 목격으로 HP가 줄지 않는다.")]
         [SerializeField] private float _phenomenonWitnessDistance = 12f;
 
-        [Tooltip("플레이어 정면 기준 목격 판정 각도(도). 서버는 카메라 피치를 모르므로(SanityWitnessProp과 " +
-            "같은 이유) 수평(요) 방향만 본다.")]
+        [Tooltip("플레이어 정면 기준 참고 각도(도).")]
         [SerializeField, Range(1f, 180f)] private float _phenomenonWitnessAngle = 70f;
 
         [Tooltip("목격 판정에 쓰는 플레이어 눈높이(m).")]
@@ -355,6 +362,9 @@ namespace GhostHunter.Gameplay.Ghost
         public float GazeCatchFarRadius => _gazeCatchFarRadius;
         public float GazeCatchNearRadius => _gazeCatchNearRadius;
         public float CatchCooldown => _catchCooldown;
+        public GhostAttackTier AttackDamageTier => _attackDamageTier;
+        public GhostAttackTier WitnessedShelterDamageTier => _witnessedShelterDamageTier;
+        public float AttackAnimationDuration => _attackAnimationDuration;
         public float Gravity => _gravity;
         public float DoorOpenRange => _doorOpenRange;
         public bool AiExperimentsEnabled => _aiExperimentsEnabled;
@@ -503,6 +513,7 @@ namespace GhostHunter.Gameplay.Ghost
             _reachDistance = Mathf.Max(0.05f, _reachDistance);
             _catchRadius = Mathf.Max(0.1f, _catchRadius);
             _catchCooldown = Mathf.Max(0f, _catchCooldown);
+            _attackAnimationDuration = Mathf.Max(0f, _attackAnimationDuration);
             _gravity = Mathf.Max(0f, _gravity);
             _doorOpenRange = Mathf.Max(0f, _doorOpenRange);
             _gazeFreezeMaxSeconds = Mathf.Max(0.1f, _gazeFreezeMaxSeconds);

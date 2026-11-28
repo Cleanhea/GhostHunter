@@ -2,6 +2,8 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using GhostHunter.Core;
 using GhostHunter.Core.Scenes;
+using GhostHunter.Gameplay.Furniture;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Recovery;
 using UnityEngine;
 
@@ -50,10 +52,12 @@ namespace GhostHunter.Gameplay.Player
 
         private CharacterController _controller;
         private PlatformCarry _platformCarry;
+        private DragTether _dragTether;
 
         // 지금 카메라 피벗 로컬 위치에 얹혀 있는 리프트 보정(자세 높이 상태와 분리해 둔다).
         private Vector3 _appliedPlatformOffset;
         private PlayerStamina _stamina;
+        private PlayerMouth _mouth;
         private ISceneFlow _sceneFlow;
         private bool _sprinting;
         private float _verticalVelocity;
@@ -162,6 +166,7 @@ namespace GhostHunter.Gameplay.Player
             _controller.enabled = wasEnabled;
             _verticalVelocity = 0f;
             _knockbackVelocity = Vector3.zero;
+            _dragTether.Reset();
         }
 
         [Rpc(SendTo.Owner)]
@@ -182,6 +187,7 @@ namespace GhostHunter.Gameplay.Player
             _isProne.Value = prone;
             _verticalVelocity = 0f;
             _knockbackVelocity = Vector3.zero;
+            _dragTether.Reset();
             ApplyPosture(0f, true);
         }
 
@@ -189,7 +195,9 @@ namespace GhostHunter.Gameplay.Player
         {
             _controller = GetComponent<CharacterController>();
             _platformCarry = new PlatformCarry();
+            _dragTether = new DragTether();
             TryGetComponent(out _stamina);
+            TryGetComponent(out _mouth);
             Services.TryGet(out _sceneFlow);
 
             if (_visualBody != null)
@@ -230,6 +238,7 @@ namespace GhostHunter.Gameplay.Player
             {
                 _verticalVelocity = 0f;
                 _knockbackVelocity = Vector3.zero;
+                _dragTether.Reset();
                 // 스태미나는 이 구간에서 진행하지 않으니 반복되는 헐떡임만 끊는다.
                 if (_stamina != null)
                     _stamina.StopBreathing();
@@ -336,10 +345,40 @@ namespace GhostHunter.Gameplay.Player
                 deltaTime);
 
             velocity.y = _verticalVelocity;
+            Vector3 displacement = velocity * deltaTime;
+
+            // 입에 문 큰 가구가 있으면 가구의 물리(벽 막힘·관성·낙하·충격)가 플레이어 이동에도 반작용을 준다.
+            if (_mouth != null && _mouth.Settings != null && _mouth.TryGetDraggedFurniture(out FurnitureGrabTarget dragged))
+            {
+                _dragTether.Apply(
+                    transform.position,
+                    _mouth.MouthOffset,
+                    dragged,
+                    _mouth.Settings,
+                    grounded,
+                    deltaTime,
+                    DragNetworkLeadSeconds(),
+                    ref displacement,
+                    ref _verticalVelocity);
+            }
+            else
+            {
+                _dragTether.Reset();
+            }
 
             // 리프트 승강 발판 위에 서 있으면 발판이 이번 프레임 움직인 만큼 같이 옮겨진다(lift-system.md §6.2).
             // 싣고 가는 이동과 입력·중력 이동의 순서는 PlatformCarry.Move 가 정한다.
-            _platformCarry.Move(_controller, velocity * deltaTime, grounded);
+            _platformCarry.Move(_controller, displacement, grounded);
+        }
+
+        private float DragNetworkLeadSeconds()
+        {
+            if (IsServer || NetworkManager == null || NetworkManager.NetworkConfig == null)
+                return 0f;
+            NetworkTransport transport = NetworkManager.NetworkConfig.NetworkTransport;
+            if (transport == null)
+                return 0f;
+            return transport.GetCurrentRtt(NetworkManager.ServerClientId) * 0.001f;
         }
 
         /// <summary>
@@ -474,6 +513,7 @@ namespace GhostHunter.Gameplay.Player
             _verticalVelocity = 0f;
             _knockbackVelocity = Vector3.zero;
             _platformCarry.Reset();
+            _dragTether.Reset();
         }
     }
 }
