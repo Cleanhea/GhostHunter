@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GhostHunter.Core.Scenes;
 using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Player;
 using GhostHunter.Gameplay.Sanity;
 using GhostHunter.Gameplay.Theft;
 using GhostHunter.UI;
@@ -20,6 +21,41 @@ namespace GhostHunter.Tests.EditMode
     {
         private const string PlayerPrefabPath = "Assets/Prefabs/Player.prefab";
         private const string SanitySettingsPath = "Assets/Settings/Gameplay/SanitySystemSettings_Default.asset";
+        private const string TheftSettingsPath = "Assets/Settings/Gameplay/TheftSettings_Default.asset";
+        private const string StaminaSettingsPath = "Assets/Settings/Gameplay/StaminaSettings_Default.asset";
+
+        [Test]
+        public void 하단_HUD_설정_에셋은_체력_용량_스태미나_영역이_서로_겹치지_않는다()
+        {
+            var sanity = AssetDatabase.LoadAssetAtPath<SanitySystemSettings>(SanitySettingsPath);
+            var theft = AssetDatabase.LoadAssetAtPath<TheftSettings>(TheftSettingsPath);
+            var stamina = AssetDatabase.LoadAssetAtPath<StaminaSettings>(StaminaSettingsPath);
+            Assert.IsNotNull(sanity);
+            Assert.IsNotNull(theft);
+            Assert.IsNotNull(stamina);
+
+            // 실제 카드 외곽 크기(HealthHud·TheftHud·StaminaHud 레이아웃 기준).
+            float healthWidth = 14f + 38f + 12f + sanity.HudBarWidth + 14f;
+            float healthHeight = 10f + Mathf.Max(20f, sanity.HudFontSize * 1.25f) + 6f + sanity.HudBarHeight + 11f;
+            float mouthWidth = 14f + 36f + 12f + theft.GaugeSize.x + 14f;
+            float mouthHeight = 10f + Mathf.Max(20f, theft.GaugeFontSize * 1.35f) + 6f + theft.GaugeSize.y + 11f;
+            float staminaBottom = stamina.BottomMargin - 7f;
+
+            // 중앙 하단: 스태미나 캡슐은 입 안 용량 카드 위쪽에 여유 간격을 두고 놓인다.
+            float mouthTop = theft.GaugeBottomMargin + mouthHeight;
+            Assert.GreaterOrEqual(staminaBottom - mouthTop, 10f,
+                $"스태미나 하단({staminaBottom})이 용량 카드 상단({mouthTop})과 겹치거나 너무 가깝다");
+
+            // 16:9(1920), 4:3(1663), 1:1(1440) 어느 비율에서도 좌측 하단 HP 카드와 중앙 하단 용량 카드가 겹치지 않는다.
+            foreach (float canvasWidth in new[] { 1920f, 1663f, 1440f })
+            {
+                float healthRight = sanity.HudLeftMargin + healthWidth;
+                float mouthLeft = canvasWidth * 0.5f - mouthWidth * 0.5f;
+                Assert.Greater(mouthLeft - healthRight, 100f,
+                    $"캔버스 폭 {canvasWidth}에서 HP 카드 우측({healthRight})과 용량 카드 좌측({mouthLeft}) 간격이 부족하다");
+                Assert.Greater(healthHeight, 40f);
+            }
+        }
 
         [Test]
         public void 정산_기록은_훔친_금액을_싣고_옛_7칸_기록도_읽는다()

@@ -43,6 +43,7 @@ namespace GhostHunter.UI
         private Image _arrowImage;
 
         private Image _equippedIcon;
+        private Text _equippedTitleText;
         private Text _equippedHintText;
 
         private bool _isOpen;
@@ -221,13 +222,27 @@ namespace GhostHunter.UI
 
         private void UpdateEquippedDisplay()
         {
-            _equippedHintText.text = _equippedItem != null && _equippedItem.IsMop
-                ? "대걸레 · 좌클릭 청소\nTab 장비 변경"
-                : _equippedItem != null && _equippedItem.IsDriver
-                    ? "드라이버 · 우클릭 유지 분해/조립\nTab 장비 변경"
-                    : _equippedItem != null && _equippedItem.IsLighter
-                        ? "라이터 · 들고 있는 동안 켜짐\nTab 장비 변경"
-                        : "Tab 장비 선택";
+            if (_equippedItem != null && _equippedItem.IsMop)
+            {
+                _equippedTitleText.text = "대걸레";
+                _equippedHintText.text = "좌클릭 청소";
+            }
+            else if (_equippedItem != null && _equippedItem.IsDriver)
+            {
+                _equippedTitleText.text = "드라이버";
+                _equippedHintText.text = "우클릭 분해/조립";
+            }
+            else if (_equippedItem != null && _equippedItem.IsLighter)
+            {
+                _equippedTitleText.text = "라이터";
+                _equippedHintText.text = "들고 있는 동안 점등";
+            }
+            else
+            {
+                _equippedTitleText.text = "맨손";
+                _equippedHintText.text = "장비 선택";
+            }
+
             if (_equippedItem == null)
             {
                 _equippedIcon.enabled = false;
@@ -402,40 +417,74 @@ namespace GhostHunter.UI
 
         private void BuildEquippedDisplay(Transform parent)
         {
-            GameObject rootObject = new("EquippedDisplay");
-            rootObject.transform.SetParent(parent, false);
-            RectTransform rootRect = rootObject.AddComponent<RectTransform>();
+            Sprite cardSprite = _ui.CreateRoundedRectSprite(64, 12f, "QuickSlotCardRuntime");
+            Sprite borderSprite = _ui.CreateRoundedBorderSprite(64, 12f, 1.6f, "QuickSlotBorderRuntime");
+            Sprite shadowSprite = _ui.CreateSoftShadowSprite(64, 12f, 12f, "QuickSlotShadowRuntime");
+            Sprite keySprite = _ui.CreateRoundedRectSprite(48, 6f, "QuickSlotKeyRuntime");
+            Sprite keyRimSprite = _ui.CreateRoundedBorderSprite(48, 6f, 1.2f, "QuickSlotKeyRimRuntime");
+            Sprite badgeSprite = _ui.CreateRoundedRectSprite(48, 10f, "QuickSlotIconBadgeRuntime");
+            Sprite badgeRimSprite = _ui.CreateRoundedBorderSprite(48, 10f, 1.4f, "QuickSlotIconBadgeRimRuntime");
+
+            // 하단 기준선(28px)·높이(64px)를 HealthHud·MouthGauge 카드와 맞춘다.
+            RectTransform rootRect = HudUiFactory.CreateRect("EquippedDisplay", parent);
             rootRect.anchorMin = new Vector2(1f, 0f);
             rootRect.anchorMax = new Vector2(1f, 0f);
             rootRect.pivot = new Vector2(1f, 0f);
-            rootRect.sizeDelta = new Vector2(72f, 72f);
-            rootRect.anchoredPosition = new Vector2(-24f, 24f);
+            rootRect.sizeDelta = new Vector2(238f, 64f);
+            rootRect.anchoredPosition = new Vector2(-32f, 28f);
 
-            Image background = rootObject.AddComponent<Image>();
-            background.sprite = _circleSprite;
-            background.color = _uiSettings.SlotBaseColor;
-            background.raycastTarget = false;
+            Image shadow = HudUiFactory.CreateSlicedImage("Shadow", rootRect, shadowSprite, HudUiFactory.SoftShadow);
+            HudUiFactory.Stretch(shadow.rectTransform, new Vector2(-12f, -12f), new Vector2(12f, 12f));
 
-            GameObject iconObject = new("Icon");
-            iconObject.transform.SetParent(rootObject.transform, false);
-            RectTransform iconRect = iconObject.AddComponent<RectTransform>();
-            iconRect.anchorMin = Vector2.zero;
-            iconRect.anchorMax = Vector2.one;
-            iconRect.offsetMin = new Vector2(10f, 10f);
-            iconRect.offsetMax = new Vector2(-10f, -10f);
-            _equippedIcon = iconObject.AddComponent<Image>();
+            Image surface = HudUiFactory.CreateSlicedImage("Surface", rootRect, cardSprite, HudUiFactory.CardSurface);
+            HudUiFactory.Stretch(surface.rectTransform);
+
+            Image sheen = HudUiFactory.CreateImage("TopSheen", rootRect, _whiteSprite);
+            sheen.color = HudUiFactory.TopSheen;
+            sheen.rectTransform.anchorMin = new Vector2(0f, 1f);
+            sheen.rectTransform.anchorMax = new Vector2(1f, 1f);
+            sheen.rectTransform.offsetMin = new Vector2(14f, -2f);
+            sheen.rectTransform.offsetMax = new Vector2(-14f, -1f);
+
+            // 좌측 [Tab] 키캡 + 장비명·조작 설명.
+            RectTransform tabKey = HudUiFactory.CreateKeycapBadge("TabKey", rootRect, "TAB", 40f, 22f, 11,
+                keySprite, keyRimSprite, _font, out _);
+            tabKey.anchorMin = tabKey.anchorMax = new Vector2(0f, 1f);
+            tabKey.pivot = new Vector2(0f, 1f);
+            tabKey.anchoredPosition = new Vector2(14f, -11f);
+
+            RectTransform titleArea = HudUiFactory.CreateRect("TitleArea", rootRect);
+            titleArea.anchorMin = new Vector2(0f, 1f);
+            titleArea.anchorMax = new Vector2(1f, 1f);
+            titleArea.offsetMin = new Vector2(62f, -34f);
+            titleArea.offsetMax = new Vector2(-64f, -10f);
+            _equippedTitleText = HudUiFactory.CreateText("EquippedTitle", titleArea, _font, "맨손", 16,
+                TextAnchor.MiddleLeft, HudUiFactory.Paper);
+
+            RectTransform hintArea = HudUiFactory.CreateRect("KeyHintArea", rootRect);
+            hintArea.anchorMin = Vector2.zero;
+            hintArea.anchorMax = Vector2.right;
+            hintArea.offsetMin = new Vector2(14f, 9f);
+            hintArea.offsetMax = new Vector2(-64f, 30f);
+            _equippedHintText = HudUiFactory.CreateText("KeyHint", hintArea, _font, "장비 선택", 13,
+                TextAnchor.MiddleLeft, HudUiFactory.PaperDim, FontStyle.Normal);
+
+            // 우측 장비 아이콘 슬롯.
+            RectTransform iconSlot = HudUiFactory.CreateRect("IconSlot", rootRect);
+            iconSlot.anchorMin = iconSlot.anchorMax = new Vector2(1f, 0.5f);
+            iconSlot.pivot = new Vector2(1f, 0.5f);
+            iconSlot.sizeDelta = new Vector2(44f, 44f);
+            iconSlot.anchoredPosition = new Vector2(-12f, 0f);
+            HudUiFactory.CreateSlicedImage("SlotBg", iconSlot, badgeSprite, new Color(1f, 1f, 1f, 0.06f));
+            HudUiFactory.CreateSlicedImage("SlotRim", iconSlot, badgeRimSprite, new Color(1f, 1f, 1f, 0.14f));
+
+            _equippedIcon = HudUiFactory.CreateImage("Icon", iconSlot, _circleSprite);
+            HudUiFactory.Stretch(_equippedIcon.rectTransform, new Vector2(6f, 6f), new Vector2(-6f, -6f));
             _equippedIcon.preserveAspect = true;
-            _equippedIcon.raycastTarget = false;
             _equippedIcon.enabled = false;
 
-            _equippedHintText = CreateText(rootObject.transform, "KeyHint", 14, TextAnchor.LowerCenter);
-            RectTransform hintRect = (RectTransform)_equippedHintText.transform;
-            hintRect.anchorMin = new Vector2(0f, 0.5f);
-            hintRect.anchorMax = new Vector2(0f, 0.5f);
-            hintRect.pivot = new Vector2(1f, 0.5f);
-            hintRect.anchoredPosition = new Vector2(-12f, 0f);
-            hintRect.sizeDelta = new Vector2(185f, 42f);
-            _equippedHintText.text = "Tab";
+            Image border = HudUiFactory.CreateSlicedImage("Border", rootRect, borderSprite, HudUiFactory.CardBorder);
+            HudUiFactory.Stretch(border.rectTransform);
         }
 
         private Text CreateText(Transform parent, string objectName, int fontSize, TextAnchor alignment)

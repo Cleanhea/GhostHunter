@@ -243,7 +243,7 @@ Player (root)          ← 요(Y) 회전. ClientNetworkTransform이 복제
 | `Gameplay/Player/StaminaSettings.cs` · `Assets/Settings/Gameplay/StaminaSettings_Default.asset` | 소모·회복·탈진·지침·헐떡임·HUD 수치 전부 |
 | `Gameplay/Player/StaminaModel.cs` | 순수 규칙(소모·회복·탈진·지침 배율·헐떡임 판정). `PlayerPosture` 처럼 EditMode 로 직접 검증 |
 | `Gameplay/Player/PlayerStamina.cs` | 소유자 쪽에서 모델을 들고 있고, 헐떡이는 소리를 건다. `NetworkBehaviour`(소유 여부를 알기 위해), **복제 필드·RPC 없음** |
-| `UI/StaminaHud.cs` | 로컬 소유자에게만 화면 아래 가운데 흰색 가로 바를 그린다 |
+| `UI/StaminaHud.cs` | 로컬 소유자에게만 화면 아래 가운데(`BottomMargin = 112px`, 하단 입 안 용량 카드 위쪽 비겹침)에 번개 아이콘 포함 슬림 캡슐 가로 바를 그린다 |
 
 | 규칙 | 내용 |
 |---|---|
@@ -253,7 +253,7 @@ Player (root)          ← 요(Y) 회전. ClientNetworkTransform이 복제
 | 지침 | 총량 대비 `SlowStartRatio` 아래부터 이동 속도가 선형으로 줄어 0 에서 `MinSpeedMultiplier` 배가 된다. **걷기·웅크리기·엎드리기 모두**에 곱해진다(`SpeedModifierSource.Stamina`) |
 | 헐떡임 | `BreathStartRatio` 이하이거나 탈진하면 시작, **탈진이 풀리고** `BreathStopRatio` 이상으로 회복해야 멈춘다(해제 비율이 1이면 탈진 내내 헐떡인다). 소리는 `BreathCue`(비어 있으면 무음)를 `PlayAttached` 로 건다 — **반복(Loop) 큐를 권장**한다. 사망·로딩·정산 중에는 끊는다 |
 | 멈추는 구간 | 정산·로딩(`PlayerMotor` 의 early-return)에서는 스태미나 진행이 멈추고 헐떡임만 끊는다. 메뉴·굴착처럼 이동만 잠긴 구간은 회복이 계속된다 |
-| HUD | 왼쪽부터 채워지는 흰색 바. 가득 차 있으면 `HideDelaySeconds` 뒤 서서히 사라지고, 가득 찬 채 스폰하면 처음부터 숨어 있다. `AlwaysShowBar` 로 항상 표시할 수 있다 |
+| HUD | 왼쪽부터 채워지는 광택 캡슐 흰색 바(2026-11-29 개편: 하단 입 안 용량 카드와 겹치지 않게 `BottomMargin = 112px`, `BarWidth = 260px` 로 분리하고 번개 아이콘·지침 앰버·탈진 레드 맥동 추가). 가득 차 있으면 `HideDelaySeconds` 뒤 서서히 사라지고, 가득 찬 채 스폰하면 처음부터 숨어 있다. `AlwaysShowBar` 로 항상 표시할 수 있다 |
 
 **복제하지 않는 이유.** 스태미나는 소유자 화면의 바와 소유자 자신의 이동 속도에만 쓰이고 서버는 읽지 않는다. 이동이 소유자
 권위인 것(ADR-0008)의 연장이라 새 `NetworkVariable`·RPC 가 없다. **다른 플레이어·귀신이 헐떡임을 듣게 하려면**

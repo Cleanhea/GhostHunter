@@ -16,45 +16,56 @@ namespace GhostHunter.UI
         private const int CanvasSortingOrder = 150;
         private const float RefreshInterval = 0.2f;
         private static readonly Vector2 ReferenceResolution = new(1920f, 1080f);
-        private const float Margin = 24f;
-        private const float PanelWidth = 320f;
-        private const float Padding = 14f;
-        private const float TitleHeight = 28f;
-        private const float RowHeight = 26f;
+        private const float Margin = 28f;
+        private const float PanelWidth = 312f;
+        private const float PaddingX = 16f;
+        private const float PaddingTop = 14f;
+        private const float PaddingBottom = 14f;
+        private const float TitleHeight = 24f;
+        private const float DividerGap = 10f;
+        private const float RowHeight = 24f;
         private const float BarHeight = 8f;
-        private const float RowSpacing = 10f;
+        private const float RowSpacing = 12f;
+        private const float FillLerpSpeed = 10f;
 
-        private static readonly Color PanelColor = new(0f, 0f, 0f, 0.55f);
-        private static readonly Color TextColor = new(0.92f, 0.92f, 0.92f, 1f);
-        private static readonly Color BarBackColor = new(1f, 1f, 1f, 0.15f);
-        private static readonly Color BarColor = new(0.35f, 0.75f, 1f, 1f);
-        private static readonly Color DoneColor = new(0.45f, 0.95f, 0.45f, 1f);
+        private static readonly Color BarColor = new(0.36f, 0.78f, 1f, 1f);
+        private static readonly Color DoneColor = HudUiFactory.CashMint;
 
+        private readonly HudUiFactory _ui = new();
         private ICleaningService _cleaning;
         private Canvas _canvas;
         private GameObject _panel;
+        private Image _cardBorder;
+        private Image _statusPillBg;
+        private Text _statusPillText;
         private Row _stainRow;
         private Row _furnitureRow;
         private float _refreshRemaining;
+        private bool _allCompleteShown;
+        private bool _statusInitialized;
 
         private sealed class Row
         {
+            public Image Icon;
             public Text Value;
             public RectTransform Fill;
             public Image FillImage;
             public int ShownDone = -1;
             public int ShownTotal = -1;
-        }
-
-        private void OnDestroy()
-        {
-            if (_canvas != null)
-                Destroy(_canvas.gameObject);
+            public float TargetRatio;
+            public float DisplayedRatio;
+            public bool RatioInitialized;
         }
 
         private void Update()
         {
-            _refreshRemaining -= Time.unscaledDeltaTime;
+            float dt = Time.unscaledDeltaTime;
+            if (_stainRow != null)
+                StepFill(_stainRow, dt);
+            if (_furnitureRow != null)
+                StepFill(_furnitureRow, dt);
+
+            _refreshRemaining -= dt;
             if (_refreshRemaining > 0f)
                 return;
 
@@ -71,117 +82,219 @@ namespace GhostHunter.UI
                 return;
 
             CleaningTaskProgress progress = _cleaning.TaskProgress;
-            Apply(_stainRow, progress.CleanedStains, progress.TotalStains);
-            Apply(_furnitureRow, progress.DeliveredFurniture, progress.TotalFurniture);
+            bool stainsDone = Apply(_stainRow, progress.CleanedStains, progress.TotalStains);
+            bool furnitureDone = Apply(_furnitureRow, progress.DeliveredFurniture, progress.TotalFurniture);
+            bool allComplete = (progress.TotalStains > 0 || progress.TotalFurniture > 0)
+                && (progress.TotalStains == 0 || stainsDone)
+                && (progress.TotalFurniture == 0 || furnitureDone);
+
+            if (!_statusInitialized || _allCompleteShown != allComplete)
+            {
+                _statusInitialized = true;
+                _allCompleteShown = allComplete;
+                _statusPillText.text = allComplete ? "완료" : "진행 중";
+                _statusPillText.color = allComplete ? DoneColor : HudUiFactory.HeadlampGlow;
+                _statusPillBg.color = allComplete
+                    ? new Color(0.33f, 0.84f, 0.68f, 0.18f)
+                    : new Color(1f, 0.79f, 0.60f, 0.14f);
+                _cardBorder.color = allComplete
+                    ? new Color(0.33f, 0.84f, 0.68f, 0.45f)
+                    : HudUiFactory.CardBorder;
+            }
         }
 
-        private static void Apply(Row row, int done, int total)
+        private void OnDestroy() => _ui.Dispose();
+
+        private static bool Apply(Row row, int done, int total)
         {
+            bool complete = total > 0 && done >= total;
             if (row.ShownDone == done && row.ShownTotal == total)
-                return;
+                return complete;
 
             row.ShownDone = done;
             row.ShownTotal = total;
-            bool complete = total > 0 && done >= total;
             row.Value.text = total > 0 ? $"{done} / {total}" : "-";
-            row.Value.color = complete ? DoneColor : TextColor;
-            row.Fill.anchorMax = new Vector2(CleaningTaskProgress.Ratio(done, total), 1f);
+            row.Value.color = complete ? DoneColor : HudUiFactory.Paper;
             row.FillImage.color = complete ? DoneColor : BarColor;
+            row.Icon.color = complete ? DoneColor : HudUiFactory.PaperDim;
+            row.TargetRatio = CleaningTaskProgress.Ratio(done, total);
+            if (!row.RatioInitialized)
+            {
+                row.RatioInitialized = true;
+                row.DisplayedRatio = row.TargetRatio;
+                row.Fill.anchorMax = new Vector2(row.DisplayedRatio, 1f);
+            }
+            return complete;
+        }
+
+        private static void StepFill(Row row, float deltaTime)
+        {
+            if (!row.RatioInitialized || Mathf.Approximately(row.DisplayedRatio, row.TargetRatio))
+                return;
+
+            row.DisplayedRatio = Mathf.Lerp(row.DisplayedRatio, row.TargetRatio,
+                1f - Mathf.Exp(-FillLerpSpeed * deltaTime));
+            if (Mathf.Abs(row.DisplayedRatio - row.TargetRatio) < 0.002f)
+                row.DisplayedRatio = row.TargetRatio;
+            row.Fill.anchorMax = new Vector2(row.DisplayedRatio, 1f);
         }
 
         private void BuildCanvas()
         {
-            GameObject canvasObject = new("CleaningProgressCanvas");
-            canvasObject.transform.SetParent(transform, false);
-            _canvas = canvasObject.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.overrideSorting = true;
-            _canvas.sortingOrder = CanvasSortingOrder;
+            _canvas = _ui.CreateCanvas("CleaningProgressCanvas", transform, CanvasSortingOrder, ReferenceResolution);
+            Font font = HudUiFactory.DefaultFont;
 
-            CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = ReferenceResolution;
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            Sprite cardSprite = _ui.CreateRoundedRectSprite(64, 12f, "CleaningCardRuntime");
+            Sprite borderSprite = _ui.CreateRoundedBorderSprite(64, 12f, 1.6f, "CleaningBorderRuntime");
+            Sprite shadowSprite = _ui.CreateSoftShadowSprite(64, 12f, 12f, "CleaningShadowRuntime");
+            Sprite trackSprite = _ui.CreateGlossBarSprite(48, 16, 6f, "CleaningTrackRuntime", verticalGloss: false);
+            Sprite fillSprite = _ui.CreateGlossBarSprite(48, 16, 6f, "CleaningFillRuntime", verticalGloss: true);
+            Sprite chipSprite = _ui.CreateRoundedRectSprite(32, 7f, "CleaningChipRuntime");
+            Sprite whiteSprite = _ui.CreateWhiteSprite("CleaningWhiteRuntime");
+            Sprite sparkleSprite = _ui.CreateSparkleIconSprite(48, "CleaningSparkleRuntime");
+            Sprite crateSprite = _ui.CreateCrateIconSprite(48, "CleaningCrateRuntime");
 
-            float rowBlock = RowHeight + BarHeight;
-            float height = Padding * 2f + TitleHeight + RowSpacing + rowBlock * 2f + RowSpacing;
+            float rowBlock = RowHeight + 4f + BarHeight;
+            float height = PaddingTop + TitleHeight + DividerGap + rowBlock * 2f + RowSpacing + PaddingBottom;
 
-            _panel = new GameObject("CleaningProgressPanel");
-            _panel.transform.SetParent(_canvas.transform, false);
-            RectTransform panelRect = _panel.AddComponent<RectTransform>();
+            RectTransform panelRect = HudUiFactory.CreateRect("CleaningProgressPanel", _canvas.transform);
             panelRect.anchorMin = new Vector2(0f, 1f);
             panelRect.anchorMax = new Vector2(0f, 1f);
             panelRect.pivot = new Vector2(0f, 1f);
             panelRect.sizeDelta = new Vector2(PanelWidth, height);
             panelRect.anchoredPosition = new Vector2(Margin, -Margin);
-            Image background = _panel.AddComponent<Image>();
-            background.color = PanelColor;
-            background.raycastTarget = false;
+            _panel = panelRect.gameObject;
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            float y = -Padding;
-            CreateText("Title", "청소 진행도", font, 20, FontStyle.Bold, TextAnchor.MiddleLeft, y, TitleHeight);
-            y -= TitleHeight + RowSpacing;
-            _stainRow = CreateRow("Stains", "얼룩 닦기 (대걸레)", font, y);
+            Image shadow = HudUiFactory.CreateSlicedImage("Shadow", panelRect, shadowSprite, HudUiFactory.SoftShadow);
+            HudUiFactory.Stretch(shadow.rectTransform, new Vector2(-12f, -12f), new Vector2(12f, 12f));
+
+            Image surface = HudUiFactory.CreateSlicedImage("Surface", panelRect, cardSprite, HudUiFactory.CardSurface);
+            HudUiFactory.Stretch(surface.rectTransform);
+
+            // 상단 헤드램프 앰버 포인트 바.
+            Image topAccent = HudUiFactory.CreateImage("TopAccent", panelRect, whiteSprite);
+            topAccent.color = new Color(1f, 0.79f, 0.60f, 0.45f);
+            topAccent.rectTransform.anchorMin = new Vector2(0f, 1f);
+            topAccent.rectTransform.anchorMax = new Vector2(1f, 1f);
+            topAccent.rectTransform.offsetMin = new Vector2(14f, -2.5f);
+            topAccent.rectTransform.offsetMax = new Vector2(-14f, -0.5f);
+
+            float y = -PaddingTop;
+            CreateAnchoredText("Title", panelRect, "청소 진행도", font, 17, FontStyle.Bold,
+                TextAnchor.MiddleLeft, HudUiFactory.Paper, PaddingX, -PaddingX - 66f, y, TitleHeight);
+
+            // 우상단 상태 칩("진행 중" / "완료").
+            RectTransform pillRect = HudUiFactory.CreateRect("StatusPill", panelRect);
+            pillRect.anchorMin = new Vector2(1f, 1f);
+            pillRect.anchorMax = new Vector2(1f, 1f);
+            pillRect.pivot = new Vector2(1f, 1f);
+            pillRect.sizeDelta = new Vector2(58f, 20f);
+            pillRect.anchoredPosition = new Vector2(-PaddingX, y - 2f);
+            _statusPillBg = HudUiFactory.CreateSlicedImage("Bg", pillRect, chipSprite, new Color(1f, 0.79f, 0.60f, 0.14f));
+            _statusPillText = HudUiFactory.CreateText("Label", pillRect, font, "진행 중", 12,
+                TextAnchor.MiddleCenter, HudUiFactory.HeadlampGlow, FontStyle.Bold, addShadow: false);
+
+            // 구분선.
+            y -= TitleHeight + 4f;
+            Image divider = HudUiFactory.CreateImage("Divider", panelRect, whiteSprite);
+            divider.color = new Color(1f, 1f, 1f, 0.08f);
+            divider.rectTransform.anchorMin = new Vector2(0f, 1f);
+            divider.rectTransform.anchorMax = new Vector2(1f, 1f);
+            divider.rectTransform.offsetMin = new Vector2(PaddingX, y - 1f);
+            divider.rectTransform.offsetMax = new Vector2(-PaddingX, y);
+
+            y -= DividerGap - 4f;
+            _stainRow = CreateRow(panelRect, "Stains", "얼룩 닦기", sparkleSprite, trackSprite, fillSprite, font, y);
             y -= rowBlock + RowSpacing;
-            _furnitureRow = CreateRow("Delivery", "물품 반출 (드릴카 옆)", font, y);
+            _furnitureRow = CreateRow(panelRect, "Delivery", "물품 반출", crateSprite, trackSprite, fillSprite, font, y);
+
+            _cardBorder = HudUiFactory.CreateSlicedImage("Border", panelRect, borderSprite, HudUiFactory.CardBorder);
+            HudUiFactory.Stretch(_cardBorder.rectTransform);
         }
 
-        private Row CreateRow(string name, string label, Font font, float y)
+        private static Row CreateRow(
+            RectTransform parent,
+            string name,
+            string label,
+            Sprite iconSprite,
+            Sprite trackSprite,
+            Sprite fillSprite,
+            Font font,
+            float y)
         {
-            CreateText(name + "Label", label, font, 17, FontStyle.Normal, TextAnchor.MiddleLeft, y, RowHeight);
-            Text value = CreateText(name + "Value", "-", font, 17, FontStyle.Bold, TextAnchor.MiddleRight, y,
-                RowHeight);
+            Image icon = HudUiFactory.CreateImage(name + "Icon", parent, iconSprite);
+            icon.preserveAspect = true;
+            icon.color = HudUiFactory.PaperDim;
+            RectTransform iconRect = icon.rectTransform;
+            iconRect.anchorMin = new Vector2(0f, 1f);
+            iconRect.anchorMax = new Vector2(0f, 1f);
+            iconRect.pivot = new Vector2(0f, 1f);
+            iconRect.sizeDelta = new Vector2(16f, 16f);
+            iconRect.anchoredPosition = new Vector2(PaddingX, y - 4f);
 
-            RectTransform back = CreateRect(name + "Bar", _panel.transform);
+            CreateAnchoredText(name + "Label", parent, label, font, 15, FontStyle.Bold,
+                TextAnchor.MiddleLeft, HudUiFactory.PaperDim, PaddingX + 22f, -PaddingX - 68f, y, RowHeight);
+            Text value = CreateAnchoredText(name + "Value", parent, "-", font, 15, FontStyle.Bold,
+                TextAnchor.MiddleRight, HudUiFactory.Paper, PaddingX + 22f, -PaddingX, y, RowHeight);
+
+            RectTransform back = HudUiFactory.CreateRect(name + "Bar", parent);
             back.anchorMin = new Vector2(0f, 1f);
             back.anchorMax = new Vector2(1f, 1f);
             back.pivot = new Vector2(0.5f, 1f);
-            back.offsetMin = new Vector2(Padding, y - RowHeight - BarHeight);
-            back.offsetMax = new Vector2(-Padding, y - RowHeight);
+            back.offsetMin = new Vector2(PaddingX, y - RowHeight - 4f - BarHeight);
+            back.offsetMax = new Vector2(-PaddingX, y - RowHeight - 4f);
             Image backImage = back.gameObject.AddComponent<Image>();
-            backImage.color = BarBackColor;
+            backImage.sprite = trackSprite;
+            backImage.type = Image.Type.Sliced;
+            backImage.color = HudUiFactory.TrackSurface;
             backImage.raycastTarget = false;
 
-            // 채움은 가로 앵커 비율로 늘린다 — 스프라이트 없이 Filled 이미지를 쓸 수 없어서다.
-            RectTransform fill = CreateRect("Fill", back);
+            Image fillImage = HudUiFactory.CreateSlicedImage("Fill", back, fillSprite, BarColor);
+            RectTransform fill = fillImage.rectTransform;
             fill.anchorMin = Vector2.zero;
             fill.anchorMax = new Vector2(0f, 1f);
             fill.offsetMin = Vector2.zero;
             fill.offsetMax = Vector2.zero;
-            Image fillImage = fill.gameObject.AddComponent<Image>();
-            fillImage.color = BarColor;
-            fillImage.raycastTarget = false;
 
-            return new Row { Value = value, Fill = fill, FillImage = fillImage };
+            return new Row { Icon = icon, Value = value, Fill = fill, FillImage = fillImage };
         }
 
-        private Text CreateText(string name, string content, Font font, int size, FontStyle style,
-            TextAnchor alignment, float y, float height)
+        private static Text CreateAnchoredText(
+            string name,
+            RectTransform parent,
+            string content,
+            Font font,
+            int size,
+            FontStyle style,
+            TextAnchor alignment,
+            Color color,
+            float left,
+            float right,
+            float y,
+            float height)
         {
-            RectTransform rect = CreateRect(name, _panel.transform);
+            RectTransform rect = HudUiFactory.CreateRect(name, parent);
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
-            rect.offsetMin = new Vector2(Padding, y - height);
-            rect.offsetMax = new Vector2(-Padding, y);
+            rect.offsetMin = new Vector2(left, y - height);
+            rect.offsetMax = new Vector2(right, y);
+
             Text text = rect.gameObject.AddComponent<Text>();
             text.font = font;
             text.fontSize = size;
             text.fontStyle = style;
             text.alignment = alignment;
-            text.color = TextColor;
+            text.color = color;
             text.text = content;
             text.raycastTarget = false;
-            return text;
-        }
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
 
-        private static RectTransform CreateRect(string name, Transform parent)
-        {
-            GameObject child = new(name);
-            child.transform.SetParent(parent, false);
-            return child.AddComponent<RectTransform>();
+            Shadow shadow = rect.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            shadow.effectDistance = new Vector2(1f, -1.2f);
+            return text;
         }
     }
 }

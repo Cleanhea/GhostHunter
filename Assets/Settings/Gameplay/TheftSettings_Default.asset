@@ -21,8 +21,8 @@ MonoBehaviour:
   _promptFontSize: 20
   _gaugeBackground: {r: 0.36862746, g: 0.36862746, b: 0.36862746, a: 1}
   _gaugeFill: {r: 1, g: 1, b: 1, a: 1}
-  _gaugeSize: {x: 360, y: 12}
-  _gaugeBottomMargin: 64
+  _gaugeSize: {x: 320, y: 14}
+  _gaugeBottomMargin: 28
   _gaugeFontSize: 16
   _noSpaceFlashSeconds: 1
   _priceColor: {r: 0.32941177, g: 0.8392157, b: 0.6784314, a: 1}

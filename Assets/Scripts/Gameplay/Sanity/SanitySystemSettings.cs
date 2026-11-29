@@ -36,31 +36,31 @@ namespace GhostHunter.Gameplay.Sanity
 
         [Header("Player HP HUD (좌측 하단 개인 HP 바 · 2026-11-29 확정)")]
         [Tooltip("HP 바 가로 폭(px, 1920×1080 기준).")]
-        [SerializeField, Min(40f)] private float _hudBarWidth = 280f;
+        [SerializeField, Min(40f)] private float _hudBarWidth = 244f;
         [Tooltip("HP 바 세로 높이(px).")]
-        [SerializeField, Min(6f)] private float _hudBarHeight = 20f;
+        [SerializeField, Min(6f)] private float _hudBarHeight = 14f;
         [Tooltip("화면 왼쪽 가장자리 여백(px).")]
-        [SerializeField, Min(0f)] private float _hudLeftMargin = 36f;
+        [SerializeField, Min(0f)] private float _hudLeftMargin = 32f;
         [Tooltip("화면 아래쪽 가장자리 여백(px).")]
-        [SerializeField, Min(0f)] private float _hudBottomMargin = 36f;
+        [SerializeField, Min(0f)] private float _hudBottomMargin = 28f;
         [Tooltip("HP 수치 텍스트 크기(px).")]
-        [SerializeField, Range(10, 40)] private int _hudFontSize = 18;
+        [SerializeField, Range(10, 40)] private int _hudFontSize = 17;
         [Tooltip("평소 HP 바 색.")]
-        [SerializeField] private Color _hudFillColor = new(0.86f, 0.22f, 0.24f, 1f);
+        [SerializeField] private Color _hudFillColor = new(0.88f, 0.23f, 0.26f, 1f);
         [Tooltip("저체력 구간 HP 바 색.")]
-        [SerializeField] private Color _hudLowHealthColor = new(1f, 0.16f, 0.16f, 1f);
+        [SerializeField] private Color _hudLowHealthColor = new(1f, 0.18f, 0.20f, 1f);
         [Tooltip("저체력 경고 색상·맥동이 시작되는 비율(0~1).")]
         [SerializeField, Range(0f, 1f)] private float _hudLowHealthRatio = 0.35f;
         [Tooltip("피격 시 뒤따라 줄어드는 잔상 바 색.")]
-        [SerializeField] private Color _hudTrailColor = new(1f, 0.78f, 0.35f, 0.9f);
+        [SerializeField] private Color _hudTrailColor = new(0.98f, 0.77f, 0.34f, 0.92f);
         [Tooltip("피격 후 잔상 바가 줄어들기 시작할 때까지 대기(초).")]
         [SerializeField, Min(0f)] private float _hudTrailDelaySeconds = 0.25f;
         [Tooltip("잔상 바가 현재 HP까지 줄어드는 속도(비율/초).")]
         [SerializeField, Min(0.1f)] private float _hudTrailSpeed = 1.4f;
         [Tooltip("피격 직후 바가 번쩍이는 시간(초).")]
         [SerializeField, Min(0f)] private float _hudDamageFlashSeconds = 0.22f;
-        [Tooltip("HP 바 배경 색.")]
-        [SerializeField] private Color _hudBackgroundColor = new(0.08f, 0.08f, 0.1f, 0.72f);
+        [Tooltip("HP 카드 배경 색.")]
+        [SerializeField] private Color _hudBackgroundColor = new(0.055f, 0.068f, 0.098f, 0.86f);
         [Tooltip("HUD 기준 해상도.")]
         [SerializeField] private Vector2 _hudReferenceResolution = new(1920f, 1080f);
 

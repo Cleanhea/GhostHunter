@@ -39,10 +39,10 @@ namespace GhostHunter.Gameplay.Theft
         [SerializeField] private Color _gaugeFill = Color.white;
 
         [Tooltip("[TEMP] 게이지 크기(px, 1080p 기준).")]
-        [SerializeField] private Vector2 _gaugeSize = new(360f, 12f);
+        [SerializeField] private Vector2 _gaugeSize = new(320f, 14f);
 
-        [Tooltip("[TEMP] 게이지 아래 여백(px).")]
-        [SerializeField, Min(0f)] private float _gaugeBottomMargin = 64f;
+        [Tooltip("[TEMP] 게이지 카드 아래 여백(px). 좌측 하단 개인 HP 카드(28px)와 하단 기준선을 맞춘다.")]
+        [SerializeField, Min(0f)] private float _gaugeBottomMargin = 28f;
 
         [Tooltip("[TEMP] 게이지 위 \"사용 / 최대\" 숫자 크기.")]
         [SerializeField, Min(8)] private int _gaugeFontSize = 16;

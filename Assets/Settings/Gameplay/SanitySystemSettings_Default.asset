@@ -20,17 +20,17 @@ MonoBehaviour:
   _strongAttackDamage: 50
   _lethalAttackDamage: 75
   _postAttackInvulnerabilitySeconds: 3
-  _hudBarWidth: 280
-  _hudBarHeight: 20
-  _hudLeftMargin: 36
-  _hudBottomMargin: 36
-  _hudFontSize: 18
-  _hudFillColor: {r: 0.86, g: 0.22, b: 0.24, a: 1}
-  _hudLowHealthColor: {r: 1, g: 0.16, b: 0.16, a: 1}
+  _hudBarWidth: 244
+  _hudBarHeight: 14
+  _hudLeftMargin: 32
+  _hudBottomMargin: 28
+  _hudFontSize: 17
+  _hudFillColor: {r: 0.88, g: 0.23, b: 0.26, a: 1}
+  _hudLowHealthColor: {r: 1, g: 0.18, b: 0.2, a: 1}
   _hudLowHealthRatio: 0.35
-  _hudTrailColor: {r: 1, g: 0.78, b: 0.35, a: 0.9}
+  _hudTrailColor: {r: 0.98, g: 0.77, b: 0.34, a: 0.92}
   _hudTrailDelaySeconds: 0.25
   _hudTrailSpeed: 1.4
   _hudDamageFlashSeconds: 0.22
-  _hudBackgroundColor: {r: 0.08, g: 0.08, b: 0.1, a: 0.72}
+  _hudBackgroundColor: {r: 0.055, g: 0.068, b: 0.098, a: 0.86}
   _hudReferenceResolution: {x: 1920, y: 1080}

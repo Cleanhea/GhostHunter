@@ -2,7 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using GhostHunter.Gameplay.FurnitureDriver;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Player;
+using GhostHunter.Gameplay.Sanity;
+using GhostHunter.Gameplay.Theft;
 using GhostHunter.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -108,6 +111,109 @@ namespace GhostHunter.Tests.PlayMode
             foreach (Object resource in generated)
                 Assert.IsTrue(resource == null, "HUD가 만든 스프라이트나 텍스처가 남았습니다.");
             Assert.IsTrue(_icon != null && _icon.texture != null, "외부 아이콘은 HUD의 소유가 아닙니다.");
+        }
+
+        [UnityTest]
+        public IEnumerator 하단_HP_용량_스태미나_조준점_청소_HUD는_겹치지_않고_자원을_해제한다()
+        {
+            SanitySystemSettings sanitySettings = CreateSettings<SanitySystemSettings>();
+            TheftSettings theftSettings = CreateSettings<TheftSettings>();
+            MouthCarrySettings mouthSettings = CreateSettings<MouthCarrySettings>();
+            StaminaSettings staminaSettings = CreateSettings<StaminaSettings>();
+
+            // HealthHud 생성·레이아웃 반영.
+            var healthRoot = new GameObject("HealthHudOverlapTest");
+            healthRoot.SetActive(false);
+            _roots.Add(healthRoot);
+            SanityNetworkState sanity = healthRoot.AddComponent<SanityNetworkState>();
+            Set(sanity, "_settings", sanitySettings);
+            HealthHud healthHud = healthRoot.AddComponent<HealthHud>();
+            Set(healthHud, "_health", sanity);
+            healthHud.enabled = false;
+            healthRoot.SetActive(true);
+            typeof(HealthHud).GetMethod("BuildCanvas", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(healthHud, new object[] { sanitySettings, 1f });
+            typeof(HealthHud).GetMethod("ApplyLayoutAndVisuals", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(healthHud, new object[] { sanitySettings, 1f });
+
+            // TheftHud 생성 (PlayerTheft·PlayerMouth 는 비활성 참조 자식에 두어 Awake 배선 에러 없이 UI만 검증).
+            var theftRoot = new GameObject("TheftHudOverlapTest");
+            theftRoot.SetActive(false);
+            _roots.Add(theftRoot);
+            var theftPlayerRef = new GameObject("InactivePlayerReference");
+            theftPlayerRef.SetActive(false);
+            theftPlayerRef.transform.SetParent(theftRoot.transform, false);
+            PlayerTheft playerTheft = theftPlayerRef.AddComponent<PlayerTheft>();
+            Set(playerTheft, "_settings", theftSettings);
+            PlayerMouth playerMouth = theftPlayerRef.AddComponent<PlayerMouth>();
+            Set(playerMouth, "_settings", mouthSettings);
+            TheftHud theftHud = theftRoot.AddComponent<TheftHud>();
+            Set(theftHud, "_theft", playerTheft);
+            Set(theftHud, "_mouth", playerMouth);
+            Set(theftHud, "_settings", theftSettings);
+            theftHud.enabled = false;
+            theftRoot.SetActive(true);
+            typeof(TheftHud).GetMethod("BuildCanvas", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(theftHud, null);
+
+            // StaminaHud 생성.
+            var staminaRoot = new GameObject("StaminaHudOverlapTest");
+            staminaRoot.SetActive(false);
+            _roots.Add(staminaRoot);
+            PlayerStamina playerStamina = staminaRoot.AddComponent<PlayerStamina>();
+            Set(playerStamina, "_settings", staminaSettings);
+            StaminaHud staminaHud = staminaRoot.AddComponent<StaminaHud>();
+            Set(staminaHud, "_stamina", playerStamina);
+            staminaHud.enabled = false;
+            staminaRoot.SetActive(true);
+            typeof(StaminaHud).GetMethod("BuildCanvas", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(staminaHud, new object[] { staminaSettings, 0.5f });
+
+            // CrosshairUI · CleaningProgressHud 도 캔버스 생성 및 자원 해제를 함께 검증한다.
+            var crosshairRoot = new GameObject("CrosshairOverlapTest");
+            crosshairRoot.SetActive(false);
+            _roots.Add(crosshairRoot);
+            CrosshairUI crosshair = crosshairRoot.AddComponent<CrosshairUI>();
+            crosshair.enabled = false;
+            crosshairRoot.SetActive(true);
+
+            var cleaningRoot = new GameObject("CleaningHudOverlapTest");
+            cleaningRoot.SetActive(false);
+            _roots.Add(cleaningRoot);
+            CleaningProgressHud cleaningHud = cleaningRoot.AddComponent<CleaningProgressHud>();
+            cleaningHud.enabled = false;
+            cleaningRoot.SetActive(true);
+            typeof(CleaningProgressHud).GetMethod("BuildCanvas", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(cleaningHud, null);
+
+            Rect healthRect = healthHud.CardRect;
+            Rect mouthRect = theftHud.GaugeCardRect;
+            Rect staminaRect = staminaHud.BackdropRect;
+
+            Assert.IsFalse(healthRect.Overlaps(mouthRect), $"HP({healthRect})와 용량({mouthRect})이 겹쳤다");
+            Assert.IsFalse(mouthRect.Overlaps(staminaRect), $"용량({mouthRect})과 스태미나({staminaRect})가 겹쳤다");
+            Assert.IsFalse(healthRect.Overlaps(staminaRect), $"HP({healthRect})와 스태미나({staminaRect})가 겹쳤다");
+            Assert.Greater(mouthRect.xMin - healthRect.xMax, 200f, "HP와 용량 카드 사이 수평 간격 확보");
+            Assert.GreaterOrEqual(staminaRect.yMin - mouthRect.yMax, 10f, "용량 카드 위쪽과 스태미나 사이 수직 간격 확보");
+
+            // 생성된 런타임 스프라이트·텍스처 누수 검사.
+            var generated = new HashSet<Object>();
+            foreach (GameObject root in _roots)
+                foreach (Image image in root.GetComponentsInChildren<Image>(true))
+                    if (image.sprite != null)
+                    {
+                        generated.Add(image.sprite);
+                        generated.Add(image.sprite.texture);
+                    }
+            Assert.Greater(generated.Count, 20, "SDF 런타임 스프라이트가 생성돼야 한다");
+
+            foreach (GameObject root in _roots)
+                Object.Destroy(root);
+            yield return null;
+            yield return null;
+
+            foreach (Object resource in generated)
+                Assert.IsTrue(resource == null, "하단·보조 HUD가 만든 스프라이트나 텍스처가 해제되지 않았다");
         }
 
         private Canvas Build<T>(ScriptableObject settings) where T : MonoBehaviour

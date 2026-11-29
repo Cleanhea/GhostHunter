@@ -65,6 +65,8 @@
 
 ## 검증 상태
 
+**2026-11-29 하단 HUD 겹침 해결 · 출시 퀄리티 UI 개편:** `HudUiFactory`에 SDF 안티앨리어싱 9-슬라이스 카드·테두리·드롭 섀도우·광택 바·벡터 아이콘을 추가해 `HealthHud`(좌측 하단 `32, 28`), `TheftHud`(중앙 하단 용량 카드 `Y 28~91` + 볼 단계 30/60/90 눈금 + 조준 용량 미리보기 + 우측 하단 키캡 안내), `StaminaHud`(중앙 하단 상단 `BottomMargin 112`, 용량 카드 위 14px+ 여백 분리), `CrosshairUI`(구 하단 IMGUI 조작 박스 제거 → 전술 UGUI 조준점·`[E]` 문 카드), `CleaningProgressHud`, `QuickSlotWheelUi` 하단 장비 카드를 통일했다. 컴파일 오류 0·신규 경고 0, 전체 **EditMode 776/776**(다중 종횡비 비겹침 검증 포함)·관련 **PlayMode 27/27**(`HudPresentationFlowTests` 3·`StaminaHudFlowTests` 4·`DeathSystemFlowTests` 8·`TheftFlowTests` 1·`MouthCarryFlowTests` 11) 통과. **에디터 실화면 디자인·가독성 최종 확인은 사용자 확인 필요.**
+
 **2026-11-29 죽음 0.2 / HP 시스템 개편 (`DEATH-7`):** 컴파일 오류 0·신규 경고 0, 전체 **EditMode 775/775**(신규·개편 `SanityStateTests` 17·`ProjectWiringTests`·`GhostInkerTests`·`TheftSystemTests`·`Stage1/2StructureTests` 포함), 관련 **PlayMode 94/94**(`DeathSystemFlowTests` 8 — HP 0 사망·3초 무적 HP 한정 및 `ServerGhostHit`·`ServerHeal`·정상 100/폐급 50 부활·`HealthHud` 포함, `GhostDinoChargeFlowTests` 9, `GhostInkerFlowTests` 11, `GhostAiExperimentFlowTests` 24, `GhostAttackRulesFlowTests` 11, `TheftFlowTests` 2, `RevivalRoomFlowTests` 2, `VoiceFlowTests` 6, `MouthCarryFlowTests` 16, `DinoTestSceneFlowTests` 3, `InGameLobbyFlowTests` Tutorial→Stage1 2) 통과(실패·스킵 0). **에디터 실화면(`HealthHud` 배치·잔상·플래시·저체력 맥동), 실플레이 피격·무적 체감, Steam 2PC 복제는 미검증.**
 
 **2026-11-03 시체 가구 규칙:** 컴파일 오류 0, 전체 EditMode 616/616·PlayMode 185/185 통과(복제 프로젝트, 실패·스킵 0).

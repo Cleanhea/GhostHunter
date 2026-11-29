@@ -52,15 +52,15 @@ namespace GhostHunter.Gameplay.Player
         [Tooltip("헐떡이는 소리. 반복(Loop) 큐를 권장한다. 비어 있으면 소리를 내지 않는다. 쓰는 사람에게만 들린다.")]
         [SerializeField] private SoundCue _breathCue;
 
-        [Header("HUD — 흰색 바 [TEMP]")]
+        [Header("HUD — 슬림 캡슐 바 [TEMP]")]
         [Tooltip("바 너비(기준 해상도 픽셀).")]
-        [SerializeField, Min(1f)] private float _barWidth = 280f;
+        [SerializeField, Min(1f)] private float _barWidth = 260f;
 
         [Tooltip("바 높이(기준 해상도 픽셀).")]
         [SerializeField, Min(1f)] private float _barHeight = 10f;
 
-        [Tooltip("화면 아래쪽 가장자리에서 바까지의 거리(기준 해상도 픽셀). 화면 가운데 아래에 놓인다.")]
-        [SerializeField] private float _bottomMargin = 90f;
+        [Tooltip("화면 아래쪽 가장자리에서 바까지의 거리(기준 해상도 픽셀). 하단 입 안 용량 카드(Y 28~91) 위쪽에 겹치지 않게 놓인다.")]
+        [SerializeField] private float _bottomMargin = 112f;
 
         [Tooltip("스태미나가 가득 찬 뒤 바가 사라지기 시작할 때까지의 시간(초). 가득 차 있으면 숨긴다.")]
         [SerializeField, Min(0f)] private float _hideDelaySeconds = 1.2f;
