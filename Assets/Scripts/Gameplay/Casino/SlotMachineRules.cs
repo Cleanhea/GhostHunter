@@ -154,6 +154,26 @@ namespace GhostHunter.Gameplay.Casino
             return r0 == r1 && r0 >= SlotSymbol.Bell;
         }
 
+        /// <summary>
+        /// 1·2번 릴이 고액 서스펜스 조건을 만족할 때 3번 릴에서 노리는 대표 심볼을 반환한다.
+        /// (두더지 WILD 2개는 무엇이 나와도 당첨이며 럭키 7 잭팟 가능성을 대표 심볼로 돌려준다.)
+        /// </summary>
+        public static bool TryGetAnticipationTarget(SlotSymbol r0, SlotSymbol r1, out SlotSymbol targetSymbol)
+        {
+            if (!ShouldTriggerAnticipation(r0, r1))
+            {
+                targetSymbol = default;
+                return false;
+            }
+            if (r0 == SlotSymbol.Mole && r1 == SlotSymbol.Mole)
+            {
+                targetSymbol = SlotSymbol.Seven;
+                return true;
+            }
+            targetSymbol = r0 == SlotSymbol.Mole ? r1 : r0;
+            return true;
+        }
+
         /// <summary>확정된 3릴 심볼의 배당과 연출 등급을 계산한다. <see cref="SlotSymbol.Mole"/> 는 WILD 로 동작한다.</summary>
         public static SlotSpinOutcome Evaluate(
             SlotMachineTier tier, int bet, SlotSymbol r0, SlotSymbol r1, SlotSymbol r2)

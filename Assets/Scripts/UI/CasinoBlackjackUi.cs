@@ -55,6 +55,25 @@ namespace GhostHunter.UI
         private readonly GameObject _waitingGroup;
         private readonly Text _waitingText;
 
+        // 초기 카드 배분(및 즉시 블랙잭 시 딜러 홀카드 공개) 과정을 1장씩 시각화하는 뷰.
+        private readonly GameObject _dealingViewRoot;
+        private readonly Image _dealAccentBar;
+        private readonly Text _dealTitleText;
+        private readonly Text _dealStatusText;
+        private readonly Text _dealStepText;
+        private readonly Image _dealProgressFill;
+        private readonly Image[] _dealPlayerCards = new Image[2];
+        private readonly Image[] _dealDealerCards = new Image[2];
+        private readonly Text _dealPlayerScoreText;
+        private readonly Text _dealDealerScoreText;
+        private readonly Text _dealVsText;
+        private readonly float[] _dealPlayerPop = new float[2];
+        private readonly float[] _dealDealerPop = new float[2];
+        private int _lastDealPlayerCount;
+        private int _lastDealDealerCount;
+        private bool _lastDealHoleRevealed;
+        private bool _showRevealAfterDeal;
+
         private readonly GameObject _toastRoot;
         private readonly Text _toastText;
 
@@ -63,6 +82,7 @@ namespace GhostHunter.UI
         private float _toastUntil;
 
         public bool IsVisible => _root != null && _root.activeSelf;
+        public bool IsDealingViewVisible => _dealingViewRoot != null && _dealingViewRoot.activeSelf;
 
         public CasinoBlackjackUi(Transform canvasParent, CasinoLobbyManager manager, Action onCloseRequested)
         {
@@ -181,6 +201,59 @@ namespace GhostHunter.UI
             _waitingText = CasinoUiTheme.CreateText("WaitTxt", waitCtrl, "딜러 진행 중...", 20, CasinoUiTheme.PaperDim, TextAnchor.MiddleCenter, bold: true);
             CasinoUiTheme.Fill(_waitingText.rectTransform);
 
+            // 5) 초기 카드 배분 과정 뷰(1장씩 뽑히는 카드·점수·진행도를 하단 중앙에 선명하게 시각화).
+            Image dealBg = CasinoUiTheme.CreateSolid("DealingView", rootRect, new Color(0.05f, 0.06f, 0.08f, 0.90f), raycast: false);
+            CasinoUiTheme.SetAnchored(dealBg.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 108f), new Vector2(760f, 154f));
+            _dealingViewRoot = dealBg.gameObject;
+
+            _dealAccentBar = CasinoUiTheme.CreateSolid("TopAccent", dealBg.transform, CasinoUiTheme.WarmAmber, raycast: false);
+            CasinoUiTheme.SetRect(_dealAccentBar.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -3f), Vector2.zero);
+
+            _dealTitleText = CasinoUiTheme.CreateText("DealTitle", dealBg.transform, "카드 배분", 15, CasinoUiTheme.WarmAmber, TextAnchor.MiddleLeft, bold: true, shadow: false);
+            CasinoUiTheme.SetRect(_dealTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(0.28f, 1f), new Vector2(18f, -32f), new Vector2(0f, -6f));
+
+            _dealStatusText = CasinoUiTheme.CreateText("DealStatus", dealBg.transform, "카드 배분 중...", 16, CasinoUiTheme.Paper, TextAnchor.MiddleCenter, bold: true, shadow: false);
+            CasinoUiTheme.SetRect(_dealStatusText.rectTransform, new Vector2(0.24f, 1f), new Vector2(0.76f, 1f), new Vector2(0f, -32f), new Vector2(0f, -6f));
+
+            _dealStepText = CasinoUiTheme.CreateText("DealStep", dealBg.transform, "0 / 4", 15, CasinoUiTheme.PaperDim, TextAnchor.MiddleRight, bold: true, shadow: false);
+            CasinoUiTheme.SetRect(_dealStepText.rectTransform, new Vector2(0.76f, 1f), Vector2.one, new Vector2(0f, -32f), new Vector2(-18f, -6f));
+
+            Image progTrack = CasinoUiTheme.CreateSolid("ProgressTrack", dealBg.transform, new Color(1f, 1f, 1f, 0.10f), raycast: false);
+            CasinoUiTheme.SetRect(progTrack.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(18f, -37f), new Vector2(-18f, -34f));
+            _dealProgressFill = CasinoUiTheme.CreateSolid("ProgressFill", progTrack.transform, CasinoUiTheme.WarmAmber, raycast: false);
+            CasinoUiTheme.SetRect(_dealProgressFill.rectTransform, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+
+            // 좌측: 내 패 (캡션 + 실시간 점수 + 카드 슬롯 2칸).
+            Text pCap = CasinoUiTheme.CreateText("PlayerCap", dealBg.transform, "내 패", 14, CasinoUiTheme.PaperDim, TextAnchor.UpperLeft, bold: true, shadow: false);
+            CasinoUiTheme.SetAnchored(pCap.rectTransform, new Vector2(0f, 0.5f), new Vector2(68f, 10f), new Vector2(100f, 22f));
+
+            _dealPlayerScoreText = CasinoUiTheme.CreateText("PlayerScore", dealBg.transform, "-", 34, CasinoUiTheme.Paper, TextAnchor.MiddleLeft, bold: true, shadow: false);
+            CasinoUiTheme.SetAnchored(_dealPlayerScoreText.rectTransform, new Vector2(0f, 0.5f), new Vector2(88f, -24f), new Vector2(140f, 44f));
+
+            for (int i = 0; i < 2; i++)
+                _dealPlayerCards[i] = CreateDealingCardSlot(dealBg.transform, $"PlayerSlot_{i}", new Vector2(204f + i * 76f, -18f), new Vector2(0f, 0.5f));
+
+            // 중앙 구분선(상·하 분리해 VS 텍스트와 겹치지 않게) + VS / BJ 배지.
+            Image dividerTop = CasinoUiTheme.CreateSolid("DividerTop", dealBg.transform, new Color(1f, 1f, 1f, 0.14f), raycast: false);
+            CasinoUiTheme.SetAnchored(dividerTop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(1f, 24f));
+            Image dividerBot = CasinoUiTheme.CreateSolid("DividerBot", dealBg.transform, new Color(1f, 1f, 1f, 0.14f), raycast: false);
+            CasinoUiTheme.SetAnchored(dividerBot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(1f, 24f));
+
+            _dealVsText = CasinoUiTheme.CreateText("VsText", dealBg.transform, "VS", 16, CasinoUiTheme.PaperDim, TextAnchor.MiddleCenter, bold: true, shadow: false);
+            CasinoUiTheme.SetAnchored(_dealVsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(64f, 28f));
+
+            // 우측: 딜러 (카드 슬롯 2칸 + 캡션 + 실시간 점수).
+            for (int i = 0; i < 2; i++)
+                _dealDealerCards[i] = CreateDealingCardSlot(dealBg.transform, $"DealerSlot_{i}", new Vector2(-280f + i * 76f, -18f), new Vector2(1f, 0.5f));
+
+            Text dCap = CasinoUiTheme.CreateText("DealerCap", dealBg.transform, "딜러", 14, CasinoUiTheme.PaperDim, TextAnchor.UpperRight, bold: true, shadow: false);
+            CasinoUiTheme.SetAnchored(dCap.rectTransform, new Vector2(1f, 0.5f), new Vector2(-68f, 10f), new Vector2(100f, 22f));
+
+            _dealDealerScoreText = CasinoUiTheme.CreateText("DealerScore", dealBg.transform, "-", 34, CasinoUiTheme.Paper, TextAnchor.MiddleRight, bold: true, shadow: false);
+            CasinoUiTheme.SetAnchored(_dealDealerScoreText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-88f, -24f), new Vector2(140f, 44f));
+
+            _dealingViewRoot.SetActive(false);
+
             // 상단 중앙 토스트.
             Image toastBg = CasinoUiTheme.CreateSolid("BjToast", rootRect, new Color(0.14f, 0.05f, 0.05f, 0.92f));
             CasinoUiTheme.SetAnchored(toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(460f, 40f));
@@ -203,6 +276,7 @@ namespace GhostHunter.UI
             _displayedBalance = _manager.SharedBalance;
             _toastUntil = 0f;
             _toastRoot.SetActive(false);
+            ResetDealingViewTracking();
 
             _table.StateUpdated += RefreshFromTable;
             RefreshFromTable();
@@ -216,6 +290,9 @@ namespace GhostHunter.UI
                 _table.StateUpdated -= RefreshFromTable;
                 _table = null;
             }
+            ResetDealingViewTracking();
+            if (_dealingViewRoot != null)
+                _dealingViewRoot.SetActive(false);
             if (_root != null)
                 _root.SetActive(false);
         }
@@ -254,6 +331,8 @@ namespace GhostHunter.UI
                 : "우클릭 드래그 · 둘러보기";
             _hintText.color = !string.IsNullOrEmpty(_manager.HoverHint) ? CasinoUiTheme.WarmAmber : CasinoUiTheme.PaperDim;
 
+            TickDealingViewAnimations(dt);
+
             if (allowHotkeys && Keyboard.current != null)
                 HandleHotkeys(Keyboard.current, _table.FindSeatOf(_manager.LocalClientId));
         }
@@ -269,15 +348,29 @@ namespace GhostHunter.UI
             int localSeatIdx = _table.FindSeatOf(_manager.LocalClientId);
             BlackjackSeatState localSeat = localSeatIdx >= 0 ? _table.Seats[localSeatIdx] : null;
 
+            if (_table.Phase == BlackjackPhase.Dealing)
+                _showRevealAfterDeal = true;
+            else if (_table.Phase != BlackjackPhase.DealerTurn)
+                _showRevealAfterDeal = false;
+
+            bool showDealingView = _table.Phase == BlackjackPhase.Dealing
+                || (_showRevealAfterDeal && _table.Phase == BlackjackPhase.DealerTurn);
+
             bool showBetting = (_table.Phase == BlackjackPhase.Betting || _table.Phase == BlackjackPhase.Settled) && localSeat != null;
             bool showInsurance = _table.Phase == BlackjackPhase.Insurance && localSeat != null && localSeat.Hands[0].Bet > 0 && !localSeat.InsuranceDecided;
             bool showAction = _table.Phase == BlackjackPhase.PlayerTurn && localSeat != null && _table.ActiveSeatIndex == localSeatIdx;
-            bool showWaiting = !showBetting && !showInsurance && !showAction;
+            bool showWaiting = !showBetting && !showInsurance && !showAction && !showDealingView;
 
             _bettingGroup.SetActive(showBetting);
             _insuranceGroup.SetActive(showInsurance);
             _actionGroup.SetActive(showAction);
             _waitingGroup.SetActive(showWaiting);
+            _dealingViewRoot.SetActive(showDealingView);
+
+            if (showDealingView)
+                RefreshDealingView(localSeat);
+            else
+                ResetDealingViewTracking();
 
             int balance = _manager.SharedBalance;
             int maxBet = _manager.Settings.BlackjackMaxBet;
@@ -412,6 +505,194 @@ namespace GhostHunter.UI
                 new Vector2(x, -20f), new Vector2(x + width, 20f));
             btn.onClick.AddListener(() => onClick());
             return btn;
+        }
+
+        private static Image CreateDealingCardSlot(Transform parent, string name, Vector2 pos, Vector2 anchor)
+        {
+            Image slotBg = CasinoUiTheme.CreateSolid(name, parent, new Color(1f, 1f, 1f, 0.06f), raycast: false);
+            CasinoUiTheme.SetAnchored(slotBg.rectTransform, anchor, pos, new Vector2(64f, 88f));
+
+            Text placeholder = CasinoUiTheme.CreateText("Empty", slotBg.transform, "·", 24, CasinoUiTheme.PaperFaint, TextAnchor.MiddleCenter, bold: true, shadow: false);
+            CasinoUiTheme.Fill(placeholder.rectTransform);
+
+            RectTransform cardRect = CasinoUiTheme.CreateRect("CardArt", slotBg.transform);
+            CasinoUiTheme.Fill(cardRect);
+            Image cardImg = cardRect.gameObject.AddComponent<Image>();
+            cardImg.preserveAspect = true;
+            cardImg.raycastTarget = false;
+            cardImg.enabled = false;
+            return cardImg;
+        }
+
+        private void ResetDealingViewTracking()
+        {
+            _lastDealPlayerCount = 0;
+            _lastDealDealerCount = 0;
+            _lastDealHoleRevealed = false;
+            _dealPlayerPop[0] = 0f;
+            _dealPlayerPop[1] = 0f;
+            _dealDealerPop[0] = 0f;
+            _dealDealerPop[1] = 0f;
+        }
+
+        private void RefreshDealingView(BlackjackSeatState localSeat)
+        {
+            if (_table == null)
+                return;
+
+            // 테이블 전체 배분 진행도 계산(베팅 좌석 수 × 2 + 딜러 2장).
+            int bettingSeats = 0;
+            int dealtTotal = _table.DealerCards.Count;
+            for (int s = 0; s < CasinoBlackjackTable.MaxSeats; s++)
+            {
+                if (_table.Seats[s].Hands[0].Bet > 0)
+                {
+                    bettingSeats++;
+                    dealtTotal += _table.Seats[s].Hands[0].Cards.Count;
+                }
+            }
+            int expectedTotal = Math.Max(4, (bettingSeats + 1) * 2);
+            int clampedDealt = Math.Min(dealtTotal, expectedTotal);
+
+            // 내 패 2장 슬롯 갱신.
+            int playerCount = localSeat != null && localSeat.Hands[0].Bet > 0 ? localSeat.Hands[0].Cards.Count : 0;
+            bool playerNaturalBj = false;
+            for (int i = 0; i < 2; i++)
+            {
+                if (i < playerCount)
+                {
+                    PlayingCard c = localSeat.Hands[0].Cards[i];
+                    _dealPlayerCards[i].sprite = _art.GetCardSprite(c);
+                    _dealPlayerCards[i].enabled = true;
+                    if (i >= _lastDealPlayerCount)
+                        _dealPlayerPop[i] = 1f;
+                }
+                else
+                {
+                    _dealPlayerCards[i].enabled = false;
+                    _dealPlayerCards[i].rectTransform.localScale = Vector3.one;
+                }
+            }
+
+            if (playerCount > 0)
+            {
+                HandEvaluation pEval = BlackjackRules.EvaluateHand(localSeat.Hands[0].Cards);
+                playerNaturalBj = pEval.IsNaturalBlackjack;
+                _dealPlayerScoreText.text = pEval.DisplayLabel;
+                _dealPlayerScoreText.color = playerNaturalBj ? CasinoUiTheme.WarmAmber
+                    : pEval.Total == 21 ? CasinoUiTheme.CashMint
+                    : CasinoUiTheme.Paper;
+            }
+            else
+            {
+                _dealPlayerScoreText.text = "-";
+                _dealPlayerScoreText.color = CasinoUiTheme.PaperDim;
+            }
+
+            // 딜러 2장 슬롯 갱신(2번째 카드는 공개 전 뒷면, 공개 시 앞면 팝인).
+            int dealerCount = _table.DealerCards.Count;
+            bool holeRevealed = _table.DealerHoleRevealed;
+            for (int i = 0; i < 2; i++)
+            {
+                if (i < dealerCount)
+                {
+                    bool faceDown = i == 1 && !holeRevealed;
+                    _dealDealerCards[i].sprite = faceDown
+                        ? _art.GetCardBackSprite()
+                        : _art.GetCardSprite(_table.DealerCards[i]);
+                    _dealDealerCards[i].enabled = true;
+                    if (i >= _lastDealDealerCount || (i == 1 && holeRevealed && !_lastDealHoleRevealed))
+                        _dealDealerPop[i] = 1f;
+                }
+                else
+                {
+                    _dealDealerCards[i].enabled = false;
+                    _dealDealerCards[i].rectTransform.localScale = Vector3.one;
+                }
+            }
+
+            bool dealerNaturalBj = false;
+            if (dealerCount == 0)
+            {
+                _dealDealerScoreText.text = "-";
+                _dealDealerScoreText.color = CasinoUiTheme.PaperDim;
+            }
+            else if (!holeRevealed && dealerCount >= 2)
+            {
+                _dealDealerScoreText.text = $"{_table.DealerCards[0].BlackjackValue} + ?";
+                _dealDealerScoreText.color = CasinoUiTheme.Paper;
+            }
+            else
+            {
+                HandEvaluation dEval = BlackjackRules.EvaluateHand(_table.DealerCards);
+                dealerNaturalBj = dEval.IsNaturalBlackjack;
+                _dealDealerScoreText.text = dEval.DisplayLabel;
+                _dealDealerScoreText.color = dealerNaturalBj ? CasinoUiTheme.WarmAmber : CasinoUiTheme.Paper;
+            }
+
+            // 상단 상태·진행바 갱신.
+            bool isDealerReveal = _table.Phase == BlackjackPhase.DealerTurn;
+            Color accent = playerNaturalBj || dealerNaturalBj
+                ? CasinoUiTheme.WarmAmber
+                : isDealerReveal
+                    ? CasinoUiTheme.CashMint
+                    : CasinoUiTheme.WarmAmber;
+            _dealAccentBar.color = accent;
+            _dealProgressFill.color = accent;
+            _dealProgressFill.rectTransform.anchorMax = new Vector2(
+                isDealerReveal ? 1f : Mathf.Clamp01((float)clampedDealt / expectedTotal), 1f);
+
+            _dealTitleText.text = isDealerReveal ? "딜러 공개" : "카드 배분";
+            _dealTitleText.color = accent;
+            _dealStepText.text = isDealerReveal ? "오픈 확인" : $"{clampedDealt} / {expectedTotal}";
+
+            if (playerNaturalBj)
+            {
+                _dealStatusText.text = isDealerReveal ? "★ BLACKJACK 21! · 딜러 패 확인 중..." : "★ BLACKJACK 21! · 배분 마무리 중...";
+                _dealStatusText.color = CasinoUiTheme.WarmAmber;
+                _dealVsText.text = "BJ!";
+                _dealVsText.color = CasinoUiTheme.WarmAmber;
+            }
+            else if (dealerNaturalBj && holeRevealed)
+            {
+                _dealStatusText.text = "딜러 BLACKJACK 21 공개!";
+                _dealStatusText.color = CasinoUiTheme.AlertRed;
+                _dealVsText.text = "VS";
+                _dealVsText.color = CasinoUiTheme.AlertRed;
+            }
+            else
+            {
+                _dealStatusText.text = !string.IsNullOrEmpty(_table.StatusBanner) ? _table.StatusBanner : "카드 배분 중...";
+                _dealStatusText.color = CasinoUiTheme.Paper;
+                _dealVsText.text = "VS";
+                _dealVsText.color = CasinoUiTheme.PaperDim;
+            }
+
+            _lastDealPlayerCount = playerCount;
+            _lastDealDealerCount = dealerCount;
+            _lastDealHoleRevealed = holeRevealed;
+        }
+
+        private void TickDealingViewAnimations(float dt)
+        {
+            if (_dealingViewRoot == null || !_dealingViewRoot.activeSelf)
+                return;
+
+            for (int i = 0; i < 2; i++)
+            {
+                if (_dealPlayerPop[i] > 0f)
+                {
+                    _dealPlayerPop[i] = Mathf.Max(0f, _dealPlayerPop[i] - dt * 5.2f);
+                    float s = 1f + _dealPlayerPop[i] * _dealPlayerPop[i] * 0.28f;
+                    _dealPlayerCards[i].rectTransform.localScale = new Vector3(s, s, 1f);
+                }
+                if (_dealDealerPop[i] > 0f)
+                {
+                    _dealDealerPop[i] = Mathf.Max(0f, _dealDealerPop[i] - dt * 5.2f);
+                    float s = 1f + _dealDealerPop[i] * _dealDealerPop[i] * 0.28f;
+                    _dealDealerCards[i].rectTransform.localScale = new Vector3(s, s, 1f);
+                }
+            }
         }
     }
 }

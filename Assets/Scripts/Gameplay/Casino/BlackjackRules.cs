@@ -111,6 +111,7 @@ namespace GhostHunter.Gameplay.Casino
         PlayerTurn = 2,
         DealerTurn = 3,
         Settled = 4,
+        Dealing = 5,
     }
 
     public enum BlackjackHandOutcome : byte

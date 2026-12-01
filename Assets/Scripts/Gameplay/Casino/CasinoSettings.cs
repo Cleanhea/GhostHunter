@@ -38,6 +38,10 @@ namespace GhostHunter.Gameplay.Casino
         [SerializeField, Range(1, 8)] private int _blackjackDeckCount = 6;
         [Tooltip("슈 잔여 카드가 이 수 미만이면 새 라운드 전 재셔플한다.")]
         [SerializeField, Min(12)] private int _blackjackReshuffleThreshold = 52;
+        [Tooltip("블랙잭 초기 배분 시 카드를 한 장씩 슈에서 꺼내는 간격(초).")]
+        [SerializeField, Min(0.1f)] private float _blackjackDealCardInterval = 0.36f;
+        [Tooltip("초기 카드 배분 완료 후 인슈어런스·턴·홀카드 공개로 넘어가기 전 확인 여유 시간(초).")]
+        [SerializeField, Min(0.15f)] private float _blackjackDealCompleteHold = 0.55f;
         [Tooltip("딜러 카드 1장씩 공개·드로우하는 간격(초).")]
         [SerializeField, Min(0.1f)] private float _dealerDrawInterval = 0.55f;
         [Tooltip("정산 결과 표시 후 베팅 단계로 자동 복귀하거나 재베팅할 수 있기까지의 최소 연출 시간(초).")]
@@ -56,6 +60,8 @@ namespace GhostHunter.Gameplay.Casino
         public int BlackjackDefaultBet => Mathf.Clamp(_blackjackDefaultBet, _blackjackMinBet, BlackjackMaxBet);
         public int BlackjackDeckCount => _blackjackDeckCount;
         public int BlackjackReshuffleThreshold => _blackjackReshuffleThreshold;
+        public float BlackjackDealCardInterval => _blackjackDealCardInterval;
+        public float BlackjackDealCompleteHold => _blackjackDealCompleteHold;
         public float DealerDrawInterval => _dealerDrawInterval;
         public float BlackjackSettleHoldSeconds => _blackjackSettleHoldSeconds;
 

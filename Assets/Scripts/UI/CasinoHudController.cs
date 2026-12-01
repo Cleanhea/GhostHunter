@@ -35,6 +35,7 @@ namespace GhostHunter.UI
         public bool IsOpen => _isOpen;
         public bool IsSlotOpen => _slotUi != null && _slotUi.IsVisible;
         public bool IsBlackjackOpen => _blackjackUi != null && _blackjackUi.IsVisible;
+        public bool IsBlackjackDealingViewVisible => _blackjackUi != null && _blackjackUi.IsDealingViewVisible;
 
         private void Awake()
         {

@@ -33,5 +33,7 @@ MonoBehaviour:
   _blackjackDefaultBet: 10
   _blackjackDeckCount: 6
   _blackjackReshuffleThreshold: 52
+  _blackjackDealCardInterval: 0.36
+  _blackjackDealCompleteHold: 0.55
   _dealerDrawInterval: 0.55
   _blackjackSettleHoldSeconds: 1.2

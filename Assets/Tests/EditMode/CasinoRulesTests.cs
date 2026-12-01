@@ -65,10 +65,20 @@ namespace GhostHunter.Tests.EditMode
             Assert.IsTrue(SlotMachineRules.ShouldTriggerAnticipation(SlotSymbol.Mole, SlotSymbol.Bell));
             Assert.IsTrue(SlotMachineRules.ShouldTriggerAnticipation(SlotSymbol.Mole, SlotSymbol.Mole));
 
+            Assert.IsTrue(SlotMachineRules.TryGetAnticipationTarget(SlotSymbol.Seven, SlotSymbol.Seven, out SlotSymbol tSeven));
+            Assert.AreEqual(SlotSymbol.Seven, tSeven);
+            Assert.IsTrue(SlotMachineRules.TryGetAnticipationTarget(SlotSymbol.Diamond, SlotSymbol.Mole, out SlotSymbol tDia));
+            Assert.AreEqual(SlotSymbol.Diamond, tDia);
+            Assert.IsTrue(SlotMachineRules.TryGetAnticipationTarget(SlotSymbol.Mole, SlotSymbol.Bell, out SlotSymbol tBell));
+            Assert.AreEqual(SlotSymbol.Bell, tBell);
+            Assert.IsTrue(SlotMachineRules.TryGetAnticipationTarget(SlotSymbol.Mole, SlotSymbol.Mole, out SlotSymbol tWilds));
+            Assert.AreEqual(SlotSymbol.Seven, tWilds);
+
             Assert.IsFalse(SlotMachineRules.ShouldTriggerAnticipation(SlotSymbol.Cherry, SlotSymbol.Cherry));
             Assert.IsFalse(SlotMachineRules.ShouldTriggerAnticipation(SlotSymbol.Bar, SlotSymbol.Bar));
             Assert.IsFalse(SlotMachineRules.ShouldTriggerAnticipation(SlotSymbol.Mole, SlotSymbol.Bar));
             Assert.IsFalse(SlotMachineRules.ShouldTriggerAnticipation(SlotSymbol.Seven, SlotSymbol.Diamond));
+            Assert.IsFalse(SlotMachineRules.TryGetAnticipationTarget(SlotSymbol.Seven, SlotSymbol.Diamond, out _));
         }
 
         [Test]
@@ -225,6 +235,8 @@ namespace GhostHunter.Tests.EditMode
             Assert.GreaterOrEqual(settings.ClassicSlotBets.Length, 4);
             Assert.GreaterOrEqual(settings.VipSlotBets.Length, 4);
             Assert.AreEqual(6, settings.BlackjackDeckCount);
+            Assert.Greater(settings.BlackjackDealCardInterval, 0f);
+            Assert.Greater(settings.BlackjackDealCompleteHold, 0f);
 
             const string scenePath = "Assets/Scenes/InGameLobby.unity";
             Scene scene = SceneManager.GetSceneByPath(scenePath);

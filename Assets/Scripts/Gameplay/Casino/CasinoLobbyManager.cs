@@ -55,6 +55,9 @@ namespace GhostHunter.Gameplay.Casino
         private sealed class ServerBlackjackRuntime
         {
             public readonly List<PlayingCard> Shoe = new(312);
+            // 초기 배분 대상 큐(-1 = 딜러, 0..MaxSeats-1 = 해당 좌석).
+            public readonly Queue<int> DealQueue = new(10);
+            public float NextDealActionAt;
             public float NextDealerActionAt;
             public float SettledAt;
         }
@@ -780,7 +783,11 @@ namespace GhostHunter.Gameplay.Casino
 
             BlackjackSeatState seat = table.Seats[seatIndex];
             // 진행 중인 핸드가 있으면 자동 스탠드 처리해 다른 착석자가 멈추지 않게 한다.
-            if (table.Phase == BlackjackPhase.Insurance)
+            if (table.Phase == BlackjackPhase.Dealing)
+            {
+                seat.Hands[0].IsStanding = true;
+            }
+            else if (table.Phase == BlackjackPhase.Insurance)
             {
                 seat.InsuranceDecided = true;
                 CheckInsuranceComplete(tableId);
@@ -799,6 +806,7 @@ namespace GhostHunter.Gameplay.Casino
                 seat.ClearRound();
                 if (table.OccupiedSeatCount == 0)
                 {
+                    _bjRuntimes[tableId].DealQueue.Clear();
                     table.Phase = BlackjackPhase.Betting;
                     table.DealerCards.Clear();
                     table.DealerHoleRevealed = false;
@@ -822,7 +830,7 @@ namespace GhostHunter.Gameplay.Casino
                 return;
 
             if (table.Phase == BlackjackPhase.Settled)
-                ResetTableToBetting(table);
+                ResetTableToBetting(table, _bjRuntimes[tableId]);
 
             int clamped = Mathf.Clamp(bet, 0, _settings.BlackjackMaxBet);
             table.Seats[seatIndex].StagedBet = clamped;
@@ -838,7 +846,7 @@ namespace GhostHunter.Gameplay.Casino
             CasinoBlackjackTable table = _tables[tableId];
             if (table.Phase != BlackjackPhase.Settled || table.FindSeatOf(sender) < 0)
                 return;
-            ResetTableToBetting(table);
+            ResetTableToBetting(table, _bjRuntimes[tableId]);
             BroadcastBlackjackState(tableId, playChipSound: false);
         }
 
@@ -850,7 +858,7 @@ namespace GhostHunter.Gameplay.Casino
             if (table.FindSeatOf(sender) < 0)
                 return;
             if (table.Phase == BlackjackPhase.Settled)
-                ResetTableToBetting(table);
+                ResetTableToBetting(table, _bjRuntimes[tableId]);
             if (table.Phase != BlackjackPhase.Betting)
                 return;
 
@@ -896,26 +904,74 @@ namespace GhostHunter.Gameplay.Casino
                 seat.LastBet = seat.StagedBet;
             }
 
-            // 카지노 표준 딜 순서: 좌석 1장씩 → 딜러 1장 → 좌석 2번째 1장씩 → 딜러 홀카드 1장.
+            // 카지노 표준 순차 딜 큐: 1패스(좌석 1장씩 → 딜러 오픈 카드) → 2패스(좌석 2번째 1장씩 → 딜러 홀카드).
+            rt.DealQueue.Clear();
             for (int pass = 0; pass < 2; pass++)
             {
                 for (int i = 0; i < CasinoBlackjackTable.MaxSeats; i++)
                 {
                     if (table.Seats[i].Hands[0].Bet > 0)
-                        table.Seats[i].Hands[0].Cards.Add(DrawCard(rt));
+                        rt.DealQueue.Enqueue(i);
                 }
-                table.DealerCards.Add(DrawCard(rt));
+                rt.DealQueue.Enqueue(-1);
             }
+
+            table.Phase = BlackjackPhase.Dealing;
+            table.ActiveSeatIndex = -1;
+            table.ActiveHandIndex = 0;
+            table.StatusBanner = "카드 배분 중...";
+
+            // 첫 장은 즉시 배분해 입력 즉각성을 유지하고, 나머지 카드는 간격을 두고 한 장씩 뽑는다.
+            DealNextInitialCard(tableId, playChipSound: true);
+        }
+
+        private void DealNextInitialCard(int tableId, bool playChipSound)
+        {
+            CasinoBlackjackTable table = _tables[tableId];
+            ServerBlackjackRuntime rt = _bjRuntimes[tableId];
+            if (rt.DealQueue.Count == 0)
+            {
+                FinishInitialDeal(tableId);
+                return;
+            }
+
+            int target = rt.DealQueue.Dequeue();
+            PlayingCard drawn = DrawCard(rt);
             table.ShoeRemaining = rt.Shoe.Count;
 
-            // 딜러 오픈 카드가 에이스면 인슈어런스 제안.
-            if (table.DealerCards[0].Rank == CardRank.Ace)
+            if (target < 0)
+            {
+                table.DealerCards.Add(drawn);
+                table.StatusBanner = table.DealerCards.Count == 1
+                    ? "딜러 오픈 카드 배분..."
+                    : "딜러 히든 카드 배분...";
+            }
+            else
+            {
+                BlackjackSeatState seat = table.Seats[target];
+                seat.Hands[0].Cards.Add(drawn);
+                HandEvaluation eval = BlackjackRules.EvaluateHand(seat.Hands[0].Cards);
+                table.StatusBanner = eval.IsNaturalBlackjack
+                    ? $"{seat.OccupantName} · BLACKJACK 21!"
+                    : $"{seat.OccupantName} 카드 배분 중...";
+            }
+
+            rt.NextDealActionAt = Time.time + (rt.DealQueue.Count > 0
+                ? _settings.BlackjackDealCardInterval
+                : _settings.BlackjackDealCompleteHold);
+            BroadcastBlackjackState(tableId, playChipSound);
+        }
+
+        private void FinishInitialDeal(int tableId)
+        {
+            CasinoBlackjackTable table = _tables[tableId];
+            if (table.DealerCards.Count >= 1 && table.DealerCards[0].Rank == CardRank.Ace)
             {
                 table.Phase = BlackjackPhase.Insurance;
                 table.StatusBanner = "딜러 에이스 — 인슈어런스(2:1)를 선택하세요";
                 for (int i = 0; i < CasinoBlackjackTable.MaxSeats; i++)
                     table.Seats[i].InsuranceDecided = table.Seats[i].Hands[0].Bet <= 0;
-                BroadcastBlackjackState(tableId, playChipSound: true);
+                BroadcastBlackjackState(tableId, playChipSound: false);
                 return;
             }
 
@@ -970,11 +1026,14 @@ namespace GhostHunter.Gameplay.Casino
             CasinoBlackjackTable table = _tables[tableId];
             HandEvaluation dealerEval = BlackjackRules.EvaluateHand(table.DealerCards);
 
-            // 딜러 내추럴 블랙잭 → 홀카드 즉시 공개, 인슈어런스 2:1 지급 후 라운드 종료.
+            // 딜러 내추럴 블랙잭 → 홀카드 먼저 공개해 플레이어가 확인한 뒤 정산.
             if (dealerEval.IsNaturalBlackjack)
             {
                 table.DealerHoleRevealed = true;
-                SettleBlackjackTable(tableId);
+                table.Phase = BlackjackPhase.DealerTurn;
+                table.StatusBanner = "딜러 홀카드 공개...";
+                _bjRuntimes[tableId].NextDealerActionAt = Time.time + _settings.DealerDrawInterval;
+                BroadcastBlackjackState(tableId, playChipSound: false);
                 return;
             }
 
@@ -1120,7 +1179,7 @@ namespace GhostHunter.Gameplay.Casino
             table.ActiveHandIndex = 0;
             table.DealerHoleRevealed = true;
 
-            bool anyLivePlayerHand = false;
+            bool anyNonBustHand = false;
             for (int s = 0; s < CasinoBlackjackTable.MaxSeats; s++)
             {
                 BlackjackSeatState seat = table.Seats[s];
@@ -1130,20 +1189,22 @@ namespace GhostHunter.Gameplay.Casino
                     if (hand.Bet > 0 && !hand.IsSurrendered)
                     {
                         HandEvaluation eval = BlackjackRules.EvaluateHand(hand.Cards, seat.HasSplit);
-                        if (!eval.IsBust && !eval.IsNaturalBlackjack)
-                            anyLivePlayerHand = true;
+                        if (!eval.IsBust)
+                            anyNonBustHand = true;
                     }
                 }
             }
 
-            if (!anyLivePlayerHand || !BlackjackRules.DealerMustHit(table.DealerCards))
+            // 전원 버스트 또는 포기라면 딜러 홀카드 대기 없이 즉시 정산한다.
+            if (!anyNonBustHand)
             {
                 SettleBlackjackTable(tableId);
                 return;
             }
 
+            // 내추럴 블랙잭이나 일반 스탠드 핸드가 있으면 딜러 홀카드 뒤집기를 먼저 보여준 뒤 드로우·정산한다.
             table.Phase = BlackjackPhase.DealerTurn;
-            table.StatusBanner = "딜러 오픈 중...";
+            table.StatusBanner = "딜러 홀카드 공개...";
             _bjRuntimes[tableId].NextDealerActionAt = Time.time + _settings.DealerDrawInterval;
             BroadcastBlackjackState(tableId, playChipSound: false);
         }
@@ -1194,8 +1255,9 @@ namespace GhostHunter.Gameplay.Casino
             BroadcastBlackjackState(tableId, playChipSound: totalPayout > 0);
         }
 
-        private static void ResetTableToBetting(CasinoBlackjackTable table)
+        private static void ResetTableToBetting(CasinoBlackjackTable table, ServerBlackjackRuntime rt = null)
         {
+            rt?.DealQueue.Clear();
             table.Phase = BlackjackPhase.Betting;
             table.DealerCards.Clear();
             table.DealerHoleRevealed = false;
@@ -1208,6 +1270,25 @@ namespace GhostHunter.Gameplay.Casino
                 if (table.Seats[i].IsOccupied)
                     table.Seats[i].StagedBet = table.Seats[i].LastBet;
             }
+        }
+
+        private static bool HasAnyLivePlayerHand(CasinoBlackjackTable table)
+        {
+            for (int s = 0; s < CasinoBlackjackTable.MaxSeats; s++)
+            {
+                BlackjackSeatState seat = table.Seats[s];
+                for (int h = 0; h < seat.ActiveHandCount; h++)
+                {
+                    BlackjackHandState hand = seat.Hands[h];
+                    if (hand.Bet > 0 && !hand.IsSurrendered)
+                    {
+                        HandEvaluation eval = BlackjackRules.EvaluateHand(hand.Cards, seat.HasSplit);
+                        if (!eval.IsBust && !eval.IsNaturalBlackjack)
+                            return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private PlayingCard DrawCard(ServerBlackjackRuntime rt)
@@ -1236,29 +1317,35 @@ namespace GhostHunter.Gameplay.Casino
                 _pendingSlotPayouts.RemoveAt(i);
             }
 
-            // 2) 블랙잭 딜러 순차 드로우(0.55초 간격으로 한 장씩 오픈).
+            // 2) 블랙잭 초기 카드 순차 배분 + 딜러 순차 드로우.
             for (int t = 0; t < _tables.Count; t++)
             {
                 CasinoBlackjackTable table = _tables[t];
+                ServerBlackjackRuntime rt = _bjRuntimes[t];
+
+                if (table.Phase == BlackjackPhase.Dealing)
+                {
+                    if (now < rt.NextDealActionAt)
+                        continue;
+                    if (rt.DealQueue.Count > 0)
+                        DealNextInitialCard(t, playChipSound: false);
+                    else
+                        FinishInitialDeal(t);
+                    continue;
+                }
+
                 if (table.Phase != BlackjackPhase.DealerTurn)
                     continue;
-                ServerBlackjackRuntime rt = _bjRuntimes[t];
                 if (now < rt.NextDealerActionAt)
                     continue;
 
-                if (BlackjackRules.DealerMustHit(table.DealerCards))
+                if (HasAnyLivePlayerHand(table) && BlackjackRules.DealerMustHit(table.DealerCards))
                 {
                     table.DealerCards.Add(DrawCard(rt));
                     table.ShoeRemaining = rt.Shoe.Count;
-                    if (BlackjackRules.DealerMustHit(table.DealerCards))
-                    {
-                        rt.NextDealerActionAt = now + _settings.DealerDrawInterval;
-                        BroadcastBlackjackState(t, playChipSound: false);
-                    }
-                    else
-                    {
-                        SettleBlackjackTable(t);
-                    }
+                    table.StatusBanner = "딜러 카드 드로우...";
+                    rt.NextDealerActionAt = now + _settings.DealerDrawInterval;
+                    BroadcastBlackjackState(t, playChipSound: false);
                 }
                 else
                 {

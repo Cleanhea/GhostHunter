@@ -502,7 +502,11 @@ namespace GhostHunter.Gameplay.Casino
                             {
                                 PlaySound(CasinoSfx.ImpactBass, 0.82f, 0.78f);
                                 PlaySound(CasinoSfx.BustThud, 0.80f, 0.95f);
-                                _manager.Juice.TriggerLossSlam("아깝다...!", "한 끗 차이로 잭팟을 놓쳤다!");
+                                string missDetail = SlotMachineRules.TryGetAnticipationTarget(LastOutcome.Reel0, LastOutcome.Reel1, out SlotSymbol target)
+                                    && target != SlotSymbol.Seven
+                                    ? $"한 끗 차이로 {SlotMachineRules.SymbolName(target)} ×3을 놓쳤다!"
+                                    : "한 끗 차이로 럭키 7 잭팟을 놓쳤다!";
+                                _manager.Juice.TriggerLossSlam("아깝다...!", missDetail);
                             }
                             else
                             {
@@ -517,7 +521,11 @@ namespace GhostHunter.Gameplay.Casino
             {
                 float span = Mathf.Max(0.15f, _stopTimes[2] - _stopTimes[1]);
                 float prog = Mathf.Clamp01((_spinElapsed - _stopTimes[1]) / span);
-                _manager.Juice.SetTension(Mathf.Lerp(0.38f, 1.0f, prog), "3RD REEL · FEVER CHANCE!!");
+                string tensionText = SlotMachineRules.TryGetAnticipationTarget(LastOutcome.Reel0, LastOutcome.Reel1, out SlotSymbol target)
+                    && target != SlotSymbol.Seven
+                    ? $"3RD REEL · {SlotMachineRules.SymbolName(target)} ×3 CHANCE!!"
+                    : "3RD REEL · JACKPOT CHANCE!!";
+                _manager.Juice.SetTension(Mathf.Lerp(0.38f, 1.0f, prog), tensionText);
             }
 
             ApplyReelUvs();
@@ -825,9 +833,10 @@ namespace GhostHunter.Gameplay.Casino
             _visualRoot.transform.SetParent(transform, false);
 
             // 1) 3개의 3D 회전 릴 창(SM_Casino_SlotMachine 릴 평면 z=0.2825 바로 앞 z=0.289).
+            // 플레이어 시선(-Z) 기준 좌측=+X, 우측=-X — 1→2→3번 릴이 왼쪽에서 오른쪽 순으로 배치·정지한다.
             Texture2D strip = _art.GetReelStripTexture();
             _reelMaterials = new Material[3];
-            float[] xPositions = { -0.172f, 0f, 0.172f };
+            float[] xPositions = { 0.172f, 0f, -0.172f };
             for (int i = 0; i < 3; i++)
             {
                 GameObject reel = CreateQuad($"Reel_{i}", _visualRoot.transform, 0.158f, 0.32f);

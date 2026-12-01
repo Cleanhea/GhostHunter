@@ -187,6 +187,7 @@ namespace GhostHunter.Gameplay.Casino
         private BlackjackHandOutcome _tableStrobeOutcome;
         private int _lastCelebratedRound = -1;
         private bool _lastLocalDoubled;
+        private bool _lastLocalNaturalBj;
         private int _localSeatedIndex = -1;
         private int _hoveredChipDenom = -1;
         private int _lastCardCountSound;
@@ -457,10 +458,13 @@ namespace GhostHunter.Gameplay.Casino
             }
 
             bool localDoubledNow = false;
+            bool localNaturalBjNow = false;
             if (_localSeatedIndex is >= 0 and < MaxSeats)
             {
                 BlackjackSeatState ls = Seats[_localSeatedIndex];
                 localDoubledNow = ls.Hands[0].IsDoubled || (ls.HasSplit && ls.Hands[1].IsDoubled);
+                localNaturalBjNow = ls.Hands[0].Bet > 0 && !ls.HasSplit
+                    && BlackjackRules.EvaluateHand(ls.Hands[0].Cards).IsNaturalBlackjack;
             }
 
             if (totalCardsNow > _lastCardCountSound)
@@ -468,7 +472,21 @@ namespace GhostHunter.Gameplay.Casino
                 PlaySound(CasinoSfx.CardSlide, 0.65f, 0.95f + UnityEngine.Random.Range(0f, 0.12f));
                 PlaySound(CasinoSfx.CardSlap, 0.62f, 0.94f + UnityEngine.Random.Range(0f, 0.14f));
                 if (IsLocalSeated && _manager.Juice != null)
-                    _manager.Juice.TriggerImpact(0.24f, -2.4f, UnityEngine.Random.Range(-2.6f, 2.6f), 0.70f, 0.12f);
+                {
+                    if (Phase == BlackjackPhase.Dealing)
+                        _manager.Juice.TriggerImpact(0.14f, -1.2f, UnityEngine.Random.Range(-1.2f, 1.2f), 0.35f, 0.06f);
+                    else
+                        _manager.Juice.TriggerImpact(0.24f, -2.4f, UnityEngine.Random.Range(-2.6f, 2.6f), 0.70f, 0.12f);
+                }
+            }
+            if (localNaturalBjNow && !_lastLocalNaturalBj && Phase == BlackjackPhase.Dealing)
+            {
+                PlaySound(CasinoSfx.CardFlip, 0.85f, 1.18f);
+                if (IsLocalSeated && _manager.Juice != null)
+                {
+                    _manager.Juice.TriggerImpact(0.32f, -3.2f, 0f, 1.2f, 0.16f,
+                        new Color(1f, 0.86f, 0.32f, 1f), 0.20f);
+                }
             }
             if (localDoubledNow && !_lastLocalDoubled && IsLocalSeated && _manager.Juice != null)
             {
@@ -489,6 +507,7 @@ namespace GhostHunter.Gameplay.Casino
             _lastCardCountSound = totalCardsNow;
             _lastHoleRevealed = DealerHoleRevealed;
             _lastLocalDoubled = localDoubledNow;
+            _lastLocalNaturalBj = localNaturalBjNow;
 
             // 1) 딜러 카드 3D 동기화(착석자 시선으로 12° 살짝 세워 원근 찌그러짐 제거).
             SyncCardRow(_dealerVisuals, DealerCards, new Vector3(0f, FeltY + 0.018f, -0.195f), 0f, isDealer: true);
@@ -552,8 +571,9 @@ namespace GhostHunter.Gameplay.Casino
                     cv.TargetPos = targetPos;
                     cv.TargetRot = baseRot;
                     cv.SlideElapsed = 0f;
-                    cv.FlipCurrent = faceDown ? 180f : 0f;
-                    cv.FlipTarget = cv.FlipCurrent;
+                    // 슈에서 나올 때는 뒷면(180°)으로 출발해 펠트에 착지하며 앞면(0°)으로 뒤집힌다.
+                    cv.FlipCurrent = 180f;
+                    cv.FlipTarget = faceDown ? 180f : 0f;
                     cv.Root.transform.localPosition = ShoeLocalPos;
                     visuals.Add(cv);
                 }
@@ -619,12 +639,12 @@ namespace GhostHunter.Gameplay.Casino
                 if (cv.Root == null)
                     continue;
 
-                cv.SlideElapsed = Mathf.Min(1f, cv.SlideElapsed + dt * 4.5f);
+                cv.SlideElapsed = Mathf.Min(1f, cv.SlideElapsed + dt * 3.8f);
                 float eased = 1f - Mathf.Pow(1f - cv.SlideElapsed, 3f);
                 Vector3 pos = Vector3.Lerp(cv.StartPos, cv.TargetPos, eased);
-                pos.y += Mathf.Sin(eased * Mathf.PI) * 0.045f;
+                pos.y += Mathf.Sin(eased * Mathf.PI) * 0.048f;
 
-                cv.FlipCurrent = Mathf.MoveTowards(cv.FlipCurrent, cv.FlipTarget, dt * 620f);
+                cv.FlipCurrent = Mathf.MoveTowards(cv.FlipCurrent, cv.FlipTarget, dt * 700f);
                 float flipLift = Mathf.Sin(cv.FlipCurrent * Mathf.Deg2Rad) * 0.05f;
                 pos.y += flipLift;
 
@@ -1052,16 +1072,28 @@ namespace GhostHunter.Gameplay.Casino
             if (Phase == BlackjackPhase.DealerTurn)
             {
                 bool hasLive = false;
+                bool hasNaturalBj = false;
                 for (int h = 0; h < seat.ActiveHandCount; h++)
                 {
                     BlackjackHandState hand = seat.Hands[h];
-                    if (hand.Bet > 0 && !hand.IsSurrendered && !BlackjackRules.EvaluateHand(hand.Cards, seat.HasSplit).IsBust)
-                        hasLive = true;
+                    if (hand.Bet > 0 && !hand.IsSurrendered)
+                    {
+                        HandEvaluation eval = BlackjackRules.EvaluateHand(hand.Cards, seat.HasSplit);
+                        if (!eval.IsBust)
+                            hasLive = true;
+                        if (eval.IsNaturalBlackjack)
+                            hasNaturalBj = true;
+                    }
                 }
                 if (hasLive)
                 {
-                    float level = Mathf.Clamp01(0.62f + Mathf.Max(0, DealerCards.Count - 2) * 0.16f);
-                    _manager.Juice.SetTension(level, "DEALER DRAW · 승부 갈림길!!");
+                    float level = hasNaturalBj
+                        ? 0.42f
+                        : Mathf.Clamp01(0.62f + Mathf.Max(0, DealerCards.Count - 2) * 0.16f);
+                    string label = hasNaturalBj
+                        ? "BLACKJACK 21 · 딜러 카드 확인 중!!"
+                        : "DEALER DRAW · 승부 갈림길!!";
+                    _manager.Juice.SetTension(level, label);
                 }
             }
             else if (Phase == BlackjackPhase.Insurance && !seat.InsuranceDecided && seat.Hands[0].Bet > 0)

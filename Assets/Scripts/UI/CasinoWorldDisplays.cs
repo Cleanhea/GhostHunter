@@ -142,7 +142,10 @@ namespace GhostHunter.UI
             {
                 v.LedBg.color = new Color(0.24f, 0.12f, 0.03f, 0.96f);
                 v.LedAccent.color = CasinoUiTheme.WarmAmber;
-                v.LedMainText.text = "잭팟 찬스!";
+                v.LedMainText.text = SlotMachineRules.TryGetAnticipationTarget(m.LastOutcome.Reel0, m.LastOutcome.Reel1, out SlotSymbol target)
+                    && target != SlotSymbol.Seven
+                    ? $"{SlotMachineRules.SymbolName(target)} ×3 찬스!"
+                    : "잭팟 찬스!";
                 v.LedMainText.color = CasinoUiTheme.WarmAmber;
                 v.LedSubText.text = $"베팅 {CasinoUiTheme.FormatMoney(m.CurrentBet)}";
                 v.LedSubText.color = CasinoUiTheme.Paper;
@@ -304,8 +307,14 @@ namespace GhostHunter.UI
                 }
             }
 
-            // 중앙 대형 콜아웃 — 정산·인슈어런스처럼 즉각 주목이 필요할 때만 깔끔하게 표시.
-            if (t.Phase == BlackjackPhase.Settled && !string.IsNullOrEmpty(t.StatusBanner))
+            // 중앙 대형 콜아웃 — 배분·정산·인슈어런스처럼 즉각 주목이 필요할 때만 깔끔하게 표시.
+            if (t.Phase == BlackjackPhase.Dealing && !string.IsNullOrEmpty(t.StatusBanner))
+            {
+                v.CenterCalloutText.text = t.StatusBanner;
+                bool isBjBanner = t.StatusBanner.Contains("BLACKJACK");
+                v.CenterCalloutText.color = isBjBanner ? CasinoUiTheme.WarmAmber : CasinoUiTheme.Paper;
+            }
+            else if (t.Phase == BlackjackPhase.Settled && !string.IsNullOrEmpty(t.StatusBanner))
             {
                 v.CenterCalloutText.text = t.StatusBanner;
                 int localSeat = t.FindSeatOf(_manager.LocalClientId);
@@ -356,6 +365,17 @@ namespace GhostHunter.UI
                     v.SeatScoreTexts[s].text = "-";
                     v.SeatMetaTexts[s].text = $"{who} · 관전";
                     v.SeatAccents[s].color = CasinoUiTheme.PaperFaint;
+                    continue;
+                }
+
+                if (h0.Cards.Count == 0)
+                {
+                    v.SeatScoreTexts[s].fontSize = 44;
+                    v.SeatScoreTexts[s].text = "-";
+                    v.SeatScoreTexts[s].color = CasinoUiTheme.PaperDim;
+                    v.SeatMetaTexts[s].text = $"{who} · 배분 대기";
+                    v.SeatMetaTexts[s].color = CasinoUiTheme.PaperDim;
+                    v.SeatAccents[s].color = isLocal ? CasinoUiTheme.WarmAmber : CasinoUiTheme.PaperFaint;
                     continue;
                 }
 

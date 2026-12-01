@@ -170,12 +170,16 @@ namespace GhostHunter.Tests.PlayMode
             int balanceBeforeDeal = shop.Balance;
             manager.RequestBjDeal();
             yield return null;
+            Assert.AreEqual(BlackjackPhase.Dealing, table.Phase, "딜 시작 직후에는 즉시 정산되지 않고 카드 배분 단계에 진입해야 한다");
+            Assert.IsTrue(hud.IsBlackjackDealingViewVisible, "초기 카드 배분 과정 뷰가 표시돼야 한다");
+            Assert.AreEqual(1, table.Seats[0].Hands[0].Cards.Count, "1장씩 순차 배분 — 첫 프레임에 플레이어 첫 장만 배분");
+            Assert.AreEqual(0, table.DealerCards.Count, "1장씩 순차 배분 — 첫 프레임에는 아직 딜러 카드 미배분");
+            Assert.AreEqual(balanceBeforeDeal - 10, shop.Balance, "딜 시 베팅 차감");
+
+            yield return WaitUntil(() => table.Phase != BlackjackPhase.Dealing, "초기 4장 순차 배분 완료 대기", 8f);
             Assert.AreEqual(2, table.DealerCards.Count);
             Assert.AreEqual(2, table.Seats[0].Hands[0].Cards.Count);
             Assert.AreEqual(308, table.ShoeRemaining, "6덱(312) - 4장 = 308장");
-            // 딜 직후 플레이어/딜러 내추럴 블랙잭이 나오면 같은 프레임에 즉시 정산되므로 미정산일 때만 중간 차감을 확인한다.
-            if (table.Phase != BlackjackPhase.Settled)
-                Assert.AreEqual(balanceBeforeDeal - 10, shop.Balance, "딜 시 베팅 차감");
 
             if (table.Phase == BlackjackPhase.Insurance)
             {
@@ -203,7 +207,7 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsTrue(shop.TrySetBalanceForDebug(100));
             manager.RequestBjSetBet(20);
             manager.RequestBjDeal();
-            yield return null;
+            yield return WaitUntil(() => table.Phase != BlackjackPhase.Dealing, "라운드 2 초기 카드 배분 완료 대기", 8f);
             if (table.Phase == BlackjackPhase.Insurance)
             {
                 manager.RequestBjInsurance(false);
@@ -297,9 +301,13 @@ namespace GhostHunter.Tests.PlayMode
             yield return null;
             CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-inworld-bj-betting.png");
 
-            // 3) 3D 블랙잭 테이블 착석 시점 — 딜 완료 플레이 중(대형 3D 카드 + 브라스 점수 배지 + 하단 액션 도크).
+            // 3) 3D 블랙잭 테이블 착석 시점 — 초기 카드 배분 뷰 → 배분 완료 플레이 중.
             manager.RequestBjDeal();
-            yield return new WaitForSeconds(0.50f);
+            yield return new WaitForSeconds(0.45f);
+            Assert.IsTrue(hud.IsBlackjackDealingViewVisible, "배분 진행 중 카드 배분 뷰가 렌더돼야 한다");
+            CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-inworld-bj-dealing.png");
+            yield return WaitUntil(() => table.Phase != BlackjackPhase.Dealing, "초기 카드 배분 완료 대기", 8f);
+            yield return new WaitForSeconds(0.25f);
             CaptureFrame(playerCam, overlayCanvas, 1920, 1080, dumpDir, "casino-inworld-bj-play.png");
 
             hud.Close();
