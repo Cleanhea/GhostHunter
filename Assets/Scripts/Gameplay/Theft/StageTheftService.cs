@@ -46,13 +46,15 @@ namespace GhostHunter.Gameplay.Theft
             _placements.Remove(id);
         }
 
-        public void ApplyPlaced(int id, Vector3 position, float yaw)
+        public void ApplyPlaced(int id, Vector3 position, float yaw, int durability)
         {
             if (!TryGetValuable(id, out Valuable valuable) || valuable.IsDelivered)
                 return;
+            valuable.SetDurability(durability);
             valuable.PlaceAt(position, yaw);
             _inMouth.Remove(id);
-            _placements[id] = new ValuablePlacement { Id = id, Position = position, Yaw = yaw };
+            _placements[id] = new ValuablePlacement
+                { Id = id, Position = position, Yaw = yaw, Durability = valuable.Durability };
         }
 
         public bool ServerDeliver(int id)

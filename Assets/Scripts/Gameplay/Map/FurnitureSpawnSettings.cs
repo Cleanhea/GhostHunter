@@ -56,6 +56,8 @@ namespace GhostHunter.Gameplay.Map
         [SerializeField, Range(0.5f, 1f)] private float _packInsideRatio = 0.85f;
         [Tooltip("조건(비율·내려놓음)을 끊김 없이 이 시간(초) 유지하면 포장이 완료된다. 하나라도 어긋나면 처음부터 센다.")]
         [SerializeField, Min(0f)] private float _packHoldSeconds = 1f;
+        [Tooltip("물고 끄는 가구(Dragged)가 반출 구역 안에 85% 이상 들어온 뒤 내려놓지 않아도 자동 반출되는 시간(초). 끌고 들어가는 중 속력 제한을 두지 않는다.")]
+        [SerializeField, Min(0f)] private float _draggedPackHoldSeconds = 0.2f;
         [Tooltip("바닥에 내려놓은 상태로 보는 최대 속력(m/s). 던져지거나 떨어지는 중인 가구는 포장되지 않는다.")]
         [SerializeField, Min(0f)] private float _packMaxSpeed = 0.3f;
 
@@ -83,6 +85,7 @@ namespace GhostHunter.Gameplay.Map
         public int MaximumDisassemblyTargets => Mathf.Max(_minimumDisassemblyTargets, _maximumDisassemblyTargets);
         public float PackInsideRatio => _packInsideRatio;
         public float PackHoldSeconds => _packHoldSeconds;
+        public float DraggedPackHoldSeconds => _draggedPackHoldSeconds;
         public float PackMaxSpeed => _packMaxSpeed;
         public bool UseFixedSeed => _useFixedSeed;
         public int Seed => _seed;

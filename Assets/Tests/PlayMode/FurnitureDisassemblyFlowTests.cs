@@ -393,16 +393,16 @@ namespace GhostHunter.Tests.PlayMode
             Assert.AreEqual(1, (_large.IsAssignedWorkTarget ? 1 : 0) + (second.IsAssignedWorkTarget ? 1 : 0),
                 "집 안 후보 중 설정 개수만큼만 고른다");
             foreach (FurnitureDriverPoolItem part in _parts)
-                Assert.IsFalse(part.IsAssignedWorkTarget, "짐더미 형태가 없는 부품은 후보가 아니다");
+                Assert.IsFalse(part.IsDeliverable, "짐더미 형태가 없는 부품은 반출 대상이 아니다");
             controller.CountWorkTargets(out int targets, out int delivered);
-            Assert.AreEqual(1, targets);
+            Assert.AreEqual(3, targets, "활성 분해 가능 큰 가구는 모두 반출 가능 집계에 포함된다(부품 제외)");
             Assert.AreEqual(0, delivered);
 
             FurnitureDriverPoolItem target = _large.IsAssignedWorkTarget ? _large : second;
             CreateDeliveryZone(target.transform.position);
             Assert.IsTrue(target.ServerCompleteDelivery());
             controller.CountWorkTargets(out targets, out delivered);
-            Assert.AreEqual(1, targets, "반출 뒤에도 목표 수에 남는다");
+            Assert.AreEqual(3, targets, "반출 뒤에도 전체 반출 가능 수에 남는다");
             Assert.AreEqual(1, delivered);
             yield return null;
         }
@@ -440,15 +440,23 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 목표가_아니거나_반출_구역_밖이면_반출되지_않는다()
+        public IEnumerator 반출_비허용이거나_반출_구역_밖이면_반출되지_않는다()
         {
             CreateScenario();
             CreateDeliveryZone(_large.transform.position + Vector3.right * 20f);
-            Assert.IsFalse(_large.ServerCompleteDelivery(), "목표가 아닌 가구");
-            Assert.IsTrue(_large.ServerAssignWorkTarget());
-            Assert.IsFalse(_large.ServerCompleteDelivery(), "반출 구역 밖");
+            Assert.IsFalse(_large.ServerCompleteDelivery(), "반출 구역 밖이면 거절한다");
+
+            FurnitureDeliveryZone.Current.transform.position = _large.transform.position;
+            Physics.SyncTransforms();
+            FurnitureGrabTarget grab = _large.GetComponent<FurnitureGrabTarget>();
+            SetPrivateField(grab, "_deliverable", false);
+            Assert.IsFalse(_large.ServerCompleteDelivery(), "반출 비허용(_deliverable=false) 가구는 거절한다");
             Assert.IsTrue(_large.IsActive);
             Assert.IsFalse(_large.IsDelivered);
+
+            SetPrivateField(grab, "_deliverable", true);
+            Assert.IsTrue(_large.ServerCompleteDelivery(), "반출 허용으로 설정된 가구는 별도 목표 지정 없이도 반출된다");
+            Assert.IsTrue(_large.IsDelivered);
             yield return null;
         }
 
@@ -490,25 +498,40 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 붙잡고_있으면_포장되지_않고_놓으면_처음부터_센다()
+        public IEnumerator 물고_끄는_가구는_구역에_들어가면_내려놓지_않아도_자동_반출되고_입안_가구는_뱉어야_한다()
         {
             CreateScenario();
             CreateDeliveryZone(_large.transform.position);
             Assert.IsTrue(_large.ServerAssignWorkTarget());
             FurnitureDeliveryTracker tracker = CreateTracker(out FurnitureSpawnSettings settings);
             var grab = _large.GetComponent<FurnitureGrabTarget>();
+            var body = _large.GetComponent<Rigidbody>();
+            body.isKinematic = false;
+            body.useGravity = false;
 
-            tracker.Step(0.9f, NoItems, settings);
+            // 물고 끌고 구역에 들어오면 이동 중 속력과 무관하게 DraggedPackHoldSeconds(0.2초) 뒤 자동 반출·입 해제된다.
             Assert.IsTrue(ServerDrag(grab));
-            tracker.Step(5f, NoItems, settings);
-            Assert.IsFalse(_large.IsDelivered, "물고 끄는 동안은 포장되지 않는다");
+            Assert.AreEqual(FurnitureState.Dragged, grab.State);
+            body.linearVelocity = Vector3.right * (settings.PackMaxSpeed + 2f);
 
-            grab.ServerForceRelease(HostClientId);
-            Assert.AreEqual(FurnitureState.Idle, grab.State);
-            tracker.Step(0.9f, NoItems, settings);
-            Assert.IsFalse(_large.IsDelivered, "놓은 뒤 처음부터 센다 — 잡기 전 0.9초는 이어 붙지 않는다");
-            tracker.Step(0.2f, NoItems, settings);
-            Assert.IsTrue(_large.IsDelivered);
+            tracker.Step(0.1f, NoItems, settings);
+            Assert.IsFalse(_large.IsDelivered, "0.1초에는 아직 자동 반출되지 않는다");
+
+            tracker.Step(0.15f, NoItems, settings);
+            Assert.IsTrue(_large.IsDelivered, "물고 끄는 가구는 내려놓지 않아도 0.2초 뒤 자동 반출돼야 한다");
+            Assert.IsFalse(_large.IsActive);
+            Assert.AreEqual(FurnitureState.Idle, grab.State, "자동 반출 시 입에서 자동으로 풀려야 한다");
+
+            // 입 안에 삼킨(InMouth) 가구는 구역 안에 있어도 뱉지 않으면 자동 반출되지 않는다.
+            FurnitureDriverPoolItem swallowed = SpawnPoolItem("TestLarge", true, bundleable: true);
+            swallowed.transform.position = FurnitureDeliveryZone.Current.transform.position;
+            Physics.SyncTransforms();
+            var swallowedGrab = swallowed.GetComponent<FurnitureGrabTarget>();
+            Assert.IsTrue(swallowedGrab.ServerEnterMouth(HostClientId));
+            Assert.AreEqual(FurnitureState.InMouth, swallowedGrab.State);
+
+            tracker.Step(5f, NoItems, settings);
+            Assert.IsFalse(swallowed.IsDelivered, "입 안에 삼킨 가구는 뱉기 전에 자동 반출되면 안 된다");
             yield return null;
         }
 
@@ -534,17 +557,21 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 목표가_아닌_가구는_구역에_오래_있어도_포장되지_않는다()
+        public IEnumerator 반출_비허용_가구는_구역에_오래_있어도_포장되지_않고_설정된_일반_가구는_포장된다()
         {
             CreateScenario();
             CreateDeliveryZone(_large.transform.position);
             FurnitureDeliveryTracker tracker = CreateTracker(out FurnitureSpawnSettings settings);
+            FurnitureGrabTarget grab = _large.GetComponent<FurnitureGrabTarget>();
 
+            SetPrivateField(grab, "_deliverable", false);
             tracker.Step(5f, NoItems, settings);
-
-            Assert.IsFalse(_large.IsAssignedWorkTarget);
-            Assert.IsFalse(_large.IsDelivered);
+            Assert.IsFalse(_large.IsDelivered, "반출 비허용 가구는 포장되지 않는다");
             Assert.IsTrue(_large.IsActive);
+
+            SetPrivateField(grab, "_deliverable", true);
+            tracker.Step(1.1f, NoItems, settings);
+            Assert.IsTrue(_large.IsDelivered, "반출 허용 가구는 목표 지정 없이도 1초 뒤 포장된다");
             yield return null;
         }
 
@@ -561,21 +588,26 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator 목표_분해_가구만_탐지_마커가_켜지고_반출하면_꺼진다()
+        public IEnumerator 반출_가능_분해_가구는_탐지_마커가_켜지고_부품은_제외되며_반출하면_꺼진다()
         {
             CreateScenario();
             FurnitureDriverPoolItem other = SpawnPoolItem("TestLarge", true, bundleable: true);
             CreateDeliveryZone(_large.transform.position);
-            Assert.IsNull(_large.GetComponent<DetectionTargetMarker>(), "목표가 되기 전에는 마커가 없다");
 
-            Assert.IsTrue(_large.ServerAssignWorkTarget());
             DetectionTargetMarker marker = _large.GetComponent<DetectionTargetMarker>();
-            Assert.IsNotNull(marker);
+            DetectionTargetMarker otherMarker = other.GetComponent<DetectionTargetMarker>();
+            Assert.IsNotNull(marker, "활성 분해 가능 가구에는 탐지 마커가 켜져야 한다");
             Assert.IsTrue(marker.IsTargetActive);
-            Assert.IsNull(other.GetComponent<DetectionTargetMarker>(), "목표가 아닌 큰 가구는 탐지에 빛나지 않는다");
+            Assert.IsNotNull(otherMarker, "목표 지정이 없어도 반출 가능 가구는 탐지된다");
+            Assert.IsTrue(otherMarker.IsTargetActive);
+            foreach (FurnitureDriverPoolItem part in _parts)
+            {
+                DetectionTargetMarker partMarker = part.GetComponent<DetectionTargetMarker>();
+                Assert.IsTrue(partMarker == null || !partMarker.IsTargetActive, "분해 부품은 탐지되지 않는다");
+            }
 
             Assert.IsTrue(_large.ServerCompleteDelivery());
-            Assert.IsFalse(marker.IsTargetActive);
+            Assert.IsFalse(marker.IsTargetActive, "반출 완료된 가구는 탐지에서 꺼진다");
             yield return null;
         }
 

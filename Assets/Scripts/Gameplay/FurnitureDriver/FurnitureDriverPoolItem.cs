@@ -71,11 +71,16 @@ namespace GhostHunter.Gameplay.FurnitureDriver
         /// <summary>등록된 전체 인스턴스(서버·클라이언트 모두 스폰된 것). 여러 씬의 것이 섞일 수 있다.</summary>
         public static IReadOnlyList<FurnitureDriverPoolItem> All => Registry;
 
-        /// <summary>이번 스테이지의 목표 가구로 지정됐는가. 파손·반출 뒤에도 정산 집계를 위해 남는다.</summary>
+        /// <summary>이번 스테이지의 목표 가구로 지정됐는가. 배치 메타데이터를 유지한다.</summary>
         public bool IsAssignedWorkTarget => IsSpawned && (_workState.Value & TargetFlag) != 0;
-        public bool IsDelivered => IsAssignedWorkTarget && (_workState.Value & DeliveredFlag) != 0;
-        /// <summary>아직 반출해야 하는 목표 가구인가(맵에 있고 파손되지 않았다).</summary>
-        public bool IsWorkTarget => IsAssignedWorkTarget && !IsDelivered && IsActive;
+        /// <summary>반출 구역에서 포장 완료됐는가.</summary>
+        public bool IsDelivered => IsSpawned && (_workState.Value & DeliveredFlag) != 0;
+        /// <summary>분해 가능한 큰 가구 중 맵에 배치됐거나 이미 반출된 가구인가(부품·비활성 예비본·부활방 보관 제외).</summary>
+        public bool IsDeliverable => IsSpawned && CanBundle && (_active.Value || IsDelivered)
+            && (IsDelivered || _physics == null || !_physics.IsStowed)
+            && (_grabTarget == null || _grabTarget.IsConfiguredDeliverable);
+        /// <summary>아직 반출할 수 있는 활성 가구인가(맵에 있고 파손·반출 전).</summary>
+        public bool IsWorkTarget => IsDeliverable && !IsDelivered && IsActive;
 
         private void Awake()
         {
@@ -249,22 +254,24 @@ namespace GhostHunter.Gameplay.FurnitureDriver
         private void HandleWorkStateChanged(byte previous, byte current) => RefreshTargetVisibility();
 
         /// <summary>
-        /// 탐지 스킬 마커를 목표 여부에 맞춘다. 모든 접속자에서 부른다 — 파손·활성 변화는
+        /// 탐지 스킬 마커를 반출 가능 여부에 맞춘다. 모든 접속자에서 부른다 — 파손·활성 변화는
         /// <see cref="FurnitureNetworkPhysics.RefreshPresentation"/>를 거쳐 들어온다.
-        /// 마커는 처음 목표가 될 때 붙인다: 목표가 아닌 큰 가구가 탐지에 빛나면 안 되고, 미리 붙이면 가구마다 덧그리기 메시가 생긴다.
         /// </summary>
         public void RefreshTargetVisibility()
         {
-            bool target = IsWorkTarget;
+            bool target = IsWorkTarget && (_grabTarget == null || !_grabTarget.IsInMouth);
             if (target && _detectionMarker == null)
             {
                 // 짐더미 메시는 처음 짐더미가 될 때 만든다. 마커가 렌더러를 모을 때 메시가 있어야 짐더미도 빛난다.
                 if (_bundle != null && _bundle.IsReady)
                     _bundle.EnsureMesh();
-                _detectionMarker = gameObject.AddComponent<DetectionTargetMarker>();
+                if (!TryGetComponent(out _detectionMarker))
+                    _detectionMarker = gameObject.AddComponent<DetectionTargetMarker>();
             }
             if (_detectionMarker != null)
                 _detectionMarker.SetTargetActive(target);
+            if (_grabTarget != null)
+                _grabTarget.RefreshDetectionMarker();
         }
 
         private void ApplyPresentation(bool active)

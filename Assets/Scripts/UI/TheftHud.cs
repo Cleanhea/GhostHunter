@@ -1,4 +1,5 @@
 using GhostHunter.Gameplay.Furniture;
+using GhostHunter.Gameplay.Interaction;
 using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Theft;
 using UnityEngine;
@@ -34,6 +35,16 @@ namespace GhostHunter.UI
         private const float RejectShakeSeconds = 0.28f;
         private const float RejectShakeAmplitude = 7f;
         private const float FillSmoothSpeed = 9f;
+        private const float ShoveHitMarkerSeconds = 0.22f;
+        private const float BatHitMarkerSeconds = 0.30f;
+        private const float ShoveVictimFlashSeconds = 0.28f;
+        private const float BatVictimFlashSeconds = 0.36f;
+        private static readonly Color ShoveHitMarkerColor = new(1f, 0.92f, 0.68f, 1f);
+        private static readonly Color BatHitMarkerColor = new(1f, 0.56f, 0.24f, 1f);
+        private static readonly Color ShoveVictimFlashColor = new(1f, 0.68f, 0.44f, 1f);
+        private static readonly Color ShoveVictimFlashFadeColor = new(0.95f, 0.30f, 0.26f, 1f);
+        private static readonly Color BatVictimFlashColor = new(1f, 0.48f, 0.22f, 1f);
+        private static readonly Color BatVictimFlashFadeColor = new(0.92f, 0.14f, 0.16f, 1f);
 
         [SerializeField] private PlayerTheft _theft;
         [SerializeField] private PlayerMouth _mouth;
@@ -74,8 +85,21 @@ namespace GhostHunter.UI
         private Text _price;
         private RectTransform _priceRect;
 
+        // 밀치기 타격감 피드백(가해자 중앙 X 히트마커 · 피해자 방향성 화면 테두리 플래시).
+        private RectTransform _shoveHitMarkerRect;
+        private readonly Image[] _shoveHitTicks = new Image[4];
+        private GameObject _shoveVictimFlashRoot;
+        private readonly Image[] _shoveVictimEdges = new Image[4]; // 0=Top, 1=Bottom, 2=Left, 3=Right
+        private readonly float[] _shoveVictimEdgeWeights = new float[4];
+
         private float _stolenAt = float.NegativeInfinity;
         private float _rejectedAt = float.NegativeInfinity;
+        private float _shoveHitAt = float.NegativeInfinity;
+        private float _shoveHitIntensity = 1f;
+        private bool _shoveHitWasBat;
+        private float _shoveVictimAt = float.NegativeInfinity;
+        private float _shoveVictimIntensity = 1f;
+        private bool _shoveVictimWasBat;
         private float _displayedRatio;
         private bool _gaugeWasVisible;
         private int _shownUsed = -1;
@@ -102,6 +126,14 @@ namespace GhostHunter.UI
 
         /// <summary>테스트·디버그용 — 마지막으로 띄운 가격 문구.</summary>
         public string PriceText => _price != null ? _price.text : string.Empty;
+
+        /// <summary>테스트·디버그용 — 밀치기 가해자 조준점 히트마커가 보이는가.</summary>
+        public bool IsShoveHitMarkerVisible =>
+            _shoveHitMarkerRect != null && _shoveHitMarkerRect.gameObject.activeSelf;
+
+        /// <summary>테스트·디버그용 — 밀치기 피해자 화면 테두리 플래시가 보이는가.</summary>
+        public bool IsShoveVictimFlashVisible =>
+            _shoveVictimFlashRoot != null && _shoveVictimFlashRoot.activeSelf;
 
         /// <summary>테스트·레이아웃 검증용 — 기준 해상도 좌표계의 입 안 용량 카드 외곽 영역.</summary>
         public Rect GaugeCardRect
@@ -147,12 +179,14 @@ namespace GhostHunter.UI
             {
                 _theft.LocalStealConfirmed += OnStealConfirmed;
                 _mouth.LocalBiteRejected += OnBiteRejected;
+                PlayerShoveController.LocalShoveFeedback += OnShoveFeedback;
                 _subscribed = true;
             }
 
             UpdatePrompt();
             UpdateGauge();
             UpdatePrice();
+            UpdateShoveFeedback();
         }
 
         private void OnDisable()
@@ -399,6 +433,103 @@ namespace GhostHunter.UI
 
         private void OnBiteRejected() => _rejectedAt = Time.time;
 
+        private void OnShoveFeedback(PlayerShoveController.ShoveFeedbackEvent ev)
+        {
+            if (_theft == null || !_theft.IsSpawned || ev.ParticipantObjectId != _theft.NetworkObjectId)
+                return;
+
+            float intensity = Mathf.Clamp(ev.Intensity, 0.4f, 1.5f);
+            if (ev.IsShover)
+            {
+                _shoveHitAt = Time.unscaledTime;
+                _shoveHitIntensity = intensity;
+                _shoveHitWasBat = ev.IsBatHit;
+                UpdateShoveFeedback();
+                return;
+            }
+
+            _shoveVictimAt = Time.unscaledTime;
+            _shoveVictimIntensity = intensity;
+            _shoveVictimWasBat = ev.IsBatHit;
+
+            // 밀려난 방향의 반대편(충격이 날아온 방향) 테두리를 강하게 강조한다.
+            Vector3 localPush = transform.InverseTransformDirection(ev.Direction);
+            localPush.y = 0f;
+            if (localPush.sqrMagnitude > 1e-6f)
+                localPush.Normalize();
+            Vector3 incoming = -localPush;
+
+            // 0=Top(정면 충격), 1=Bottom(후방 충격), 2=Left(좌측 충격), 3=Right(우측 충격)
+            _shoveVictimEdgeWeights[0] = 0.36f + 0.64f * Mathf.Clamp01(incoming.z);
+            _shoveVictimEdgeWeights[1] = 0.36f + 0.64f * Mathf.Clamp01(-incoming.z);
+            _shoveVictimEdgeWeights[2] = 0.36f + 0.64f * Mathf.Clamp01(-incoming.x);
+            _shoveVictimEdgeWeights[3] = 0.36f + 0.64f * Mathf.Clamp01(incoming.x);
+            UpdateShoveFeedback();
+        }
+
+        private void UpdateShoveFeedback()
+        {
+            float now = Time.unscaledTime;
+
+            if (_shoveHitMarkerRect != null)
+            {
+                float hitDuration = _shoveHitWasBat ? BatHitMarkerSeconds : ShoveHitMarkerSeconds;
+                float hitElapsed = now - _shoveHitAt;
+                bool showHit = hitElapsed >= 0f && hitElapsed < hitDuration;
+                if (_shoveHitMarkerRect.gameObject.activeSelf != showHit)
+                    _shoveHitMarkerRect.gameObject.SetActive(showHit);
+
+                if (showHit)
+                {
+                    float t = hitElapsed / hitDuration;
+                    float easeOut = 1f - (1f - t) * (1f - t) * (1f - t);
+                    float batBoost = _shoveHitWasBat ? 1.32f : 1f;
+                    float scale = Mathf.Lerp(1.55f, 0.92f, easeOut)
+                        * Mathf.Lerp(0.88f, 1.15f, (_shoveHitIntensity - 0.4f) / 1.1f)
+                        * batBoost;
+                    _shoveHitMarkerRect.localScale = Vector3.one * scale;
+
+                    float alpha = t < 0.35f ? 1f : 1f - (t - 0.35f) / 0.65f;
+                    alpha = alpha * alpha;
+                    Color tickColor = _shoveHitWasBat ? BatHitMarkerColor : ShoveHitMarkerColor;
+                    tickColor.a = alpha;
+                    for (int i = 0; i < _shoveHitTicks.Length; i++)
+                    {
+                        if (_shoveHitTicks[i] != null)
+                            _shoveHitTicks[i].color = tickColor;
+                    }
+                }
+            }
+
+            if (_shoveVictimFlashRoot != null)
+            {
+                float victimDuration = _shoveVictimWasBat ? BatVictimFlashSeconds : ShoveVictimFlashSeconds;
+                float victimElapsed = now - _shoveVictimAt;
+                bool showVictim = victimElapsed >= 0f && victimElapsed < victimDuration;
+                if (_shoveVictimFlashRoot.activeSelf != showVictim)
+                    _shoveVictimFlashRoot.SetActive(showVictim);
+
+                if (showVictim)
+                {
+                    float t = victimElapsed / victimDuration;
+                    float fade = (1f - t) * (1f - t);
+                    Color baseColor = _shoveVictimWasBat
+                        ? Color.Lerp(BatVictimFlashColor, BatVictimFlashFadeColor, t * 0.75f)
+                        : Color.Lerp(ShoveVictimFlashColor, ShoveVictimFlashFadeColor, t * 0.7f);
+                    float peakAlpha = Mathf.Clamp((_shoveVictimWasBat ? 0.60f : 0.46f) * _shoveVictimIntensity, 0.22f, 0.72f);
+
+                    for (int i = 0; i < _shoveVictimEdges.Length; i++)
+                    {
+                        if (_shoveVictimEdges[i] == null)
+                            continue;
+                        Color edgeColor = baseColor;
+                        edgeColor.a = peakAlpha * _shoveVictimEdgeWeights[i] * fade;
+                        _shoveVictimEdges[i].color = edgeColor;
+                    }
+                }
+            }
+        }
+
         private void Unsubscribe()
         {
             if (!_subscribed)
@@ -407,6 +538,7 @@ namespace GhostHunter.UI
                 _theft.LocalStealConfirmed -= OnStealConfirmed;
             if (_mouth != null)
                 _mouth.LocalBiteRejected -= OnBiteRejected;
+            PlayerShoveController.LocalShoveFeedback -= OnShoveFeedback;
             _subscribed = false;
         }
 
@@ -436,11 +568,15 @@ namespace GhostHunter.UI
             Sprite badgeRimSprite = _ui.CreateRoundedBorderSprite(48, 10f, 1.4f, "TheftBadgeRimRuntime");
             Sprite pouchSprite = _ui.CreatePouchIconSprite(64, "TheftPouchIconRuntime");
             Sprite whiteSprite = _ui.CreateWhiteSprite("TheftHudWhite");
+            Sprite edgeVertSprite = _ui.CreateEdgeGradientSprite(32, vertical: true, "TheftShoveEdgeVertRuntime");
+            Sprite edgeHorizSprite = _ui.CreateEdgeGradientSprite(32, vertical: false, "TheftShoveEdgeHorizRuntime");
 
+            BuildShoveVictimFlash(edgeVertSprite, edgeHorizSprite);
             BuildPrompt(font, cardSprite, borderSprite, shadowSprite, keySprite, keyRimSprite, chipSprite, whiteSprite);
             BuildMouthGauge(font, cardSprite, borderSprite, shadowSprite, chipSprite, trackSprite, fillSprite,
                 trackRimSprite, badgeSprite, badgeRimSprite, pouchSprite, whiteSprite);
             BuildPricePopup(font);
+            BuildShoveHitMarker(whiteSprite);
         }
 
         private void BuildPrompt(
@@ -665,6 +801,81 @@ namespace GhostHunter.UI
             shadow.effectColor = new Color(0f, 0f, 0f, 0.65f);
             shadow.effectDistance = new Vector2(0f, -3.5f);
             _price.gameObject.SetActive(false);
+        }
+
+        private void BuildShoveHitMarker(Sprite whiteSprite)
+        {
+            RectTransform root = HudUiFactory.CreateRect("ShoveHitMarker", _canvas.transform);
+            root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
+            root.pivot = new Vector2(0.5f, 0.5f);
+            root.sizeDelta = new Vector2(56f, 56f);
+            root.anchoredPosition = Vector2.zero;
+
+            for (int i = 0; i < _shoveHitTicks.Length; i++)
+            {
+                float angleDeg = 45f + i * 90f;
+                float rad = angleDeg * Mathf.Deg2Rad;
+                Image tick = HudUiFactory.CreateImage($"Tick_{i}", root, whiteSprite);
+                tick.color = ShoveHitMarkerColor;
+                RectTransform rect = tick.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(15f, 3.4f);
+                rect.anchoredPosition = new Vector2(Mathf.Cos(rad) * 14f, Mathf.Sin(rad) * 14f);
+                rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+
+                Outline outline = tick.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.06f, 0.05f, 0.03f, 0.78f);
+                outline.effectDistance = new Vector2(1f, -1f);
+                _shoveHitTicks[i] = tick;
+            }
+
+            _shoveHitMarkerRect = root;
+            root.gameObject.SetActive(false);
+        }
+
+        private void BuildShoveVictimFlash(Sprite edgeVertSprite, Sprite edgeHorizSprite)
+        {
+            RectTransform root = HudUiFactory.CreateRect("ShoveVictimFlash", _canvas.transform);
+            HudUiFactory.Stretch(root);
+
+            // 0=Top, 1=Bottom, 2=Left, 3=Right
+            Image top = HudUiFactory.CreateImage("EdgeTop", root, edgeVertSprite);
+            top.rectTransform.anchorMin = new Vector2(0f, 1f);
+            top.rectTransform.anchorMax = new Vector2(1f, 1f);
+            top.rectTransform.pivot = new Vector2(0.5f, 0f);
+            top.rectTransform.sizeDelta = new Vector2(0f, 165f);
+            top.rectTransform.anchoredPosition = Vector2.zero;
+            top.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            _shoveVictimEdges[0] = top;
+
+            Image bottom = HudUiFactory.CreateImage("EdgeBottom", root, edgeVertSprite);
+            bottom.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bottom.rectTransform.anchorMax = new Vector2(1f, 0f);
+            bottom.rectTransform.pivot = new Vector2(0.5f, 0f);
+            bottom.rectTransform.sizeDelta = new Vector2(0f, 165f);
+            bottom.rectTransform.anchoredPosition = Vector2.zero;
+            _shoveVictimEdges[1] = bottom;
+
+            Image left = HudUiFactory.CreateImage("EdgeLeft", root, edgeHorizSprite);
+            left.rectTransform.anchorMin = new Vector2(0f, 0f);
+            left.rectTransform.anchorMax = new Vector2(0f, 1f);
+            left.rectTransform.pivot = new Vector2(0f, 0.5f);
+            left.rectTransform.sizeDelta = new Vector2(195f, 0f);
+            left.rectTransform.anchoredPosition = Vector2.zero;
+            _shoveVictimEdges[2] = left;
+
+            Image right = HudUiFactory.CreateImage("EdgeRight", root, edgeHorizSprite);
+            right.rectTransform.anchorMin = new Vector2(1f, 0f);
+            right.rectTransform.anchorMax = new Vector2(1f, 1f);
+            right.rectTransform.pivot = new Vector2(0f, 0.5f);
+            right.rectTransform.sizeDelta = new Vector2(195f, 0f);
+            right.rectTransform.anchoredPosition = Vector2.zero;
+            right.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+            _shoveVictimEdges[3] = right;
+
+            _shoveVictimFlashRoot = root.gameObject;
+            _shoveVictimFlashRoot.SetActive(false);
         }
     }
 }

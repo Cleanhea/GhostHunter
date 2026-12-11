@@ -69,6 +69,20 @@ namespace GhostHunter.Gameplay.Map
                 ? _furniture[0].transform.position
                 : transform.position;
 
+        /// <summary>서버 전용 — 이 프리셋 가구를 이번 판 반출·탐지 대상에서 제외할지 설정한다(전시 자리에 남은 미선택 프리셋 제외).</summary>
+        public void ServerSetDeliverableExcluded(bool excluded)
+        {
+            if (_furniture == null)
+                return;
+
+            for (int i = 0; i < _furniture.Length; i++)
+            {
+                NetworkObject item = _furniture[i];
+                if (item != null && item.TryGetComponent(out FurnitureGrabTarget grab))
+                    grab.ServerSetExcludedFromDelivery(excluded);
+            }
+        }
+
         /// <summary>
         /// 가구를 슬롯 기준 같은 상대 위치로 옮긴다. 물리 권위가 서버에 있으므로 서버에서만 부른다.
         ///

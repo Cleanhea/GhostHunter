@@ -4,6 +4,7 @@ using System.Reflection;
 using GhostHunter.Core;
 using GhostHunter.Gameplay.Furniture;
 using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Player;
 using GhostHunter.Gameplay.Sanity;
 using GhostHunter.UI;
@@ -165,6 +166,88 @@ namespace GhostHunter.Tests.PlayMode
 
             Assert.Greater((corpse.transform.position - before).magnitude, 0.2f,
                 $"밀었는데 시체가 움직이지 않았다 (before {before}, after {corpse.transform.position})");
+        }
+
+        [UnityTest]
+        public IEnumerator 시체를_입에_물면_숨고_옮겨서_뱉으면_그_자리에_다시_나타난다()
+        {
+            // 2026-12-11 사용자 요청 "시체를 부활 지점까지 물고 와서 뱉기".
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _objects.Add(ground);
+            ground.transform.position = new Vector3(0f, -0.5f, 0f);
+            ground.transform.localScale = new Vector3(40f, 1f, 40f);
+
+            SanityNetworkState dead = SpawnPlayer(999, out PlayerVisuals visuals);
+            SpawnPlayer(998, out _);
+            PlayerMouth carrier = SpawnCarrier(new Vector3(0f, 0f, -1.2f), out MouthCarrySettings mouthSettings);
+            yield return null;
+
+            Assert.IsTrue(dead.ServerMarkDead());
+            yield return null;
+            GameObject corpse = GameObject.Find("Corpse_999");
+            Assert.IsNotNull(corpse);
+            Collider corpseCollider = corpse.GetComponent<Collider>();
+
+            Vector3 eye = carrier.transform.position + Vector3.up * 1.2f;
+            Vector3 aim = (corpse.transform.position - eye).normalized;
+            Assert.AreEqual(BiteDecision.Swallow, carrier.ServerTryBite(LootKind.Corpse, visuals.NetworkObjectId, eye, aim));
+            Assert.IsTrue(visuals.IsCorpseCarried);
+            Assert.AreEqual(carrier.OwnerClientId, visuals.CorpseCarrier);
+            Assert.IsTrue(carrier.IsCarryingCorpse);
+            Assert.AreEqual(mouthSettings.CorpseCapacity, carrier.UsedCapacity);
+            Assert.AreEqual(mouthSettings.CorpseWeight, carrier.TotalWeight, "시체 무게만큼 느려진다");
+            Assert.IsFalse(corpseCollider.enabled, "입 안 시체는 충돌하지 않는다");
+            foreach (Renderer renderer in corpse.GetComponentsInChildren<Renderer>(true))
+                Assert.IsFalse(renderer.enabled, "입 안 시체는 숨는다");
+            Assert.IsFalse(PlayerVisuals.TryGetCorpseOwner(corpseCollider, out _) && visuals.CanBiteCorpse,
+                "입 안 시체는 다시 물 수 없다");
+            Assert.IsNull(carrier.ServerTryBite(LootKind.Corpse, visuals.NetworkObjectId, eye, aim));
+
+            // 멀리 옮겨서 뱉는다.
+            carrier.transform.position = new Vector3(6f, 0f, 6f);
+            // 방금 만든 바닥이 물리 단계 전이라 아직 원점의 1m 상자다 — 바닥 레이가 맞도록 동기화한다.
+            Physics.SyncTransforms();
+            Vector3 spitEye = carrier.transform.position + Vector3.up * 1.2f;
+            Assert.IsTrue(carrier.ServerSpitOne(spitEye, Vector3.forward));
+            Assert.IsFalse(visuals.IsCorpseCarried);
+            Assert.AreEqual(0, carrier.ItemCount);
+            Assert.IsTrue(corpseCollider.enabled);
+            Assert.IsTrue(visuals.HasCorpse);
+            Vector3 flat = visuals.CorpsePosition - carrier.transform.position;
+            flat.y = 0f;
+            Assert.That(flat.z, Is.InRange(0.5f, 2.5f), $"눈앞 바닥에 뱉는다 ({visuals.CorpsePosition})");
+            Assert.Less(Mathf.Abs(flat.x), 0.5f);
+
+            // 뱉은 시체는 물리로 바닥에 내려앉는다.
+            Rigidbody body = corpse.GetComponent<Rigidbody>();
+            Assert.IsFalse(body.isKinematic);
+            for (int i = 0; i < 30; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.Less(visuals.CorpsePosition.y, 1f, "공중에 떠 있지 않다");
+
+            // 운반자가 죽으면 입 안 시체도 쏟는다.
+            Assert.AreEqual(BiteDecision.Swallow, carrier.ServerTryBite(LootKind.Corpse, visuals.NetworkObjectId,
+                spitEye, (visuals.CorpsePosition - spitEye).normalized));
+            carrier.ServerDropAll();
+            Assert.IsFalse(visuals.IsCorpseCarried);
+            Object.DestroyImmediate(mouthSettings);
+        }
+
+        private PlayerMouth SpawnCarrier(Vector3 position, out MouthCarrySettings settings)
+        {
+            settings = ScriptableObject.CreateInstance<MouthCarrySettings>();
+            GameObject root = Create("DeathTestCarrier");
+            root.SetActive(false);
+            root.transform.position = position;
+            NetworkObject identity = root.AddComponent<NetworkObject>();
+            typeof(NetworkObject).GetField("GlobalObjectIdHash",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .SetValue(identity, ++_hash);
+            PlayerMouth mouth = root.AddComponent<PlayerMouth>();
+            Set(mouth, "_settings", settings);
+            root.SetActive(true);
+            identity.SpawnWithOwnership(_network.LocalClientId);
+            return mouth;
         }
 
         [UnityTest]

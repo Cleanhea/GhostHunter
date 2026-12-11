@@ -779,8 +779,14 @@ namespace GhostHunter.Gameplay.Ghost
                 ServerTickDifficultyRules(living);
             // 박치기 공룡: 돌진 준비·돌진 중이면 어택 시간이 끝나도 돌진을 마칠 때까지 어택을 끝내지 않는다.
             _machine.HoldAttackEnd = DinoHoldsAttackEnd;
+            _machine.CommonTriggersEnabled = _settings.AttackTriggerMode != GhostAttackTriggerMode.SpecialOnly;
             GhostPhase previous = _phase.Value;
             GhostPhase current = _machine.Tick(deltaTime, teamSanity, hasLiving, _cleaningProgress);
+            // 귀신별 특수 공격 조건(GhostPrototypeController.AttackTriggers.cs). 활동 중에만 경고를 연다.
+            if (current == GhostPhase.Active && hasLiving
+                && _settings.AttackTriggerMode != GhostAttackTriggerMode.Common
+                && ServerEvaluateSpecialAttackTrigger(playerCount) && _machine.ForceSpecialAttack())
+                current = _machine.Phase;
             if (_highRisk.Value != _machine.IsHighRiskAttack)
                 _highRisk.Value = _machine.IsHighRiskAttack;
             if (current != previous)
@@ -804,9 +810,11 @@ namespace GhostHunter.Gameplay.Ghost
 
             ServerTickNoiseSense(deltaTime, playerCount, current);
 
-            if (current == GhostPhase.Attack)
+            // 밀치기로 기절한 동안은 걷기·추격·잡기·돌진을 쉰다(GhostPrototypeController.Shove.cs).
+            bool stunned = ServerTickShoveStun(deltaTime);
+            if (!stunned && current == GhostPhase.Attack)
                 ServerTickAttack(deltaTime, playerCount);
-            else
+            else if (!stunned)
                 ServerTickRoam(deltaTime, _settings.RoamSpeed, attacking: false);
 
             UpdateTension(deltaTime, current, playerCount);

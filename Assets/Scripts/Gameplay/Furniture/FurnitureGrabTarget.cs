@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using GhostHunter.Gameplay.FurnitureDriver;
+using GhostHunter.Gameplay.Lift;
 using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Map;
+using GhostHunter.Gameplay.Player;
+using GhostHunter.Gameplay.Recovery;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -34,10 +37,17 @@ namespace GhostHunter.Gameplay.Furniture
     public sealed class FurnitureGrabTarget : NetworkBehaviour
     {
         public const ulong NoCarrier = ulong.MaxValue;
+        private const byte StandaloneDeliveredFlag = 1;
+        private const byte ExcludedFromDeliveryFlag = 2;
+
+        private static readonly List<FurnitureGrabTarget> Registry = new();
 
         [SerializeField] private MouthCarrySettings _settings;
 
         [Header("입 운반 — 가구마다 직접 지정 (theft-system.md §5)")]
+        [Tooltip("반출 구역에 넣어 포장·정산할 수 있는 가구인가. 리프트 본체처럼 운반만 하고 반출하지 않는 오브젝트만 끈다.")]
+        [SerializeField] private bool _deliverable = true;
+
         [Tooltip("Auto: 크기로 자동 판정(점유 용량이 100을 넘으면 끌기). Mouth: 항상 입 안에 넣는다. Drag: 항상 한쪽을 물고 끈다.")]
         [SerializeField] private LootCarryMode _carryMode = LootCarryMode.Auto;
 
@@ -56,18 +66,25 @@ namespace GhostHunter.Gameplay.Furniture
 
         // 끄는 동안 입에 문 점(가구 로컬). 클라이언트가 화면에서 이 점을 운반자 입에 맞춰 그린다.
         private readonly NetworkVariable<Vector3> _gripLocal = new(Vector3.zero);
+        private readonly NetworkVariable<byte> _deliveryFlags = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
 
         private readonly List<Collider> _carrierColliderScratch = new();
         private readonly List<Collider> _playerColliderScratch = new();
 
         private Rigidbody _rigidbody;
         private Collider[] _colliders;
+        private Renderer[] _renderers;
         private FurnitureCollisionIgnoreSet _carrierIgnores;
         private RandomFurnitureItem _randomItem;
         private FurnitureDriverPoolItem _driverPoolItem;
         private FurnitureNetworkPhysics _physics;
         private NetworkTransform _networkTransform;
+        private DetectionTargetMarker _detectionMarker;
         private PlayerMouth _dragMouth;
+        private bool _isLift;
 
         // 서버 — 입에 매다는 관절. 운반자 입을 따라 움직이는 키네마틱 고정점에 문 점을 붙인다.
         private GameObject _anchorObject;
@@ -81,6 +98,54 @@ namespace GhostHunter.Gameplay.Furniture
         public ulong Carrier => _carrier.Value;
         public bool IsInMouth => _state.Value == FurnitureState.InMouth;
         public bool IsDragged => _state.Value == FurnitureState.Dragged;
+
+        /// <summary>현재 스폰된 모든 운반 가능 가구 목록(반출·탐지 통합 집계용).</summary>
+        public static IReadOnlyList<FurnitureGrabTarget> All => Registry;
+
+        /// <summary>프리팹 설정상 반출 가능한 가구인가(리프트 본체는 항상 제외).</summary>
+        public bool IsConfiguredDeliverable => _deliverable && !_isLift;
+
+        /// <summary>랜덤 풀·분해 풀에 속하지 않고 방에 직접 배치된 독립 가구인가.</summary>
+        public bool IsStandaloneFurniture => _randomItem == null && _driverPoolItem == null;
+
+        /// <summary>미선택 방 프리셋 전시 가구 등 이번 스테이지 반출 집계에서 제외된 가구인가.</summary>
+        public bool IsExcludedFromDelivery => (_deliveryFlags.Value & ExcludedFromDeliveryFlag) != 0;
+
+        /// <summary>이미 반출 구역에서 포장이 완료된 가구인가.</summary>
+        public bool IsDelivered
+        {
+            get
+            {
+                if (_randomItem != null)
+                    return _randomItem.IsDelivered;
+                if (_driverPoolItem != null)
+                    return _driverPoolItem.IsDelivered;
+                return IsSpawned && (_deliveryFlags.Value & StandaloneDeliveredFlag) != 0;
+            }
+        }
+
+        /// <summary>이번 스테이지에서 반출 대상(전체 반출 가능 가구 수 집계)에 포함되는가.</summary>
+        public bool IsDeliverable
+        {
+            get
+            {
+                if (!IsSpawned || !IsConfiguredDeliverable || IsExcludedFromDelivery)
+                    return false;
+                if (_randomItem != null)
+                    return _randomItem.IsDeliverable;
+                if (_driverPoolItem != null)
+                    return _driverPoolItem.IsDeliverable;
+                return IsDelivered || _physics == null || !_physics.IsStowed;
+            }
+        }
+
+        /// <summary>지금 맵에 놓여 있어 반출·탐지할 수 있는 상태인가(파손·보관·반출 완료 제외).</summary>
+        public bool CanDeliverNow =>
+            IsDeliverable
+            && !IsDelivered
+            && (_physics == null || (!_physics.IsBroken && !_physics.IsStowed))
+            && (_randomItem == null || _randomItem.IsPresent)
+            && (_driverPoolItem == null || _driverPoolItem.IsActive);
 
         /// <summary>끄는 동안 입에 문 점의 현재 월드 위치(보간된 트랜스폼 기준).</summary>
         public Vector3 GripWorldPosition => transform.TransformPoint(_gripLocal.Value);
@@ -128,11 +193,14 @@ namespace GhostHunter.Gameplay.Furniture
         {
             _rigidbody = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>(true);
+            _renderers = GetComponentsInChildren<Renderer>(true);
             _carrierIgnores = new FurnitureCollisionIgnoreSet(_colliders);
             _randomItem = GetComponent<RandomFurnitureItem>();
             _driverPoolItem = GetComponent<FurnitureDriverPoolItem>();
             _physics = GetComponent<FurnitureNetworkPhysics>();
             _networkTransform = GetComponent<NetworkTransform>();
+            _detectionMarker = GetComponent<DetectionTargetMarker>();
+            _isLift = GetComponent<LiftController>() != null;
         }
 
         /// <summary>
@@ -140,24 +208,35 @@ namespace GhostHunter.Gameplay.Furniture
         /// 배치·활성화된 상태인지 확인한다. 둘 다 없으면 원래부터 항상 배치된 일반 가구다.
         /// </summary>
         private bool IsPlacementReady =>
-            (_physics == null || (!_physics.IsBroken && !_physics.IsStowed))
+            !IsDelivered
+            && (_physics == null || (!_physics.IsBroken && !_physics.IsStowed))
             && (_randomItem == null || _randomItem.IsPresent)
             && (_driverPoolItem == null || _driverPoolItem.IsActive);
 
         public override void OnNetworkSpawn()
         {
+            Registry.Add(this);
             _state.OnValueChanged += HandleStateValueChanged;
             _carrier.OnValueChanged += HandleCarrierChanged;
+            _deliveryFlags.OnValueChanged += HandleDeliveryFlagsChanged;
+            if (IsServer && !StageRecoveryGate.Restoring)
+                _deliveryFlags.Value = 0;
             RefreshCarrierCollisionIgnore();
+            ApplyStandaloneDeliveryPresentation();
+            RefreshDetectionMarker();
         }
 
         public override void OnNetworkDespawn()
         {
+            Registry.Remove(this);
             _state.OnValueChanged -= HandleStateValueChanged;
             _carrier.OnValueChanged -= HandleCarrierChanged;
+            _deliveryFlags.OnValueChanged -= HandleDeliveryFlagsChanged;
             _dragMouth = null;
             DestroyDragJoint();
             _carrierIgnores.ClearImmediately();
+            if (_detectionMarker != null)
+                _detectionMarker.SetTargetActive(false);
         }
 
         public override void OnDestroy()
@@ -203,6 +282,16 @@ namespace GhostHunter.Gameplay.Furniture
                     _settings != null ? _settings.PriceThreeMaxCapacity : 50);
             }
         }
+
+        /// <summary>가구 내구도 0~100(내구도 컴포넌트가 없으면 100). 모든 피어가 같은 값을 본다.</summary>
+        public int Durability => _physics != null ? _physics.Durability : LootRules.FullDurability;
+
+        /// <summary>지금 반출하면 받는 금액 = 원가 × 내구도%(2026-12-11 사용자 확정).</summary>
+        public int CurrentValue => LootRules.DurabilityScaledPrice(Metrics.Price, Durability);
+
+        /// <summary>서버 — 내구도를 정해진 양만큼 깎는다(피격으로 억지로 뱉음 등). 실제로 깎인 양.</summary>
+        public int ServerApplyDurabilityLoss(int amount)
+            => _physics != null ? _physics.ServerApplyDirectDamage(amount) : 0;
 
         /// <summary>
         /// 점에서 이 가구의 켜진 콜라이더 표면까지의 최단 거리(점이 콜라이더 안이면 0). 켜진 콜라이더가 없으면 바디 위치까지 잰다.
@@ -320,6 +409,74 @@ namespace GhostHunter.Gameplay.Furniture
         {
             if (IsServer && IsSpawned)
                 _everCarried.Value = carried;
+        }
+
+        /// <summary>서버 — 미선택 방 프리셋 전시 가구 등 이번 판 반출·탐지 대상 제외 여부를 설정한다.</summary>
+        public void ServerSetExcludedFromDelivery(bool excluded)
+        {
+            if (!IsServer || !IsSpawned)
+                return;
+            byte next = excluded
+                ? (byte)(_deliveryFlags.Value | ExcludedFromDeliveryFlag)
+                : (byte)(_deliveryFlags.Value & ~ExcludedFromDeliveryFlag);
+            if (_deliveryFlags.Value != next)
+                _deliveryFlags.Value = next;
+            RefreshDetectionMarker();
+        }
+
+        /// <summary>
+        /// 서버 — 반출 구역에 들어온 반출 가능 가구를 한 번만 완료 처리한다(랜덤 풀·분해 풀·독립 배치 가구 통합).
+        /// 물고 있던 플레이어를 해제하고 맵에서 숨긴다.
+        /// </summary>
+        public bool ServerCompleteDelivery()
+        {
+            if (_randomItem != null)
+                return _randomItem.ServerCompleteDelivery();
+            if (_driverPoolItem != null)
+                return _driverPoolItem.ServerCompleteDelivery();
+
+            if (!IsServer || !CanDeliverNow || !FurnitureDeliveryZone.Contains(transform.position))
+                return false;
+
+            ServerResetForPool();
+            _deliveryFlags.Value |= StandaloneDeliveredFlag;
+            if (_physics != null)
+                _physics.ServerStow();
+            else
+                ApplyStandaloneDeliveryPresentation();
+            RefreshDetectionMarker();
+            return true;
+        }
+
+        /// <summary>서버 — 호스트 이전 스냅샷에서 이미 반출 완료된 독립 배치 가구 상태를 복원한다.</summary>
+        public void ServerRestoreStandaloneDelivered()
+        {
+            if (!IsServer || !IsSpawned || !IsStandaloneFurniture)
+                return;
+
+            ServerResetForPool();
+            _deliveryFlags.Value |= StandaloneDeliveredFlag;
+            if (_physics != null)
+                _physics.ServerStow();
+            else
+                ApplyStandaloneDeliveryPresentation();
+            RefreshDetectionMarker();
+        }
+
+        /// <summary>
+        /// 반출 가능 상태와 입 안 숨김 여부에 맞춰 탐지(Q) 마커를 동기화한다.
+        /// 프리팹에 마커가 없어도 처음 반출 가능 상태가 될 때 자동으로 붙인다.
+        /// </summary>
+        public void RefreshDetectionMarker()
+        {
+            bool active = CanDeliverNow && !IsInMouth;
+            if (active && _detectionMarker == null)
+            {
+                if (!TryGetComponent(out _detectionMarker))
+                    _detectionMarker = gameObject.AddComponent<DetectionTargetMarker>();
+            }
+            if (_detectionMarker != null)
+                _detectionMarker.SetTargetActive(active);
         }
 
         /// <summary>서버 — 운반자가 죽거나 나갔다. 끌던 가구는 놓는다(입 안 가구는 <see cref="PlayerMouth"/> 가 뱉어 낸다).</summary>
@@ -479,10 +636,41 @@ namespace GhostHunter.Gameplay.Furniture
         {
             _physics?.RefreshPresentation();
             RefreshCarrierCollisionIgnore();
+            RefreshDetectionMarker();
             StateChanged?.Invoke(previous, current);
         }
 
         private void HandleCarrierChanged(ulong previous, ulong current) => RefreshCarrierCollisionIgnore();
+
+        private void HandleDeliveryFlagsChanged(byte previous, byte current)
+        {
+            ApplyStandaloneDeliveryPresentation();
+            RefreshDetectionMarker();
+        }
+
+        private void ApplyStandaloneDeliveryPresentation()
+        {
+            if (!IsStandaloneFurniture || _physics != null || !IsDelivered)
+                return;
+
+            if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                    if (_renderers[i] != null)
+                        _renderers[i].enabled = false;
+            }
+            if (_colliders != null)
+            {
+                for (int i = 0; i < _colliders.Length; i++)
+                    if (_colliders[i] != null)
+                        _colliders[i].enabled = false;
+            }
+            if (_rigidbody != null)
+            {
+                _rigidbody.isKinematic = true;
+                _rigidbody.detectCollisions = false;
+            }
+        }
 
         /// <summary>끌기 중 충돌을 끈(또는 다시 켜기를 기다리는) 운반자 콜라이더인가.</summary>
         internal bool IsIgnoringCarrierCollider(Collider other)

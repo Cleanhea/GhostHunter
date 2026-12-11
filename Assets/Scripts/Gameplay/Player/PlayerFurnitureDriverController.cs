@@ -238,6 +238,15 @@ namespace GhostHunter.Gameplay.Player
             return true;
         }
 
+        /// <summary>서버 전용 — 배트 자동 장착 등 외부 슬롯 전환 시 드라이버 슬롯도 함께 맞춘다.</summary>
+        public void ServerSyncExternalSlot(int index)
+        {
+            if (!IsServer || !IsSpawned)
+                return;
+            _serverSlot = index;
+            ConfirmEquipRpc(_serverSlot);
+        }
+
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void RequestEquipRpc(int index, RpcParams rpcParams = default)
         {

@@ -64,6 +64,17 @@ namespace GhostHunter.Gameplay.Player
         private Vector3 _knockbackVelocity;
         private Vector3 _standingBodyPosition;
         private Vector3 _standingBodyScale;
+        private Quaternion _standingBodyRotation = Quaternion.identity;
+
+        // 밀쳐졌을 때 3인칭 몸(RemoteBody)이 밀린 방향으로 확 젖혀졌다가 탄성 복귀하는 시각 반동.
+        private const float ShoveRecoilDuration = 0.36f;
+        private bool _shoveRecoilActive;
+        private float _shoveRecoilElapsed;
+        private float _shoveRecoilIntensity = 1f;
+        private Vector3 _shoveRecoilAxis = Vector3.right;
+
+        /// <summary>테스트·진단용 — 3인칭 밀치기 피격 몸 반동이 재생 중인가.</summary>
+        public bool HasActiveShoveRecoil => _shoveRecoilActive;
 
         public bool IsCrouching => _isCrouching.Value;
 
@@ -204,11 +215,33 @@ namespace GhostHunter.Gameplay.Player
             {
                 _standingBodyPosition = _visualBody.localPosition;
                 _standingBodyScale = _visualBody.localScale;
+                _standingBodyRotation = _visualBody.localRotation;
             }
+        }
+
+        /// <summary>
+        /// 모든 피어에서 재생하는 3인칭 밀치기 피격 반동. 밀린 방향으로 상체가 확 젖혀지고
+        /// 짧은 스쿼시-스트레치를 거쳐 탄성 있게 복귀한다(네트워크 위치는 건드리지 않는다).
+        /// </summary>
+        public void TriggerShoveBodyRecoil(Vector3 worldDirection, float intensity = 1f)
+        {
+            Vector3 localDir = transform.InverseTransformDirection(worldDirection);
+            localDir.y = 0f;
+            if (localDir.sqrMagnitude < 1e-6f)
+                localDir = Vector3.forward;
+            else
+                localDir.Normalize();
+
+            _shoveRecoilAxis = Vector3.Cross(Vector3.up, localDir).normalized;
+            _shoveRecoilIntensity = Mathf.Clamp(intensity, 0.5f, 2f);
+            _shoveRecoilElapsed = 0f;
+            _shoveRecoilActive = true;
         }
 
         public override void OnNetworkSpawn()
         {
+            _shoveRecoilActive = false;
+            _shoveRecoilElapsed = 0f;
             if (IsOwner)
             {
                 _isCrouching.Value = false;
@@ -460,7 +493,37 @@ namespace GhostHunter.Gameplay.Player
 
             Vector3 bodyScale = _standingBodyScale;
             bodyScale.y *= heightRatio;
-            _visualBody.localScale = bodyScale;
+
+            if (_shoveRecoilActive)
+            {
+                _shoveRecoilElapsed += deltaTime;
+                if (_shoveRecoilElapsed >= ShoveRecoilDuration)
+                {
+                    _shoveRecoilActive = false;
+                    _visualBody.localRotation = _standingBodyRotation;
+                    _visualBody.localScale = bodyScale;
+                }
+                else
+                {
+                    float t = _shoveRecoilElapsed;
+                    float attack = Mathf.Clamp01(t / 0.045f);
+                    float damped = Mathf.Exp(-7.5f * t) * Mathf.Cos(t * 17.5f);
+                    float tiltDegrees = 24f * _shoveRecoilIntensity * attack * damped;
+                    _visualBody.localRotation = _standingBodyRotation * Quaternion.AngleAxis(tiltDegrees, _shoveRecoilAxis);
+
+                    float squash = attack * Mathf.Exp(-13f * t) * _shoveRecoilIntensity;
+                    bodyScale.y *= 1f - 0.11f * squash;
+                    bodyScale.x *= 1f + 0.09f * squash;
+                    bodyScale.z *= 1f + 0.09f * squash;
+                    _visualBody.localScale = bodyScale;
+                }
+            }
+            else
+            {
+                if (immediate)
+                    _visualBody.localRotation = _standingBodyRotation;
+                _visualBody.localScale = bodyScale;
+            }
         }
 
         /// <summary>주어진 캡슐 높이로 몸을 세울 만한 공간이 머리 위에 있는가.
@@ -512,6 +575,10 @@ namespace GhostHunter.Gameplay.Player
             _controller.enabled = wasEnabled;
             _verticalVelocity = 0f;
             _knockbackVelocity = Vector3.zero;
+            _shoveRecoilActive = false;
+            _shoveRecoilElapsed = 0f;
+            if (_visualBody != null)
+                _visualBody.localRotation = _standingBodyRotation;
             _platformCarry.Reset();
             _dragTether.Reset();
         }

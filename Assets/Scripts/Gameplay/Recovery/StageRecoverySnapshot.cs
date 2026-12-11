@@ -22,6 +22,8 @@ namespace GhostHunter.Gameplay.Recovery
         public bool HasBatteryPack;
         /// <summary>훔쳐진 귀중품 번호(theft-system.md). 옛 스냅샷이면 비어 있다.</summary>
         public int[] StolenValuables = Array.Empty<int>();
+        /// <summary>반출 완료된 독립 배치 가구의 씬 경로 목록. 옛 스냅샷이면 비어 있다.</summary>
+        public string[] DeliveredStandaloneFurniture = Array.Empty<string>();
         public int StolenMoney;
         public float BatteryPackRemaining;
         public bool FurnitureReady;

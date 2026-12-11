@@ -176,6 +176,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Furniture.FurnitureGrabTarget
   ShowTopMostFoldoutHeaderGroup: 1
   _settings: {fileID: 11400000, guid: b2f6c92bc99521440bce15945c031212, type: 2}
+  _deliverable: 0
 --- !u!114 &611524372031384905
 MonoBehaviour:
   m_ObjectHideFlags: 0

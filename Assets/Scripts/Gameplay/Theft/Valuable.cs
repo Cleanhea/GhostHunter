@@ -1,4 +1,5 @@
 using GhostHunter.Gameplay.Loot;
+using GhostHunter.Gameplay.Player;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Theft
@@ -35,10 +36,34 @@ namespace GhostHunter.Gameplay.Theft
         [SerializeField] private BoxCollider _collider;
 
         private Mesh _runtimeMesh;
+        private DetectionTargetMarker _detectionMarker;
         private bool _idComputed;
         private int _id;
 
         public int Price => (int)_price;
+
+        /// <summary>
+        /// 내구도 0~100(2026-12-11). 밀쳐지거나 귀신에게 맞아 억지로 뱉으면 깎이고, 정산 가치는 원가 × 내구도% 다.
+        /// 서버가 원본이다 — 정산을 서버만 하므로 클라이언트에는 복제하지 않는다. 0이 되어도 사라지지 않는다.
+        /// </summary>
+        public int Durability { get; private set; } = LootRules.FullDurability;
+
+        /// <summary>지금 내구도로 정산하면 받는 금액.</summary>
+        public int CurrentValue => LootRules.DurabilityScaledPrice(Price, Durability);
+
+        /// <summary>서버 — 내구도를 깎는다(0 아래로는 안 내려간다). 실제로 깎인 양을 돌려준다.</summary>
+        public int ApplyDamage(int amount)
+        {
+            if (amount <= 0 || IsDelivered)
+                return 0;
+            int before = Durability;
+            Durability = Mathf.Max(0, before - amount);
+            return before - Durability;
+        }
+
+        /// <summary>모든 피어 — 서버가 알려 준 내구도로 맞춘다(뱉어 놓을 때 함께 온다).</summary>
+        public void SetDurability(int durability)
+            => Durability = Mathf.Clamp(durability, 0, LootRules.FullDurability);
 
         /// <summary>누군가의 입 안에 있다(숨어 있다).</summary>
         public bool IsInMouth { get; private set; }
@@ -80,6 +105,9 @@ namespace GhostHunter.Gameplay.Theft
                 _runtimeMesh = CreateBoxMesh(_size);
                 _meshFilter.sharedMesh = _runtimeMesh;
             }
+            if (!TryGetComponent(out _detectionMarker))
+                _detectionMarker = gameObject.AddComponent<DetectionTargetMarker>();
+            _detectionMarker.SetTargetActive(IsAvailable);
         }
 
         private void OnDestroy()
@@ -134,6 +162,8 @@ namespace GhostHunter.Gameplay.Theft
                 _renderer.enabled = visible;
             if (_collider != null)
                 _collider.enabled = visible;
+            if (_detectionMarker != null)
+                _detectionMarker.SetTargetActive(visible && IsAvailable);
         }
 
         /// <summary>씬 이름과 위치(mm 반올림)의 FNV-1a 해시.</summary>

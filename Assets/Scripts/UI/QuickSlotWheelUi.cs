@@ -237,6 +237,11 @@ namespace GhostHunter.UI
                 _equippedTitleText.text = "라이터";
                 _equippedHintText.text = "들고 있는 동안 점등";
             }
+            else if (_equippedItem != null && _equippedItem.IsBat)
+            {
+                _equippedTitleText.text = "야구 배트";
+                _equippedHintText.text = "좌클릭 강타 스윙";
+            }
             else
             {
                 _equippedTitleText.text = "맨손";

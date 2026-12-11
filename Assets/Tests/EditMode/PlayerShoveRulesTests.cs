@@ -1,6 +1,9 @@
 using GhostHunter.Gameplay.Furniture;
+using GhostHunter.Gameplay.Interaction;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Player;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace GhostHunter.Tests.EditMode
@@ -67,7 +70,7 @@ namespace GhostHunter.Tests.EditMode
         [Test]
         public void 밀치기는_차징_없이_한_번에_최대_속도로_민다()
         {
-            var settings = ScriptableObject.CreateInstance<GhostHunter.Gameplay.Loot.MouthCarrySettings>();
+            var settings = ScriptableObject.CreateInstance<MouthCarrySettings>();
             try
             {
                 Vector3 velocity = PlayerShoveRules.KnockbackVelocity(
@@ -82,6 +85,143 @@ namespace GhostHunter.Tests.EditMode
             finally
             {
                 Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void ComputeImpactPoint_밀치는_사람과_대상_사이_가슴_높이를_반환한다()
+        {
+            Vector3 impact = PlayerShoveRules.ComputeImpactPoint(
+                new Vector3(1f, 0f, 0f),
+                new Vector3(1f, 0f, 2f));
+
+            Assert.AreEqual(1f, impact.x, 0.0001f);
+            Assert.AreEqual(0.95f, impact.y, 0.0001f);
+            Assert.AreEqual(1.16f, impact.z, 0.0001f);
+
+            Vector3 custom = PlayerShoveRules.ComputeImpactPoint(Vector3.zero, new Vector3(4f, 2f, 0f), 1.1f);
+            Assert.AreEqual(2.32f, custom.x, 0.0001f);
+            Assert.AreEqual(1.16f + 1.1f, custom.y, 0.0001f);
+        }
+
+        [Test]
+        public void MouthCarrySettings_기본_에셋의_밀치기_이펙트_값이_유효하다()
+        {
+            MouthCarrySettings asset = AssetDatabase.LoadAssetAtPath<MouthCarrySettings>(
+                "Assets/Settings/Gameplay/MouthCarrySettings_Default.asset");
+            Assert.IsNotNull(asset, "기본 MouthCarrySettings 에셋을 찾을 수 없습니다.");
+            Assert.Greater(asset.ShoveEffectScale, 0f);
+            Assert.Greater(asset.ShoveCameraPunchScale, 0f);
+            Assert.Greater(asset.ShoveSfxVolume, 0f);
+            Assert.LessOrEqual(asset.ShoveSfxVolume, 1f);
+        }
+
+        [Test]
+        public void BuildShoveSfxSamples_유한하고_무음이_아니며_클리핑이_없다()
+        {
+            float[] samples = PlayerShoveImpactEffect.BuildShoveSfxSamples();
+            Assert.Greater(samples.Length, 4000, "효과음 길이가 너무 짧다");
+
+            float peak = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float s = samples[i];
+                Assert.IsTrue(float.IsFinite(s), $"샘플 {i} 가 유한하지 않다");
+                float abs = Mathf.Abs(s);
+                Assert.LessOrEqual(abs, 1f, $"샘플 {i} 클리핑: {s}");
+                if (abs > peak)
+                    peak = abs;
+            }
+
+            Assert.Greater(peak, 0.35f, "밀치기 효과음이 지나치게 작거나 무음이다");
+
+            int tailStart = Mathf.FloorToInt(samples.Length * 0.95f);
+            float tailPeak = 0f;
+            for (int i = tailStart; i < samples.Length; i++)
+            {
+                float abs = Mathf.Abs(samples[i]);
+                if (abs > tailPeak)
+                    tailPeak = abs;
+            }
+
+            Assert.Less(tailPeak, peak * 0.25f, "효과음 끝부분이 자연스럽게 감쇠해야 한다");
+        }
+
+        [Test]
+        public void 야구배트_설정과_직접제작_메시_머티리얼_퀵슬롯이_모두_배선되어_있다()
+        {
+            MouthCarrySettings settings = AssetDatabase.LoadAssetAtPath<MouthCarrySettings>(
+                "Assets/Settings/Gameplay/MouthCarrySettings_Default.asset");
+            Assert.IsNotNull(settings);
+            Assert.Greater(settings.BatShoveMaxSpeed, settings.ShoveMaxSpeed * 2f,
+                "배트는 맨손보다 2배 이상 강하게 밀어야 한다");
+            Assert.Greater(settings.BatShoveUpwardSpeed, settings.ShoveUpwardSpeed * 2f,
+                "배트는 맨손보다 훨씬 높게 띄워야 한다");
+            Assert.Greater(settings.BatShoveMaxDistance, settings.ShoveMaxDistance);
+
+            Mesh batMesh = settings.BatMesh;
+            Assert.IsNotNull(batMesh, "SM_BaseballBat 메시가 배선돼야 한다");
+            Assert.AreEqual(BaseballBatMeshBuilder.SubmeshCount, batMesh.subMeshCount, "우드·그립·크림슨·골드 4서브메시");
+            Assert.Greater(batMesh.vertexCount, 400);
+            Assert.AreEqual(BaseballBatMeshBuilder.StandardLength, batMesh.bounds.size.y, 0.03f, "배트 길이 ~0.78m");
+
+            // 닫힌 메시의 부호 있는 부피가 양수여야 모든 면이 바깥쪽으로 감겨 있다.
+            Vector3[] verts = batMesh.vertices;
+            float signedVolume = 0f;
+            for (int s = 0; s < batMesh.subMeshCount; s++)
+            {
+                int[] tris = batMesh.GetTriangles(s);
+                Assert.Greater(tris.Length, 0, $"서브메시 {s} 삼각형이 비어 있다");
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    Vector3 a = verts[tris[i]];
+                    Vector3 b = verts[tris[i + 1]];
+                    Vector3 c = verts[tris[i + 2]];
+                    signedVolume += Vector3.Dot(a, Vector3.Cross(b, c)) / 6f;
+                }
+            }
+            Assert.Greater(signedVolume, 0.001f, "배트 메시의 감기 방향이 바깥쪽(양의 부피)이어야 한다");
+
+            Material[] mats = settings.BatMaterials;
+            Assert.IsNotNull(mats);
+            Assert.AreEqual(BaseballBatMeshBuilder.SubmeshCount, mats.Length);
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Assert.IsNotNull(mats[i], $"배트 머티리얼 슬롯 {i} 가 비어 있다");
+                Assert.AreEqual("Universal Render Pipeline/Lit", mats[i].shader.name,
+                    $"배트 머티리얼 {mats[i].name} 은 URP Lit 셰이더여야 한다");
+            }
+
+            QuickSlotLoadout loadout = AssetDatabase.LoadAssetAtPath<QuickSlotLoadout>(
+                "Assets/Settings/Gameplay/QuickSlotLoadout_Default.asset");
+            Assert.IsNotNull(loadout);
+            bool hasBatSlot = false;
+            for (int i = 0; i < loadout.SlotCount; i++)
+                hasBatSlot |= loadout.GetSlot(i) != null && loadout.GetSlot(i).IsBat;
+            Assert.IsTrue(hasBatSlot, "기본 퀵슬롯 로드아웃에 야구 배트가 포함돼야 한다");
+        }
+
+        [Test]
+        public void 배트_타격음과_스윙음_PCM이_유한하고_무음이_아니며_클리핑이_없다()
+        {
+            foreach (float[] samples in new[]
+            {
+                PlayerShoveImpactEffect.BuildBatHitSfxSamples(),
+                PlayerShoveImpactEffect.BuildBatSwingSfxSamples(),
+            })
+            {
+                Assert.Greater(samples.Length, 4000);
+                float peak = 0f;
+                for (int i = 0; i < samples.Length; i++)
+                {
+                    float s = samples[i];
+                    Assert.IsTrue(float.IsFinite(s));
+                    float abs = Mathf.Abs(s);
+                    Assert.LessOrEqual(abs, 1f);
+                    if (abs > peak)
+                        peak = abs;
+                }
+                Assert.Greater(peak, 0.25f);
             }
         }
     }

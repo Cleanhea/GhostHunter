@@ -86,7 +86,8 @@ namespace GhostHunter.Tests.EditMode
             try
             {
                 Assert.AreEqual(0.85f, settings.PackInsideRatio, 0.0001f, "가구의 85% 이상");
-                Assert.AreEqual(1f, settings.PackHoldSeconds, 0.0001f, "1초 이상 유지");
+                Assert.AreEqual(1f, settings.PackHoldSeconds, 0.0001f, "바닥 가구는 1초 이상 유지");
+                Assert.AreEqual(0.2f, settings.DraggedPackHoldSeconds, 0.0001f, "물고 끄는 가구는 0.2초 뒤 자동 반출");
                 Assert.Greater(settings.PackMaxSpeed, 0f);
             }
             finally

@@ -49,23 +49,25 @@ namespace GhostHunter.Gameplay.Theft
 
         /// <summary>
         /// 서버 — 뱉은 귀중품을 <paramref name="position"/> 에 놓는다. 그 자리가 반출 구역 안이면 정산하고 사라지게 한다.
-        /// 정산했으면 참.
+        /// <paramref name="durabilityLoss"/> 는 억지로 뱉었을 때(밀쳐짐·귀신 피격) 놓기 전에 깎는 내구도다.
+        /// 정산 금액은 원가 × 내구도%(2026-12-11). 정산했으면 참.
         /// </summary>
-        public bool ServerDropValuable(int valuableId, Vector3 position, float yaw, int price)
+        public bool ServerDropValuable(int valuableId, Vector3 position, float yaw, int durabilityLoss = 0)
         {
             if (!IsServer || !Services.TryGet(out IStageTheftService theft)
                 || !theft.TryGetValuable(valuableId, out Valuable valuable) || valuable.IsDelivered)
                 return false;
 
+            valuable.ApplyDamage(durabilityLoss);
             if (FurnitureDeliveryZone.Contains(position) && theft.ServerDeliver(valuableId))
             {
                 ValuableDeliveredRpc(valuableId);
-                ServerPayout(price);
+                ServerPayout(valuable.CurrentValue);
                 return true;
             }
 
-            theft.ApplyPlaced(valuableId, position, yaw);
-            ValuablePlacedRpc(valuableId, position, yaw);
+            theft.ApplyPlaced(valuableId, position, yaw, valuable.Durability);
+            ValuablePlacedRpc(valuableId, position, yaw, (byte)valuable.Durability);
             return false;
         }
 
@@ -119,13 +121,15 @@ namespace GhostHunter.Gameplay.Theft
             int[] placedIds = new int[placements.Count];
             Vector3[] placedPositions = new Vector3[placements.Count];
             float[] placedYaws = new float[placements.Count];
+            byte[] placedDurabilities = new byte[placements.Count];
             for (int i = 0; i < placements.Count; i++)
             {
                 placedIds[i] = placements[i].Id;
                 placedPositions[i] = placements[i].Position;
                 placedYaws[i] = placements[i].Yaw;
+                placedDurabilities[i] = (byte)Mathf.Clamp(placements[i].Durability, 0, 100);
             }
-            SyncValuablesRpc(delivered, inMouth, placedIds, placedPositions, placedYaws);
+            SyncValuablesRpc(delivered, inMouth, placedIds, placedPositions, placedYaws, placedDurabilities);
         }
 
         // 서버는 확정하면서 이미 반영했다.
@@ -137,10 +141,10 @@ namespace GhostHunter.Gameplay.Theft
         }
 
         [Rpc(SendTo.NotServer)]
-        private void ValuablePlacedRpc(int valuableId, Vector3 position, float yaw)
+        private void ValuablePlacedRpc(int valuableId, Vector3 position, float yaw, byte durability)
         {
             if (Services.TryGet(out IStageTheftService theft))
-                theft.ApplyPlaced(valuableId, position, yaw);
+                theft.ApplyPlaced(valuableId, position, yaw, durability);
         }
 
         [Rpc(SendTo.NotServer)]
@@ -152,7 +156,7 @@ namespace GhostHunter.Gameplay.Theft
 
         [Rpc(SendTo.Owner)]
         private void SyncValuablesRpc(int[] delivered, int[] inMouth, int[] placedIds, Vector3[] placedPositions,
-            float[] placedYaws)
+            float[] placedYaws, byte[] placedDurabilities)
         {
             if (!Services.TryGet(out IStageTheftService theft))
                 return;
@@ -166,7 +170,11 @@ namespace GhostHunter.Gameplay.Theft
                 return;
             int count = Mathf.Min(placedIds.Length, Mathf.Min(placedPositions.Length, placedYaws.Length));
             for (int i = 0; i < count; i++)
-                theft.ApplyPlaced(placedIds[i], placedPositions[i], placedYaws[i]);
+            {
+                int durability = placedDurabilities != null && i < placedDurabilities.Length
+                    ? placedDurabilities[i] : Loot.LootRules.FullDurability;
+                theft.ApplyPlaced(placedIds[i], placedPositions[i], placedYaws[i], durability);
+            }
         }
 
         [Rpc(SendTo.Owner)]

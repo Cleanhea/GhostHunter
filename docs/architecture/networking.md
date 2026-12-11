@@ -270,7 +270,7 @@ Facepunch 고유 `targetSteamId` 설정은 `ISteamLobbyService.TrySetConnectionT
 **MUST**
 - **게임 로직은 트랜스포트 구현을 직접 참조하지 않는다.** `FacepunchTransport`/`UnityTransport`/`SteamClient`
   타입이 `Gameplay`·`UI`에 등장하면 안 된다 → [steam.md](steam.md)
-- 로컬 경로는 **개발용 HUD(Tab) 뒤에** 둔다. 제품 메뉴(`Title`/`Lobby`)에 노출하지 않는다.
+- 로컬 경로는 **개발용 HUD(F1) 뒤에** 둔다. 제품 메뉴(`Title`/`Lobby`)에 노출하지 않는다.
 - 트랜스포트 전환은 **세션 정지 중에만** 허용한다.
 - **리그의 직렬화된 기본값은 항상 `Steam`이다.** 로컬 검증은 플레이 중 HUD 로 전환하고 저장하지 않는다.
 
@@ -318,6 +318,12 @@ Facepunch 고유 `targetSteamId` 설정은 `ISteamLobbyService.TrySetConnectionT
 
 최종 갱신: 2026-09-13 (Local 3프로세스 실측 — §3.5 서버 측 씬 검증이 게스트 `Game` 동기화를 막던 결함 수정·확인,
 §3.6.1 자발적 종료 뒤 늦게 오는 자기 끊김 처리. 이전: 2026-09-04 §3.6.1 세션 종료 순서 신설)
+
+2026-12-11 전체 가구 반출 통합·탐지 가치 등급: `FurnitureGrabTarget`에 독립 배치 가구 반출·프리셋 제외 상태 복제(`NetworkVariable<byte> _deliveryFlags`)를 추가하고 `StageRecoverySnapshot.DeliveredStandaloneFurniture`로 호스트 이전을 지원한다. `RandomFurnitureItem`·`FurnitureDriverPoolItem`·`FurnitureDeliveryTracker`·`FurnitureSpawnController.CountWorkTargets`가 설정된 모든 반출 가능 가구(리프트·분해 부품·미선택 프리셋·부활방 보관 제외)를 통합 집계·반출한다. `DetectionTargetMarker`는 로컬 전용(RPC/NetworkVariable 없음)으로 재물(가구·귀중품) 가치 4단계 색상(초록→하늘→보라→황금)을 표시한다. `NetProtocolVersion` 15→16 → [theft-system.md](../project/theft-system.md) · [mole-skill-system.md §4.5](../project/mole-skill-system.md).
+
+2026-12-11 상점 야구 배트: `PlayerShoveController`에 배트 보유·장착 상태 복제(`NetworkVariable<bool> _hasBat`, `_batEquipped`), 허공 스윙 동기화(`RequestBatSwingRpc` → `NotifyBatSwingRpc`), `NotifyShoveImpactRpc`의 `isBatHit` 플래그를 추가하고, 상점 선반(`ShelfStock`)·개인 장비(`MemberGear`) 직렬화에 배트 칸을 더했다(옛 3~4필드 형식 호환). `NetProtocolVersion` 14→15 → [stage-system.md §2.2](../project/stage-system.md) · [theft-system.md §3](theft-system.md).
+
+2026-12-11 플레이어 밀치기 타격 연출: `PlayerShoveController`에 서버 확정 후 브로드캐스트하는 `NotifyShoveImpactRpc`(`ClientsAndHost`, `Unreliable`, `InvokePermission.Server`)를 추가했다. 3D 충격파·풍압·효과음(`PlayerShoveImpactEffect`), 3인칭 몸 반동(`PlayerMotor`), 1인칭 카메라 펀치(`PlayerLook`), 2D 히트마커/테두리 플래시(`TheftHud`)를 모든 피어에서 재생한다. `NetProtocolVersion` 13→14 → [theft-system.md §3](theft-system.md).
 
 2026-11-15 인커 피 글씨·명령 추가: `InkerWritingState` 에 글자 높이·줄바꿈 폭(`LetterHeight`·`WrapWidth`)을 더하고 `InkerCommand` 에 문 열지 마·가구 만지지 마 값을 더했다. 문 열기·가구 만지기는 새 RPC 없이 기존 서버 경로(문 여닫기 RPC·`ServerTryAddHolder`·드라이버 분해 RPC)에서 서버 정적 이벤트로 판정한다. 화면 분위기는 복제된 현상 단계로 각 피어가 로컬로 만든다. `NetProtocolVersion` 12→13 → [ghost-prototype.md](ghost-prototype.md) "명령(인커) 귀신".
 

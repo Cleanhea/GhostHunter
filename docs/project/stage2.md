@@ -98,7 +98,7 @@ Title/Lobby 진입은 Tutorial부터 다시 시작한다. Stage2 이후 추가 �
 | `Assets/Materials/Stage2/` | 원본 색/텍스처를 연결한 URP/Lit 재질. 실내 단면도 보이도록 양면 렌더 |
 | `Stage2Navigation` | 정적 맵과 물리 가구의 부모. 기본 귀신의 런타임 NavMesh 소스 |
 | `PlayerSpawnPoints` | GameInstaller·정신력/로컬 플레이어/음성 서비스와 드릴카 실내 4인 스폰 |
-| `DrillCar` | 건물 동쪽 출입구 앞 (15, 0, 12), Y 90°. 안전 구역·정신력 현황판·종료 단말기·아이템 선반·반출 구역 |
+| `DrillCar` | 건물 동쪽 출입구 앞 **(15.3, 0, 12)**, Y 90°(2026-12-11 1.6배 확대 — 드릴 끝이 땅 끝 x 27 안에 들도록 0.3m만 뺐다). 안전 구역·종료 단말기·**실내 반출 구역(짐칸)**, 아이템 선반은 차 밖 왼쪽 → [stage-system.md §2.1](stage-system.md) |
 | `BatteryPack` | 차 로컬 (1.62, 0.86, −1.6). 기존 공유 충전 설정 사용 |
 | `FurnitureMultiDriverPrototype/AssemblyZone` | 차 로컬 (5.5, 0, −3). 기존 조립 영역과 표시 |
 | `CleaningPrototype` | 기존 얼룩 12개·설정과 바닥 후보 43개. 가구 초기화 뒤 서버 배치 |

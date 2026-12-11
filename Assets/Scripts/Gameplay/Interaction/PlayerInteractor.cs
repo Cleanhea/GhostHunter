@@ -294,7 +294,8 @@ namespace GhostHunter.Gameplay.Interaction
         }
 
         /// <summary>
-        /// 드릴카 선반에서 하나를 꺼낸다(2026-11-09). 살아 있고 드릴카 안 선반 가까이 있어야 한다. 상점 서비스가 선반 재고를
+        /// 드릴카 선반에서 하나를 꺼낸다(2026-11-09). 살아 있고 선반 가까이 있어야 한다 — 2026-12-11 선반이 드릴카 밖 짐칸으로
+        /// 나가 '드릴카 안' 조건은 뺐다. 상점 서비스가 선반 재고를
         /// 줄이고 장비를 적으면(판 사이 유지), 지금 판의 드라이버 내구도·라이터 보유도 바로 바꾼다. 촛불은 의식이 장비에서 읽는다.
         /// </summary>
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -303,8 +304,7 @@ namespace GhostHunter.Gameplay.Interaction
             DrillCarItemShelf shelf = FindFirstObjectByType<DrillCarItemShelf>();
             SanityNetworkState sanity = GetComponent<SanityNetworkState>();
             if (shelf == null || sanity == null || !sanity.HasSanity
-                || Vector3.Distance(transform.position, shelf.Anchor) > DrillCarItemShelf.InteractDistance
-                || !DrillCarSafeZone.Contains(transform.position))
+                || Vector3.Distance(transform.position, shelf.Anchor) > DrillCarItemShelf.InteractDistance)
                 return;
 
             if (!Services.TryGet(out IStageShopService shop) || !shop.IsAvailable
@@ -318,10 +318,16 @@ namespace GhostHunter.Gameplay.Interaction
             switch (item)
             {
                 case ShopItem.IronDriver:
-                    GetComponent<PlayerFurnitureDriverController>()?.ServerReplaceDriver();
+                    if (TryGetComponent(out PlayerFurnitureDriverController driver))
+                        driver.ServerReplaceDriver();
                     break;
                 case ShopItem.IronLighter:
-                    GetComponent<PlayerLighter>()?.ServerGrantNew();
+                    if (TryGetComponent(out PlayerLighter lighter))
+                        lighter.ServerGrantNew();
+                    break;
+                case ShopItem.BaseballBat:
+                    if (TryGetComponent(out PlayerShoveController shove))
+                        shove.ServerGrantBat();
                     break;
             }
             ShelfResultRpc(item, true);

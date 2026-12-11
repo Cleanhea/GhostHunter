@@ -28,9 +28,9 @@ MonoBehaviour:
   _spitUpwardSpeed: 1.5
   _valuableSpitDistance: 1
   _spitServerMinInterval: 0.1
-  _mouthBelowEyes: 0.24
+  _mouthBelowEyes: 0.22
   _mouthMinHeight: 0.15
-  _mouthForward: 0.38
+  _mouthForward: 0.34
   _dragSnapSeconds: 0.2
   _dragStiffness: 300
   _dragDampingRatio: 0.9
@@ -49,3 +49,25 @@ MonoBehaviour:
   _shoveMaxSpeed: 9
   _shoveUpwardSpeed: 2
   _shoveCooldown: 0.6
+  _shoveEffectScale: 1
+  _shoveCameraPunchScale: 1
+  _shoveSfxVolume: 0.85
+  _shoveImpactCue: {fileID: 0}
+  _batShoveMaxDistance: 2.6
+  _batShoveMaxSpeed: 22
+  _batShoveUpwardSpeed: 6.5
+  _batShoveCooldown: 0.95
+  _batMesh: {fileID: 4300000, guid: 0d37c5129c96b114da8b393ca93df40e, type: 2}
+  _batMaterials:
+  - {fileID: 2100000, guid: afa18bce3ab24ca4881182535cf5e65f, type: 2}
+  - {fileID: 2100000, guid: a8d5e7a9d829705479b0a59ea047cb23, type: 2}
+  - {fileID: 2100000, guid: 7a5165a6ac96c804695c0a93ca0cf619, type: 2}
+  - {fileID: 2100000, guid: 9fc983eb645566c42843acb811ee3cad, type: 2}
+  _biteViewmodelEnabled: 1
+  _biteEffectScale: 1
+  _biteCameraEffectScale: 1
+  _biteSfxVolume: 0.85
+  _dragScrapeVolume: 0.55
+  _biteDragCue: {fileID: 0}
+  _biteSwallowCue: {fileID: 0}
+  _spitCue: {fileID: 0}

@@ -24,6 +24,8 @@ namespace GhostHunter.Gameplay.Player
         private SanityNetworkState _sanity;
         private MoleBurrowController _burrow;
         private PlayerLighter _lighter;
+        private PlayerShoveController _shove;
+        private PlayerFurnitureDriverController _driver;
         private ILocalPlayerContext _localPlayer;
         private ICleaningService _cleaning;
         private int _equippedSlot = -1;
@@ -36,6 +38,8 @@ namespace GhostHunter.Gameplay.Player
         public int EquippedSlot => _equippedSlot;
         public bool IsMopEquipped => IsMopSlot(_equippedSlot);
         public bool ServerHasMop => IsServer && IsMopSlot(_serverSlot);
+        public bool IsBatEquipped => IsBatSlot(_equippedSlot);
+        public bool ServerHasBatEquipped => IsServer && IsBatSlot(_serverSlot);
 
         private void Awake()
         {
@@ -43,6 +47,8 @@ namespace GhostHunter.Gameplay.Player
             _sanity = GetComponent<SanityNetworkState>();
             _burrow = GetComponent<MoleBurrowController>();
             _lighter = GetComponent<PlayerLighter>();
+            _shove = GetComponent<PlayerShoveController>();
+            _driver = GetComponent<PlayerFurnitureDriverController>();
             if (_mopView != null)
             {
                 _restRotation = _mopView.localRotation;
@@ -119,13 +125,34 @@ namespace GhostHunter.Gameplay.Player
             return true;
         }
 
+        /// <summary>서버 전용 — 배트를 받거나 인게임 로비에 스폰했을 때 배트 슬롯을 즉시 장착한다.</summary>
+        public bool ServerForceEquipBat()
+        {
+            if (!IsServer || !IsSpawned || _loadout == null)
+                return false;
+            int batSlot = FindBatSlotIndex();
+            if (batSlot < 0)
+                return false;
+            _serverSlot = batSlot;
+            if (_shove != null)
+                _shove.ServerSyncBatEquipped(true);
+            if (_driver != null)
+                _driver.ServerSyncExternalSlot(batSlot);
+            ConfirmEquipRpc(_serverSlot);
+            return true;
+        }
+
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void RequestEquipRpc(int index, RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId)
                 return;
             if (_loadout != null && _loadout.GetSlot(index) != null && IsSlotOwned(index) && CanUseOnServer())
+            {
                 _serverSlot = index;
+                if (_shove != null)
+                    _shove.ServerSyncBatEquipped(IsBatSlot(_serverSlot));
+            }
             ConfirmEquipRpc(_serverSlot);
         }
 
@@ -182,17 +209,42 @@ namespace GhostHunter.Gameplay.Player
         private bool CanUseOnServer() => (_sanity == null || _sanity.HasSanity)
             && (_mouth == null || !_mouth.IsDragging) && (_burrow == null || !_burrow.IsBurrowed);
 
-        /// <summary>라이터는 산 사람만 고른다(상점, 2026-09-29). 나머지 슬롯은 모두 기본 지급이다.</summary>
+        /// <summary>라이터·야구 배트는 상점에서 산 사람만 고른다. 나머지 슬롯은 모두 기본 지급이다.</summary>
         public bool IsSlotOwned(int index)
         {
             QuickSlotItemDefinition item = _loadout != null ? _loadout.GetSlot(index) : null;
-            return item == null || !item.IsLighter || (_lighter != null && _lighter.IsOwned);
+            if (item == null)
+                return true;
+            if (item.IsLighter)
+                return _lighter != null && _lighter.IsOwned;
+            if (item.IsBat)
+                return _shove != null && _shove.HasBat;
+            return true;
         }
 
         private bool IsMopSlot(int index)
         {
             QuickSlotItemDefinition item = _loadout != null ? _loadout.GetSlot(index) : null;
             return item != null && item.IsMop;
+        }
+
+        private bool IsBatSlot(int index)
+        {
+            QuickSlotItemDefinition item = _loadout != null ? _loadout.GetSlot(index) : null;
+            return item != null && item.IsBat;
+        }
+
+        private int FindBatSlotIndex()
+        {
+            if (_loadout == null)
+                return -1;
+            for (int i = 0; i < _loadout.SlotCount; i++)
+            {
+                QuickSlotItemDefinition item = _loadout.GetSlot(i);
+                if (item != null && item.IsBat)
+                    return i;
+            }
+            return -1;
         }
 
         private static bool IsFinite(Vector3 value) => float.IsFinite(value.x)

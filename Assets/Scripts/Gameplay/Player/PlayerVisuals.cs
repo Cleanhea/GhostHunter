@@ -11,7 +11,9 @@ namespace GhostHunter.Gameplay.Player
 {
     /// <summary>
     /// 생존 몸체와 사망 위치에 남는 서버 물리 시체를 표시한다. 시체는 잡거나 던질 수 없다(2026-11-27 입 운반 개편으로
-    /// 시체 잡기를 없앴다) — 쓰러진 자리에 남아 물리로만 밀린다 → docs/architecture/death-system.md.
+    /// 시체 잡기를 없앴다) — 쓰러진 자리에 남아 물리로 밀린다 → docs/architecture/death-system.md.
+    /// 2026-12-11: 다른 플레이어가 시체를 <b>입에 물어</b>(F) 옮기고 <b>뱉을</b>(R) 수 있다 — 부활 소환진까지 나르는 용도.
+    /// 입 안에 있는 동안 시체는 모든 피어에서 숨고(충돌체도 꺼진다) 소환진 판정에서 빠진다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerVisuals : NetworkBehaviour
@@ -30,6 +32,14 @@ namespace GhostHunter.Gameplay.Player
         private readonly NetworkVariable<Quaternion> _corpseRotation = new(
             Quaternion.identity, NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+
+        // 위치·회전 뒤에 선언한다 — 뱉을 때 클라이언트가 새 위치를 먼저 받은 뒤 보이게 된다(필드 순서대로 적용).
+        private readonly NetworkVariable<ulong> _corpseCarrier = new(
+            NoCorpseCarrier, NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        /// <summary>시체를 문 사람이 없음.</summary>
+        public const ulong NoCorpseCarrier = ulong.MaxValue;
 
 
         private SanityNetworkState _sanity;
@@ -52,6 +62,83 @@ namespace GhostHunter.Gameplay.Player
 
         public bool HasCorpse => _corpse != null;
         public Vector3 CorpsePosition => _corpse != null ? _corpse.transform.position : transform.position;
+
+        /// <summary>시체가 누군가의 입 안에 있다(모든 피어). 숨어 있고 소환진 판정에서 빠진다.</summary>
+        public bool IsCorpseCarried => _corpseCarrier.Value != NoCorpseCarrier;
+
+        /// <summary>시체를 입에 문 플레이어의 client id. 없으면 <see cref="NoCorpseCarrier"/>.</summary>
+        public ulong CorpseCarrier => _corpseCarrier.Value;
+
+        /// <summary>시체가 바닥에 있어 물 수 있다(쓰러지는 연출 중이어도 된다 — 물면 연출을 끝낸다).</summary>
+        public bool CanBiteCorpse => _corpse != null && !IsCorpseCarried;
+
+        /// <summary>시체 충돌체 표면에서 <paramref name="point"/> 에 가장 가까운 점(시체가 없으면 몸 위치).</summary>
+        public Vector3 ClosestCorpsePoint(Vector3 point)
+            => _corpseCollider != null && _corpseCollider.enabled ? _corpseCollider.ClosestPoint(point) : CorpsePosition;
+
+        /// <summary>서버 — 시체를 <paramref name="carrier"/> 의 입 안으로 넣는다(숨김). 바닥에 있을 때만.</summary>
+        public bool ServerPickUpCorpse(ulong carrier)
+        {
+            if (!IsServer || _corpse == null || IsCorpseCarried || carrier == NoCorpseCarrier)
+                return false;
+            // 서버의 일어서는(들리는) 연출 중에도 물 수 있게 한다 — 그 연출은 여기서 끝낸다.
+            _corpseLiftRemaining = 0f;
+            if (_corpseBody != null)
+            {
+                // 키네마틱 몸에 속도를 쓰면 경고가 난다(쓰러지는 연출 중) — 물리 몸일 때만 멈춘다.
+                if (!_corpseBody.isKinematic)
+                {
+                    _corpseBody.linearVelocity = Vector3.zero;
+                    _corpseBody.angularVelocity = Vector3.zero;
+                }
+                _corpseBody.isKinematic = true;
+            }
+            _corpseCarrier.Value = carrier;
+            ApplyCorpseCarried(true);
+            return true;
+        }
+
+        /// <summary>서버 — 입 안 시체를 <paramref name="position"/> 에 뱉어 놓는다(물리로 굴러 멈춘다).</summary>
+        public void ServerDropCorpse(Vector3 position, Vector3 velocity)
+        {
+            if (!IsServer || _corpse == null || !IsCorpseCarried)
+                return;
+            Quaternion rotation = Quaternion.Euler(90f, _corpse.transform.eulerAngles.y, 0f);
+            _corpse.transform.SetPositionAndRotation(position, rotation);
+            _corpsePosition.Value = position;
+            _corpseRotation.Value = rotation;
+            if (_corpseBody != null)
+            {
+                _corpseBody.position = position;
+                _corpseBody.rotation = rotation;
+                _corpseBody.isKinematic = false;
+                _corpseBody.linearVelocity = velocity;
+                _corpseBody.angularVelocity = Vector3.zero;
+            }
+            _corpseCarrier.Value = NoCorpseCarrier;
+            ApplyCorpseCarried(false);
+        }
+
+        private void HandleCorpseCarrierChanged(ulong previous, ulong current)
+        {
+            if (IsServer)
+                return;
+            bool carried = current != NoCorpseCarrier;
+            // 뱉어진 시체는 옛 자리에서 날아오지 않고 새 자리에 바로 나타난다.
+            if (!carried && _corpse != null)
+                _corpse.transform.SetPositionAndRotation(_corpsePosition.Value, _corpseRotation.Value);
+            ApplyCorpseCarried(carried);
+        }
+
+        private void ApplyCorpseCarried(bool carried)
+        {
+            if (_corpse == null)
+                return;
+            foreach (Renderer renderer in _corpse.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = !carried;
+            if (_corpseCollider != null)
+                _corpseCollider.enabled = !carried;
+        }
 
         public void CaptureStageState(ref StageRecoverySnapshot.PlayerState snapshot)
         {
@@ -108,6 +195,7 @@ namespace GhostHunter.Gameplay.Player
             }
 
             _sanity.AliveStateChanged += HandleAliveChanged;
+            _corpseCarrier.OnValueChanged += HandleCorpseCarrierChanged;
             if (_sceneFlow != null)
                 _sceneFlow.SceneChanged += HandleSceneChanged;
 
@@ -161,6 +249,7 @@ namespace GhostHunter.Gameplay.Player
 
             if (_sanity != null)
                 _sanity.AliveStateChanged -= HandleAliveChanged;
+            _corpseCarrier.OnValueChanged -= HandleCorpseCarrierChanged;
             if (_sceneFlow != null)
                 _sceneFlow.SceneChanged -= HandleSceneChanged;
             _sanity = null;
@@ -269,6 +358,9 @@ namespace GhostHunter.Gameplay.Player
             _corpseLiftStart = position;
             _corpseLiftRemaining = IsServer ? _settings.DeathSequenceSeconds * 0.5f : 0f;
             _corpseBody.isKinematic = !IsServer || _corpseLiftRemaining > 0f;
+            // 늦게 들어온 피어: 이미 누군가의 입 안에 있는 시체면 숨긴 채로 만든다.
+            if (IsCorpseCarried)
+                ApplyCorpseCarried(true);
         }
 
         private GameObject CreateCorpseVisual(Transform corpseRoot)
@@ -308,6 +400,8 @@ namespace GhostHunter.Gameplay.Player
 
         private void DestroyCorpse()
         {
+            if (IsServer && IsSpawned && _corpseCarrier.Value != NoCorpseCarrier)
+                _corpseCarrier.Value = NoCorpseCarrier;
             if (!ReferenceEquals(_corpseCollider, null))
                 CorpseOwners.Remove(_corpseCollider);
             _corpseCollider = null;
@@ -320,7 +414,7 @@ namespace GhostHunter.Gameplay.Player
 
         private void FixedUpdate()
         {
-            if (!IsSpawned || !IsServer || _corpseBody == null)
+            if (!IsSpawned || !IsServer || _corpseBody == null || IsCorpseCarried)
                 return;
 
             if (_corpseLiftRemaining > 0f)

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using GhostHunter.Gameplay.Furniture;
 using GhostHunter.Gameplay.Loot;
+using GhostHunter.Gameplay.Map;
 using GhostHunter.Gameplay.Player;
 using NUnit.Framework;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace GhostHunter.Tests.PlayMode
         [TearDown]
         public void TearDownGround()
         {
+            MouthCarryEffectRunner.DisposeInstanceForTests();
             foreach (GameObject extra in _extras)
             {
                 if (extra != null)
@@ -200,6 +202,33 @@ namespace GhostHunter.Tests.PlayMode
             Assert.AreEqual(FurnitureState.Idle, a.State);
             Assert.AreEqual(FurnitureState.Idle, b.State);
             Assert.AreEqual(FurnitureState.Idle, c.State);
+        }
+
+        [UnityTest]
+        public IEnumerator 밀쳐져_억지로_뱉은_재물은_내구도가_깎이고_정산_가치가_준다()
+        {
+            // 2026-12-11 사용자 확정: 억지로 뱉으면 내구도 손실, 정산 가치 = 원가 × 내구도%.
+            FurnitureGrabTarget swallowed = Spawn(capacity: 20, mode: LootCarryMode.Mouth);
+            FurnitureGrabTarget dragged = Spawn(new Vector3(1.6f, 1f, 2.5f), mode: LootCarryMode.Drag);
+            yield return null;
+            int loss = Settings.HitSpitDurabilityLoss;
+            Assert.Greater(loss, 0);
+
+            Assert.AreEqual(BiteDecision.Swallow, Bite(swallowed));
+            HostMouth.ServerSpitFromHit(Vector3.forward);
+            Assert.AreEqual(FurnitureState.Idle, swallowed.State);
+            Assert.AreEqual(100 - loss, swallowed.Durability, "밀쳐져 뱉은 가구는 내구도가 깎인다");
+            Assert.AreEqual(LootRules.DurabilityScaledPrice(swallowed.Metrics.Price, 100 - loss), swallowed.CurrentValue);
+
+            Assert.AreEqual(BiteDecision.Drag, Bite(dragged));
+            HostMouth.ServerSpitFromHit(Vector3.forward);
+            Assert.AreEqual(FurnitureState.Idle, dragged.State, "끌던 재물은 놓친다");
+            Assert.AreEqual(100 - loss, dragged.Durability, "끌던 재물도 억지로 놓치면 깎인다");
+
+            // R 로 스스로 뱉는 것은 깎이지 않는다.
+            Assert.AreEqual(BiteDecision.Swallow, Bite(swallowed));
+            Assert.IsTrue(HostMouth.ServerSpitOne(Eye, Vector3.forward));
+            Assert.AreEqual(100 - loss, swallowed.Durability, "R 뱉기는 내구도를 깎지 않는다");
         }
 
         [UnityTest]
@@ -407,6 +436,165 @@ namespace GhostHunter.Tests.PlayMode
 
             Assert.IsTrue(HostMouth.ServerSpitOne(Eye, Vector3.forward));
             Assert.IsTrue(shellRenderer.enabled, "놓고 나면 조준 외곽선이 다시 켜져야 한다");
+        }
+
+        [UnityTest]
+        public IEnumerator 독립_배치_가구는_가치별로_탐지되고_반출_구역에서_포장되며_비허용_가구는_제외된다()
+        {
+            FurnitureGrabTarget luxury = Spawn(new Vector3(0f, 1f, 3f), capacity: 30);
+            SetPrivateField(luxury, "_price", 10);
+
+            FurnitureGrabTarget nonDeliverable = Spawn(new Vector3(2f, 1f, 3f), capacity: 30);
+            SetPrivateField(nonDeliverable, "_deliverable", false);
+            nonDeliverable.RefreshDetectionMarker();
+            yield return null;
+
+            DetectionSkillSettings detectSettings = ScriptableObject.CreateInstance<DetectionSkillSettings>();
+            GameObject zoneGo = TrackExtra(new GameObject("StandaloneDeliveryZone"));
+            zoneGo.transform.position = new Vector3(0f, 1f, 3f);
+            BoxCollider zoneBox = zoneGo.AddComponent<BoxCollider>();
+            zoneBox.isTrigger = true;
+            zoneBox.size = new Vector3(6f, 4f, 6f);
+            zoneGo.AddComponent<FurnitureDeliveryZone>();
+
+            GameObject trackerGo = TrackExtra(new GameObject("StandaloneDeliveryTracker"));
+            trackerGo.SetActive(false);
+            FurnitureDeliveryTracker tracker = trackerGo.AddComponent<FurnitureDeliveryTracker>();
+            tracker.enabled = false;
+            trackerGo.SetActive(true);
+            FurnitureSpawnSettings spawnSettings = ScriptableObject.CreateInstance<FurnitureSpawnSettings>();
+
+            try
+            {
+                DetectionTargetMarker luxuryMarker = luxury.GetComponent<DetectionTargetMarker>();
+                Assert.IsNotNull(luxuryMarker, "독립 배치 반출 가능 가구에 탐지 마커가 자동 부착돼야 한다");
+                Assert.IsTrue(luxuryMarker.IsTargetActive);
+
+                DetectionTargetMarker nonMarker = nonDeliverable.GetComponent<DetectionTargetMarker>();
+                Assert.IsTrue(nonMarker == null || !nonMarker.IsTargetActive, "반출 비허용 가구는 탐지되지 않는다");
+
+                DetectionTargetMarker.SetAllHighlighted(true, detectSettings);
+                Assert.IsTrue(luxuryMarker.IsHighlighted);
+                Assert.AreEqual(DetectionValueTier.Premium, luxuryMarker.ActiveValueTier, "$10 가구는 최고가(황금)");
+                Assert.AreEqual(detectSettings.PremiumValueColor, luxuryMarker.ActiveHighlightColor);
+
+                // 입에 넣으면 탐지가 꺼지고, 다시 뱉으면 켜진다.
+                Assert.AreEqual(BiteDecision.Swallow, Bite(luxury));
+                Assert.IsFalse(luxuryMarker.IsHighlighted, "입 안에 넣은 가구는 탐지가 꺼져야 한다");
+                Assert.IsTrue(HostMouth.ServerSpitOne(Eye, Vector3.forward));
+                Assert.IsTrue(luxuryMarker.IsHighlighted, "뱉어 놓으면 다시 탐지된다");
+
+                // 반출 구역 정지 1초 유지 → 독립 배치 가구는 포장·숨김·탐지 해제, 비허용 가구는 유지.
+                Rigidbody luxuryBody = luxury.GetComponent<Rigidbody>();
+                luxury.transform.position = zoneGo.transform.position;
+                if (!luxuryBody.isKinematic)
+                    luxuryBody.linearVelocity = Vector3.zero;
+                Rigidbody nonBody = nonDeliverable.GetComponent<Rigidbody>();
+                if (!nonBody.isKinematic)
+                    nonBody.linearVelocity = Vector3.zero;
+                Physics.SyncTransforms();
+
+                tracker.Step(1.1f, System.Array.Empty<RandomFurnitureItem>(), spawnSettings);
+
+                Assert.IsTrue(luxury.IsDelivered, "독립 배치 반출 가능 가구도 포장·반출 완료된다");
+                Assert.IsFalse(luxury.CanBite, "반출된 가구는 다시 물 수 없다");
+                Assert.IsFalse(luxuryMarker.IsTargetActive, "반출 완료 후 탐지가 꺼진다");
+                Assert.IsFalse(nonDeliverable.IsDelivered, "반출 비허용 가구는 포장되지 않는다");
+                Assert.IsTrue(nonDeliverable.CanBite);
+            }
+            finally
+            {
+                DetectionTargetMarker.SetAllHighlighted(false, null);
+                Object.DestroyImmediate(detectSettings);
+                Object.DestroyImmediate(spawnSettings);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator 물고_끄는_가구는_반출_구역에_들어가면_내려놓지_않아도_자동_반출되고_입에서_풀린다()
+        {
+            FurnitureGrabTarget big = Spawn(new Vector3(0f, 1f, 2.5f));
+            yield return null;
+
+            Assert.AreEqual(BiteDecision.Drag, Bite(big));
+            Assert.AreEqual(FurnitureState.Dragged, big.State);
+            Assert.IsTrue(HostMouth.IsDragging);
+            yield return null;
+
+            GameObject zoneGo = TrackExtra(new GameObject("DraggedAutoDeliveryZone"));
+            zoneGo.transform.position = big.transform.position;
+            BoxCollider zoneBox = zoneGo.AddComponent<BoxCollider>();
+            zoneBox.isTrigger = true;
+            zoneBox.size = new Vector3(6f, 4f, 6f);
+            zoneGo.AddComponent<FurnitureDeliveryZone>();
+
+            GameObject trackerGo = TrackExtra(new GameObject("DraggedAutoDeliveryTracker"));
+            trackerGo.SetActive(false);
+            FurnitureDeliveryTracker tracker = trackerGo.AddComponent<FurnitureDeliveryTracker>();
+            tracker.enabled = false;
+            trackerGo.SetActive(true);
+            FurnitureSpawnSettings spawnSettings = ScriptableObject.CreateInstance<FurnitureSpawnSettings>();
+
+            try
+            {
+                // 끌고 걸어 들어가는 중(속도 > PackMaxSpeed)에도 내려놓지 않고 0.2초 뒤 자동 반출된다.
+                Rigidbody body = big.GetComponent<Rigidbody>();
+                if (!body.isKinematic)
+                    body.linearVelocity = new Vector3(0f, 0f, 1.8f);
+                Physics.SyncTransforms();
+
+                tracker.Step(0.1f, System.Array.Empty<RandomFurnitureItem>(), spawnSettings);
+                Assert.IsFalse(big.IsDelivered, "0.1초에는 아직 자동 반출 전이어야 한다");
+                Assert.IsTrue(HostMouth.IsDragging);
+
+                tracker.Step(0.15f, System.Array.Empty<RandomFurnitureItem>(), spawnSettings);
+                Assert.IsTrue(big.IsDelivered, "물고 끌고 구역에 들어가면 내려놓지 않아도 자동 반출돼야 한다");
+                Assert.AreEqual(FurnitureState.Idle, big.State);
+                Assert.IsFalse(HostMouth.IsDragging, "자동 반출되면 플레이어 입에서 자동으로 풀려야 한다");
+                Assert.AreEqual(0, HostMouth.TotalWeight);
+
+                yield return null;
+                Assert.Greater(MouthCarryEffectRunner.ActiveBurstCount, 0, "자동 반출 완료 시 포장 버스트 이펙트가 재생돼야 한다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(spawnSettings);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator 물고_끌면_1인칭_주둥이_뷰모델과_물기_이펙트_바닥_먼지가_켜지고_놓으면_꺼진다()
+        {
+            GameObject camGo = TrackExtra(new GameObject("TestMouthCamera"));
+            camGo.transform.SetParent(HostPlayer, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.enabled = false;
+            SetPrivateField(HostMouth, "_camera", cam);
+
+            FurnitureGrabTarget big = Spawn(new Vector3(0f, 1f, 2.5f));
+            yield return null;
+
+            Assert.IsFalse(HostMouth.IsMouthViewmodelVisible, "평소에는 1인칭 주둥이 뷰모델이 숨겨져 있어야 한다");
+
+            Assert.AreEqual(BiteDecision.Drag, Bite(big));
+            yield return null;
+            Assert.IsTrue(HostMouth.IsMouthViewmodelVisible, "큰 가구를 물고 끄는 동안 1인칭 두더지 주둥이·앞니가 표시돼야 한다");
+            Assert.Greater(MouthCarryEffectRunner.ActiveBurstCount, 0, "물기 순간 3D 임팩트 버스트가 재생돼야 한다");
+
+            // 뒤로 끌며 이동하면 바닥 마찰 먼지가 피어오른다.
+            for (int i = 0; i < 20; i++)
+            {
+                HostPlayer.position += Vector3.back * 0.08f;
+                yield return new WaitForFixedUpdate();
+            }
+            yield return null;
+            Assert.Greater(MouthCarryEffectRunner.ActiveDustCount, 0, "가구를 바닥에 끌면 바닥 마찰 먼지가 생성돼야 한다");
+
+            // 놓으면 짧은 릴리즈 모션 뒤 1인칭 주둥이 뷰모델이 깔끔하게 숨는다.
+            Assert.IsTrue(HostMouth.ServerSpitOne(Eye, Vector3.forward));
+            yield return new WaitForSeconds(0.35f);
+            Assert.IsFalse(HostMouth.IsMouthViewmodelVisible, "놓기 모션이 끝나면 1인칭 주둥이 뷰모델이 다시 숨어야 한다");
         }
     }
 }

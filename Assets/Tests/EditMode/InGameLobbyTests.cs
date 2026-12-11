@@ -35,6 +35,8 @@ namespace GhostHunter.Tests.EditMode
             Assert.AreEqual(35, StageShopRules.PriceOf(ShopItem.IronDriver));
             Assert.AreEqual(10, StageShopRules.PriceOf(ShopItem.IronLighter));
             Assert.AreEqual(25, StageShopRules.PriceOf(ShopItem.CandleSet));
+            Assert.AreEqual(25, StageShopRules.PriceOf(ShopItem.BaseballBat));
+            Assert.AreEqual("야구 배트", StageShopRules.NameOf(ShopItem.BaseballBat));
             Assert.IsFalse(StageShopRules.IsValidItem(ShopItem.None));
         }
 
@@ -228,6 +230,35 @@ namespace GhostHunter.Tests.EditMode
             Assert.IsFalse(MemberGear.TryFromLobbyData("1,50", out _));
             Assert.IsFalse(MemberGear.TryFromLobbyData("1,50,1,-2", out _));
             Assert.AreEqual(100, new MemberGear(DriverTier.Iron, 250, false).DriverDurability, "최대 내구도로 자른다");
+        }
+
+        [Test]
+        public void 야구_배트_구매_선반_꺼내기_직렬화가_왕복하고_옛_형식과_호환한다()
+        {
+            int balance = 25;
+            ShelfStock shelf = default;
+            Assert.IsTrue(StageShopRules.TryPurchase(true, SceneId.InGameLobby, false,
+                ShopItem.BaseballBat, ref balance, ref shelf));
+            Assert.AreEqual(0, balance);
+            Assert.AreEqual(1, shelf.Bats);
+            Assert.AreEqual(1, shelf.CountOf(ShopItem.BaseballBat));
+
+            Assert.IsTrue(ShelfStock.TryParse(("0," + shelf.ToData()).Split(','), 1, out ShelfStock parsedShelf));
+            Assert.AreEqual(shelf, parsedShelf);
+            Assert.IsTrue(ShelfStock.TryParse("1,2,3".Split(','), 0, out ShelfStock legacyShelf), "옛 3필드 선반 호환");
+            Assert.AreEqual(0, legacyShelf.Bats);
+
+            MemberGear gear = MemberGear.Starting;
+            Assert.IsFalse(gear.HasBat);
+            Assert.IsTrue(StageShopRules.TryTakeFromShelf(ShopItem.BaseballBat, ref shelf, ref gear));
+            Assert.AreEqual(0, shelf.Bats);
+            Assert.IsTrue(gear.HasBat);
+
+            Assert.IsTrue(MemberGear.TryFromLobbyData(gear.ToLobbyData(), out MemberGear parsedGear));
+            Assert.IsTrue(parsedGear.HasBat);
+            Assert.IsTrue(MemberGear.TryFromLobbyData("1,80,1,3", out MemberGear legacy4), "옛 4필드 장비 호환");
+            Assert.IsFalse(legacy4.HasBat);
+            Assert.IsFalse(MemberGear.TryFromLobbyData("1,80,1,3,2", out _), "배트 0/1 외 거절");
         }
 
         [Test]

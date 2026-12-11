@@ -9,6 +9,7 @@ namespace GhostHunter.Gameplay.Theft
         public int Id;
         public Vector3 Position;
         public float Yaw;
+        public int Durability;
     }
 
     /// <summary>
@@ -37,8 +38,8 @@ namespace GhostHunter.Gameplay.Theft
         /// <summary>모든 피어 — 서버가 알려 준 귀중품을 입 안으로(숨김).</summary>
         void ApplyTaken(int id);
 
-        /// <summary>모든 피어 — 서버가 알려 준 자리에 귀중품을 놓는다(뱉기).</summary>
-        void ApplyPlaced(int id, Vector3 position, float yaw);
+        /// <summary>모든 피어 — 서버가 알려 준 자리에 귀중품을 놓는다(뱉기). 내구도도 함께 맞춘다(0~100).</summary>
+        void ApplyPlaced(int id, Vector3 position, float yaw, int durability);
 
         /// <summary>서버 — 반출 구역에 뱉어진 귀중품을 정산된 것으로 확정한다. 금액은 <see cref="ServerAddLootMoney"/> 로 따로 더한다.</summary>
         bool ServerDeliver(int id);

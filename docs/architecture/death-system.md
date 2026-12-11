@@ -45,6 +45,13 @@
 `NetworkVariable`, 시체 윤곽선)을 모두 없앴다. 입 운반의 재물이 아니라서 물 수도 없다. 플레이어 네트워크 변수가 줄었으므로
 네트워크 프로토콜이 옛 빌드와 맞지 않는다 — 함께 빌드한 실행 파일끼리만 접속한다.
 
+**시체 입 운반 (2026-12-11, DT-10).** 시체는 다시 옮길 수 있다 — 단, 잡기가 아니라 **입 운반**이다. `PlayerMouth` 가 조준한 콜라이더를
+`PlayerVisuals.TryGetCorpseOwner` 로 시체로 알아보면 `LootKind.Corpse`(번호 = 시체 주인 Player 의 `NetworkObjectId`)로 `BiteRpc` 를 보낸다.
+서버 `PlayerVisuals.ServerPickUpCorpse` 가 몸을 키네마틱으로 멈추고 `NetworkVariable<ulong> _corpseCarrier`(위치·회전 뒤에 선언 — 클라이언트가
+새 위치를 먼저 받는다)를 운반자 client id 로 바꾸면 모든 피어가 렌더러·콜라이더를 끈다. 뱉으면 `ServerDropCorpse` 가 눈앞 바닥 위 0.45m 에
+놓고 물리를 되살린다. 운반 중 시체 위치 동기화는 멈추고, `RevivalRitual` 은 입 안 시체를 소환진에서 센 적 없는 것으로 본다. 시체가 사라지면
+(부활·디스폰·씬 전환) 서버가 운반 표시를 지우고 `PlayerMouth` 가 0.5초 정리에서 입 기록을 지운다. 프로토콜 17.
+
 **시체 목격 감소 제거 (2026-11-29).** HP 시스템 개편(DT-1)으로 `PlayerVisuals`의 시체 목격 폴링과 정신력 감소를 제거했다. 호스트 이전 스냅샷 호환을 위해 `_corpseWitnessId` 필드만 유지한다.
 
 ## 조정 값과 범위

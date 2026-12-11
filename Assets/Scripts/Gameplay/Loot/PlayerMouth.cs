@@ -55,6 +55,9 @@ namespace GhostHunter.Gameplay.Loot
 
         private PlayerCleaningController _cleaning;
         private PlayerFurnitureDriverController _driver;
+        private PlayerLook _look;
+        private MoleBurrowController _burrow;
+        private PlayerMouthVisuals _visuals;
         private ILocalPlayerContext _localPlayer;
         private int _aimMask;
         private bool _spitHolding;
@@ -100,6 +103,15 @@ namespace GhostHunter.Gameplay.Loot
         public ulong DraggedFurnitureId => _draggedId.Value;
         public int ItemCount => _contents.Count;
 
+        /// <summary>테스트·진단용 — 1인칭 두더지 주둥이·앞니 뷰모델이 표시 중인가.</summary>
+        public bool IsMouthViewmodelVisible => _visuals != null && _visuals.IsFirstPersonVisible;
+
+        /// <summary>테스트·진단용 — 현재 끌기 연출 장력(0~1).</summary>
+        public float DragVisualTension => _visuals != null ? _visuals.CurrentTension : 0f;
+
+        /// <summary>테스트·진단용 — 3인칭 고개 숙여 물기 자세 가중치(0~1).</summary>
+        public float ThirdPersonBitePoseWeight => _visuals != null ? _visuals.ThirdPersonPoseWeight : 0f;
+
         /// <summary>볼 부풂 단계 0~3(원문 표). 캐릭터 모델에 볼 블렌드셰이프가 생기면 이 값을 쓴다.</summary>
         public int CheekStage => _settings == null ? 0
             : LootRules.CheekStage(UsedCapacity, _settings.CheekStage1, _settings.CheekStage2, _settings.CheekStage3);
@@ -116,6 +128,28 @@ namespace GhostHunter.Gameplay.Loot
 
         /// <summary>소유자 — 조준한 귀중품(없으면 null).</summary>
         public Valuable TargetValuable { get; private set; }
+
+        /// <summary>소유자 — 조준한 시체의 주인(없으면 null). 시체를 물어 부활 소환진까지 옮긴다(2026-12-11).</summary>
+        public PlayerVisuals TargetCorpse { get; private set; }
+
+        /// <summary>입 안에 시체가 있는가(모든 피어).</summary>
+        public bool IsCarryingCorpse
+        {
+            get
+            {
+                for (int i = 0; i < _contents.Count; i++)
+                {
+                    if (_contents[i].Kind == LootKind.Corpse)
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        private LootMetrics CorpseMetrics => new(
+            _settings != null ? _settings.CorpseCapacity : 100,
+            _settings != null ? _settings.CorpseWeight : 10,
+            0);
 
         /// <summary>발(루트)에서 입 고정점까지의 월드 오프셋. 눈높이(자세 반영) 살짝 아래, 몸 앞쪽.</summary>
         public Vector3 MouthOffset
@@ -151,6 +185,9 @@ namespace GhostHunter.Gameplay.Loot
         {
             _cleaning = GetComponent<PlayerCleaningController>();
             _driver = GetComponent<PlayerFurnitureDriverController>();
+            _look = GetComponent<PlayerLook>();
+            _burrow = GetComponent<MoleBurrowController>();
+            _visuals = new PlayerMouthVisuals(transform, _camera, _look);
             _aimMask = GameLayers.Player >= 0 ? ~(1 << GameLayers.Player) : Physics.DefaultRaycastLayers;
             // 정신력·도둑질은 Player 프리팹에서 배선한다(EditMode 배선 검사). 없으면 생존으로 보고 귀중품만 못 다룬다.
             if (_settings == null)
@@ -167,6 +204,8 @@ namespace GhostHunter.Gameplay.Loot
 
             if (IsOwner && Services.TryGet(out _localPlayer))
                 _localPlayer.Register(this);
+
+            _visuals?.SyncInitialState(_draggedId.Value, _contents.Count);
         }
 
         public override void OnNetworkDespawn()
@@ -181,6 +220,7 @@ namespace GhostHunter.Gameplay.Loot
             if (IsServer && NetworkManager != null && !NetworkManager.ShutdownInProgress)
                 ServerDropAll();
 
+            _visuals?.HideAll(IsOwner);
             if (_motor != null)
                 _motor.ClearSpeedModifier(SpeedModifierSource.MouthLoad);
             _localPlayer?.Unregister(this);
@@ -188,7 +228,15 @@ namespace GhostHunter.Gameplay.Loot
             CurrentPrompt = Prompt.None;
             TargetFurniture = null;
             TargetValuable = null;
+            TargetCorpse = null;
             _spitHolding = false;
+        }
+
+        public override void OnDestroy()
+        {
+            _visuals?.Dispose();
+            _visuals = null;
+            base.OnDestroy();
         }
 
         private void Update()
@@ -213,6 +261,31 @@ namespace GhostHunter.Gameplay.Loot
             HandleSpitInput();
         }
 
+        private void LateUpdate()
+        {
+            if (!IsSpawned || _visuals == null)
+                return;
+
+            bool burrowed = _burrow != null && _burrow.IsBurrowed;
+            bool lookLocked = _look != null && _look.LookLocked;
+            bool hasDragged = TryGetDraggedFurniture(out FurnitureGrabTarget dragged);
+
+            _visuals.Tick(
+                isOwner: IsOwner,
+                alive: Alive,
+                isBurrowed: burrowed,
+                lookLocked: lookLocked,
+                currentDraggedId: _draggedId.Value,
+                currentContentCount: _contents.Count,
+                hasDraggedTarget: hasDragged,
+                draggedTarget: dragged,
+                mouthAnchor: MouthAnchor,
+                flatForward: FlatForward,
+                settings: _settings,
+                deltaTime: Time.deltaTime,
+                cameraOverride: _camera);
+        }
+
         // ── 소유자: 조준·입력 ──
 
         private bool Alive => _sanity == null || _sanity.HasSanity;
@@ -225,23 +298,28 @@ namespace GhostHunter.Gameplay.Loot
         {
             TargetFurniture = null;
             TargetValuable = null;
+            TargetCorpse = null;
             CurrentPrompt = Prompt.None;
             if (!Alive || _input.IsDeathInputLocked || _input.IsGameplayInputLocked || _input.IsSkillInputLocked)
                 return;
 
             Transform eye = _camera.transform;
-            if (!TryFindLoot(eye.position, eye.forward, out FurnitureGrabTarget furniture, out Valuable valuable))
+            if (!TryFindLoot(eye.position, eye.forward, out FurnitureGrabTarget furniture, out Valuable valuable,
+                    out PlayerVisuals corpse))
                 return;
 
             TargetFurniture = furniture;
             TargetValuable = valuable;
+            TargetCorpse = corpse;
             if (BlockedByEquipment)
                 return;
 
-            LootMetrics metrics = furniture != null ? furniture.Metrics : valuable.Metrics(_settings);
+            LootMetrics metrics = furniture != null ? furniture.Metrics
+                : valuable != null ? valuable.Metrics(_settings) : CorpseMetrics;
             BiteDecision decision = LootRules.DecideBite(metrics.Capacity, UsedCapacity, MaxCapacity, IsDragging,
                 metrics.MustDrag);
-            if (valuable != null && decision == BiteDecision.Drag)
+            // 귀중품·시체는 끌 수 없다 — 최대 용량보다 크면 공간 부족으로 친다.
+            if (furniture == null && decision == BiteDecision.Drag)
                 decision = BiteDecision.NoSpace;
             CurrentPrompt = decision switch
             {
@@ -252,12 +330,13 @@ namespace GhostHunter.Gameplay.Loot
             };
         }
 
-        /// <summary>조준선에서 가장 가까운 것이 물 수 있는 재물이면 돌려준다(벽·문 너머는 안 된다).</summary>
+        /// <summary>조준선에서 가장 가까운 것이 물 수 있는 재물·시체면 돌려준다(벽·문 너머는 안 된다).</summary>
         private bool TryFindLoot(Vector3 origin, Vector3 direction,
-            out FurnitureGrabTarget furniture, out Valuable valuable)
+            out FurnitureGrabTarget furniture, out Valuable valuable, out PlayerVisuals corpse)
         {
             furniture = null;
             valuable = null;
+            corpse = null;
             int count = Physics.RaycastNonAlloc(origin, direction, _hits, _settings.BiteRange, _aimMask,
                 QueryTriggerInteraction.Ignore);
             int nearest = -1;
@@ -272,6 +351,13 @@ namespace GhostHunter.Gameplay.Loot
                 return false;
 
             Collider hit = _hits[nearest].collider;
+            if (PlayerVisuals.TryGetCorpseOwner(hit, out PlayerVisuals corpseOwner))
+            {
+                if (corpseOwner.CanBiteCorpse && corpseOwner.NetworkObject != NetworkObject)
+                    corpse = corpseOwner;
+                return corpse != null;
+            }
+
             valuable = hit.GetComponentInParent<Valuable>();
             if (valuable != null)
             {
@@ -300,7 +386,9 @@ namespace GhostHunter.Gameplay.Loot
             if (CurrentPrompt is not (Prompt.Swallow or Prompt.Drag))
                 return;
 
-            if (TargetValuable != null)
+            if (TargetCorpse != null)
+                BiteRpc(LootKind.Corpse, TargetCorpse.NetworkObjectId, eye.position, eye.forward);
+            else if (TargetValuable != null)
                 BiteRpc(LootKind.Valuable, (ulong)(uint)TargetValuable.Id, eye.position, eye.forward);
             else if (TargetFurniture != null)
                 BiteRpc(LootKind.Furniture, TargetFurniture.NetworkObjectId, eye.position, eye.forward);
@@ -404,6 +492,9 @@ namespace GhostHunter.Gameplay.Loot
                 return decision;
             }
 
+            if (kind == LootKind.Corpse)
+                return ServerTryBiteCorpse(id, origin, reach);
+
             if (_theft == null || !Services.TryGet(out IStageTheftService theft)
                 || !theft.TryGetValuable((int)(uint)id, out Valuable valuable) || !valuable.IsAvailable)
                 return null;
@@ -425,6 +516,36 @@ namespace GhostHunter.Gameplay.Loot
                 _contents.Add(ToItem(LootKind.Valuable, id, valuableMetrics));
             }
             return valuableDecision;
+        }
+
+        /// <summary>서버 — 시체(그 플레이어의 네트워크 오브젝트 번호)를 입 안에 넣는다. 끌 수는 없다.</summary>
+        private BiteDecision? ServerTryBiteCorpse(ulong ownerObjectId, Vector3 origin, float reach)
+        {
+            if (ownerObjectId == NetworkObjectId || !TryResolveCorpse(ownerObjectId, out PlayerVisuals corpse)
+                || !corpse.CanBiteCorpse
+                || Vector3.Distance(origin, corpse.ClosestCorpsePoint(origin)) > reach)
+                return null;
+
+            LootMetrics metrics = CorpseMetrics;
+            BiteDecision decision = LootRules.DecideBite(metrics.Capacity, UsedCapacity, MaxCapacity, IsDragging);
+            if (decision == BiteDecision.Drag)
+                decision = BiteDecision.NoSpace;
+            if (decision == BiteDecision.Swallow)
+            {
+                if (!corpse.ServerPickUpCorpse(OwnerClientId))
+                    return null;
+                _contents.Add(ToItem(LootKind.Corpse, ownerObjectId, metrics));
+            }
+            return decision;
+        }
+
+        private bool TryResolveCorpse(ulong ownerObjectId, out PlayerVisuals corpse)
+        {
+            corpse = null;
+            return ownerObjectId != NoObject
+                && NetworkManager != null && NetworkManager.SpawnManager != null
+                && NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(ownerObjectId, out NetworkObject networkObject)
+                && networkObject.TryGetComponent(out corpse);
         }
 
         private bool ServerBlockedByEquipment =>
@@ -494,15 +615,22 @@ namespace GhostHunter.Gameplay.Loot
         }
 
         /// <summary>
-        /// 서버 — 다른 플레이어에게 밀쳐졌다(원문: R 입력 없이도 즉시 하나 뱉는다). 피격 한 번에 한 개.
-        /// 끄던 재물이 있으면 놓친다.
+        /// 서버 — 다른 플레이어에게 밀쳐졌거나 귀신에게 맞았다(원문: R 입력 없이도 즉시 하나 뱉는다). 피격 한 번에 한 개.
+        /// 끄던 재물이 있으면 놓친다. 이렇게 억지로 뱉은 재물(끌던 것 포함)은 내구도가
+        /// <see cref="MouthCarrySettings.HitSpitDurabilityLoss"/> 만큼 깎인다(2026-12-11).
         /// </summary>
         public void ServerSpitFromHit(Vector3 pushDirection)
         {
             if (!IsServer)
                 return;
+            int loss = _settings != null ? _settings.HitSpitDurabilityLoss : 0;
             if (IsDragging)
+            {
+                bool hasDragged = TryResolveFurniture(_draggedId.Value, out FurnitureGrabTarget dragged);
                 ServerReleaseDragged();
+                if (hasDragged)
+                    dragged.ServerApplyDurabilityLoss(loss);
+            }
             if (_contents.Count == 0)
                 return;
 
@@ -510,7 +638,7 @@ namespace GhostHunter.Gameplay.Loot
             int index = UnityEngine.Random.Range(0, _contents.Count);
             MouthItem item = _contents[index];
             _contents.RemoveAt(index);
-            Eject(item, EyePosition, direction, _settings != null ? _settings.SpitForwardSpeed : 3f);
+            Eject(item, EyePosition, direction, _settings != null ? _settings.SpitForwardSpeed : 3f, loss);
         }
 
         /// <summary>서버 — 죽거나 나갔을 때 입 안 재물을 전부 쏟고 끄던 재물을 놓는다.</summary>
@@ -565,7 +693,7 @@ namespace GhostHunter.Gameplay.Loot
 
         private Vector3 EyePosition => transform.position + Vector3.up * 1.2f;
 
-        private void Eject(MouthItem item, Vector3 origin, Vector3 direction, float forwardSpeed)
+        private void Eject(MouthItem item, Vector3 origin, Vector3 direction, float forwardSpeed, int durabilityLoss = 0)
         {
             Vector3 flat = new(direction.x, 0f, direction.z);
             flat = flat.sqrMagnitude > 1e-4f ? flat.normalized : FlatForward;
@@ -583,6 +711,14 @@ namespace GhostHunter.Gameplay.Loot
                 Vector3 position = origin + aim * distance;
                 Vector3 velocity = flat * forwardSpeed + Vector3.up * (_settings != null ? _settings.SpitUpwardSpeed : 1.5f);
                 target.ServerSpitOut(position, target.transform.rotation, velocity, OwnerClientId);
+                // 입 안 가구는 내구도 판정에서 빠져 있어서 뱉어 꺼낸 다음에 깎는다.
+                target.ServerApplyDurabilityLoss(durabilityLoss);
+                return;
+            }
+
+            if (item.Kind == LootKind.Corpse)
+            {
+                EjectCorpse(item.Id, origin, flat);
                 return;
             }
 
@@ -599,7 +735,31 @@ namespace GhostHunter.Gameplay.Loot
                 ? ground.point
                 : transform.position;
             float yaw = Quaternion.LookRotation(flat).eulerAngles.y;
-            _theft.ServerDropValuable((int)(uint)item.Id, landing, yaw, item.Price);
+            _theft.ServerDropValuable((int)(uint)item.Id, landing, yaw, durabilityLoss);
+        }
+
+        /// <summary>
+        /// 시체를 앞쪽 바닥에 뱉는다. 시체 루트는 캡슐 중심이라 바닥에서 조금 띄워 놓고 물리로 눕게 한다.
+        /// 벽 앞이면 벽 바로 앞에 놓는다.
+        /// </summary>
+        private void EjectCorpse(ulong ownerObjectId, Vector3 origin, Vector3 flat)
+        {
+            if (!TryResolveCorpse(ownerObjectId, out PlayerVisuals corpse) || !corpse.IsCorpseCarried
+                || corpse.CorpseCarrier != OwnerClientId)
+                return;
+
+            const float CorpseClearance = 0.45f;
+            float drop = (_settings != null ? _settings.ValuableSpitDistance : 1f) + CorpseClearance;
+            Vector3 ahead = origin;
+            if (Physics.Raycast(origin, flat, out RaycastHit block, drop, _aimMask, QueryTriggerInteraction.Ignore))
+                ahead += flat * Mathf.Max(0f, block.distance - CorpseClearance);
+            else
+                ahead += flat * drop;
+            Vector3 ground = Physics.Raycast(ahead + Vector3.up * 0.2f, Vector3.down, out RaycastHit hit, 8f,
+                _aimMask, QueryTriggerInteraction.Ignore)
+                ? hit.point
+                : transform.position;
+            corpse.ServerDropCorpse(ground + Vector3.up * CorpseClearance, flat * 1f);
         }
 
         private Vector3 FlatForward
@@ -649,10 +809,15 @@ namespace GhostHunter.Gameplay.Loot
             for (int i = _contents.Count - 1; i >= 0; i--)
             {
                 MouthItem item = _contents[i];
-                bool valid = item.Kind == LootKind.Furniture
-                    ? TryResolveFurniture(item.Id, out FurnitureGrabTarget furniture)
-                      && furniture.IsInMouth && furniture.Carrier == OwnerClientId
-                    : hasTheft && theft.TryGetValuable((int)(uint)item.Id, out Valuable valuable) && valuable.IsInMouth;
+                bool valid = item.Kind switch
+                {
+                    LootKind.Furniture => TryResolveFurniture(item.Id, out FurnitureGrabTarget furniture)
+                        && furniture.IsInMouth && furniture.Carrier == OwnerClientId,
+                    // 시체 주인이 나갔거나 다른 경로로 부활해 시체가 사라졌으면 기록만 지운다.
+                    LootKind.Corpse => TryResolveCorpse(item.Id, out PlayerVisuals corpse)
+                        && corpse.HasCorpse && corpse.CorpseCarrier == OwnerClientId,
+                    _ => hasTheft && theft.TryGetValuable((int)(uint)item.Id, out Valuable valuable) && valuable.IsInMouth,
+                };
                 if (!valid)
                     _contents.RemoveAt(i);
             }

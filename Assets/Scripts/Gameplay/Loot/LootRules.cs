@@ -4,11 +4,15 @@ using UnityEngine;
 
 namespace GhostHunter.Gameplay.Loot
 {
-    /// <summary>재물 종류. 가구는 네트워크 오브젝트, 귀중품은 씬 번호로 가리킨다.</summary>
+    /// <summary>
+    /// 입에 넣는 것의 종류. 가구는 네트워크 오브젝트, 귀중품은 씬 번호, 시체는 그 플레이어의 네트워크 오브젝트로 가리킨다.
+    /// 시체는 재물이 아니다(가치 0) — 부활 소환진까지 나르려고 문다(2026-12-11).
+    /// </summary>
     public enum LootKind : byte
     {
         Furniture,
         Valuable,
+        Corpse,
     }
 
     /// <summary>
@@ -150,6 +154,21 @@ namespace GhostHunter.Gameplay.Loot
             if (capacity <= threeMax)
                 return 3;
             return capacity <= mouthCapacity ? 5 : 10;
+        }
+
+        /// <summary>재물 내구도 최댓값. 가구 내구도(<c>FurnitureNetworkPhysics.FullDurability</c>)와 같다.</summary>
+        public const int FullDurability = 100;
+
+        /// <summary>
+        /// 정산 가치 = 원가 × 내구도% (2026-12-11 사용자 확정, theft-system.md TH-Q9). 반올림은 0.5 에서 올린다.
+        /// 내구도는 0~100 으로 자른다 — 0이면 0원이지만 재물은 사라지지 않는다.
+        /// </summary>
+        public static int DurabilityScaledPrice(int price, int durability)
+        {
+            if (price <= 0)
+                return 0;
+            int clamped = Mathf.Clamp(durability, 0, FullDurability);
+            return (int)Math.Round(price * (double)clamped / FullDurability, MidpointRounding.AwayFromZero);
         }
 
         /// <summary>

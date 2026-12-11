@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 34831436955027057}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00733411, y: 2.6324, z: -0.5012}
+  m_LocalPosition: {x: -0.011734576, y: 4.21184, z: -0.80192}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edb3e57639217894eace9d244f01bbaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Ghost.DrillCarSafeZone
-  _size: {x: 3.64911, y: 3.70063, z: 7.189}
+  _size: {x: 5.838576, y: 5.921008, z: 11.5024}
   _gapBehindSpawns: 2.5
   _placeBehindSpawnsAtRuntime: 0
   _exitTerminalAnchor: {fileID: 1831643269183058557}
@@ -75,8 +75,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 822215912828458006}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -1.39578, y: 0.473743, z: -2.5571}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -4.988265, y: -0.62434, z: 0.9176}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -109,7 +109,7 @@ Transform:
   m_GameObject: {fileID: 3491467547549658374}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4.06271, z: -1.5624}
+  m_LocalPosition: {x: 0, y: 6.500336, z: -2.49984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -127,7 +127,7 @@ Light:
   m_Type: 2
   m_Color: {r: 1, g: 0.86, b: 0.72, a: 1}
   m_Intensity: 1.2
-  m_Range: 6.3
+  m_Range: 10.08
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -234,7 +234,7 @@ Transform:
   m_GameObject: {fileID: 3881560609184510501}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.623, y: -0.0902, z: 1.2908}
+  m_LocalPosition: {x: -0.9968, y: -0.14432, z: 2.06528}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -266,7 +266,7 @@ Transform:
   m_GameObject: {fileID: 6623927165357024550}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.5, y: 1.25, z: 3}
+  m_LocalPosition: {x: -0.011734576, y: 4.21184, z: -0.80192}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -284,7 +284,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 217437931e1761a49ad430bedce3b006, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Map.FurnitureDeliveryZone
-  _size: {x: 4, y: 3.5, z: 4}
+  _size: {x: 5.838576, y: 5.921008, z: 11.5024}
   _showFloorMarker: 1
 --- !u!1 &6710808289226669820
 GameObject:
@@ -348,7 +348,7 @@ Transform:
   m_GameObject: {fileID: 7300000000000000000}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.86, z: 2.2}
+  m_LocalPosition: {x: 0, y: 1.376, z: 3.52}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -367,7 +367,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Map.DeliveredCargoPile
   _settings: {fileID: 11400000, guid: 9b3f7d1e5a2c4864b0e8d6a1c7f39e53, type: 2}
-  _areaSize: {x: 3.2, y: 2.4, z: 1.5}
+  _areaSize: {x: 5.12, y: 3.84, z: 2.4}
 --- !u!1001 &3863814017026531857
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -382,7 +382,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5571715
+      value: 2.4914744
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
       propertyPath: m_LocalPosition.z
@@ -419,6 +419,38 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
       propertyPath: m_Name
       value: Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.4914744
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.3888
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145959756153261493, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: -5782385800321293004, guid: 47565c8d8507ce04486a14f88aac8673, type: 3}
       propertyPath: m_Convex

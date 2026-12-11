@@ -24,9 +24,9 @@ namespace GhostHunter.UI
     [DisallowMultipleComponent]
     public sealed class InGameLobbyPanel : MonoBehaviour
     {
-        private const float SummaryWidth = 320f;
-        private const float WindowWidth = 560f;
-        private const float WindowHeight = 460f;
+        private const float SummaryWidth = 360f;
+        private const float WindowWidth = 580f;
+        private const float WindowHeight = 500f;
 
         private ISteamLobbyService _lobby;
         private IStageShopService _shop;
@@ -109,7 +109,7 @@ namespace GhostHunter.UI
 
         private void DrawSummary()
         {
-            GUILayout.BeginArea(new Rect(Screen.width - SummaryWidth - 16f, 16f, SummaryWidth, 170f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(Screen.width - SummaryWidth - 16f, 16f, SummaryWidth, 188f), GUI.skin.box);
             GUILayout.Label("인게임 로비 — 다음 스테이지: 원룸 · 보통");
             if (ShopAvailable)
             {
@@ -209,6 +209,22 @@ namespace GhostHunter.UI
                     : cost == 0 ? "수리 불필요" : $"수리 ${cost}";
                 if (GUILayout.Button(repairLabel, GUILayout.Width(120f)) && !_shop.TryRepairDriver(member.Key))
                     _status = "수리하지 못했습니다(잔액 부족 또는 전환 중).";
+
+                bool canTakeBat = CanShopNow && !gear.HasBat && shelf.Bats > 0;
+                GUI.enabled = canTakeBat;
+                string batLabel = gear.HasBat ? "배트 보유중" : shelf.Bats > 0 ? "배트 꺼내기" : "배트 없음";
+                if (GUILayout.Button(batLabel, GUILayout.Width(110f)))
+                {
+                    if (_shop.TryTakeShelfItem(member.Key, ShopItem.BaseballBat))
+                    {
+                        PlayerShoveController.ServerGrantBatToMember(member.Key);
+                        _status = $"{member.DisplayName}에게 야구 배트를 지급했습니다.";
+                    }
+                    else
+                    {
+                        _status = "선반에서 배트를 꺼내지 못했습니다.";
+                    }
+                }
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
             }
@@ -240,7 +256,7 @@ namespace GhostHunter.UI
         private static string GearSummary(MemberGear gear)
         {
             string driver = gear.Driver == DriverTier.Iron ? "철제" : "나무";
-            return $"드라이버({driver}) {gear.DriverDurability}% · 라이터 {(gear.HasLighter ? "있음" : "없음")} · 촛불 {gear.Candles}개";
+            return $"드라이버({driver}) {gear.DriverDurability}% · 라이터 {(gear.HasLighter ? "있음" : "없음")} · 촛불 {gear.Candles}개 · 배트 {(gear.HasBat ? "보유" : "없음")}";
         }
     }
 }

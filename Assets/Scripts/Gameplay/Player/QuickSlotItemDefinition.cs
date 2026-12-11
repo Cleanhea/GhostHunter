@@ -18,6 +18,9 @@ namespace GhostHunter.Gameplay.Player
         [Tooltip("들고 있는 동안 불이 붙는 라이터(PlayerLighter) — docs/project/lighter-system.md.")]
         [SerializeField] private bool _isLighter;
 
+        [Tooltip("상점에서 사서 장착하는 야구 배트(PlayerShoveController) — 장착 중 좌클릭으로 강하게 날린다.")]
+        [SerializeField] private bool _isBat;
+
         [Tooltip("아이콘 에셋이 없을 때(QS-10) 대신 그리는 단색 도형 자리표시자 색.")]
         [SerializeField] private Color _placeholderColor = Color.white;
 
@@ -28,6 +31,7 @@ namespace GhostHunter.Gameplay.Player
         public bool IsMop => _isMop;
         public bool IsDriver => _isDriver;
         public bool IsLighter => _isLighter;
+        public bool IsBat => _isBat;
         public Color PlaceholderColor => _placeholderColor;
     }
 }

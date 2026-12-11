@@ -29,7 +29,7 @@ namespace GhostHunter.DebugTools
         [SerializeField] private bool _visible = true;
 
         [Tooltip("HUD 표시를 켜고 끄는 키.")]
-        [SerializeField] private Key _toggleKey = Key.Tab;
+        [SerializeField] private Key _toggleKey = Key.F1;
 
         [Tooltip("밸런스 튜닝 창(별도)을 켜고 끄는 키.")]
         [SerializeField] private Key _tuningToggleKey = Key.F2;
@@ -128,7 +128,7 @@ namespace GhostHunter.DebugTools
             if (_visible && _showDurabilityLabels)
                 DrawDurabilityLabels();
 
-            // 튜닝 창은 접속 HUD(Tab)와 독립이다 — HUD가 꺼져 있어도 F2로 열 수 있다.
+            // 튜닝 창은 접속 HUD(F1)와 독립이다 — HUD가 꺼져 있어도 F2로 열 수 있다.
             _tuning.DrawWindow();
 
             if (!_visible)

@@ -12,6 +12,8 @@ namespace GhostHunter.Core.Steam
         IronLighter = 2,
         /// <summary>촛대 5개 세트. 꺼낸 사람의 촛불이 5개 는다. 부활 의식에서 하나씩 소모한다.</summary>
         CandleSet = 3,
+        /// <summary>야구 배트. 꺼낸 사람이 퀵슬롯에서 배트를 들어 플레이어를 훨씬 강한 힘으로 날려 보낸다.</summary>
+        BaseballBat = 4,
     }
 
     /// <summary>
@@ -36,13 +38,20 @@ namespace GhostHunter.Core.Steam
         /// <summary>촛대 세트 하나에 든 촛불 수. 부활 1회에 5개가 든다(revival-system.md).</summary>
         public const int CandlesPerSet = 5;
 
-        public static readonly ShopItem[] Items = { ShopItem.IronDriver, ShopItem.IronLighter, ShopItem.CandleSet };
+        public static readonly ShopItem[] Items =
+        {
+            ShopItem.IronDriver,
+            ShopItem.IronLighter,
+            ShopItem.CandleSet,
+            ShopItem.BaseballBat,
+        };
 
         public static int PriceOf(ShopItem item) => item switch
         {
             ShopItem.IronDriver => 35,
             ShopItem.IronLighter => 10,
             ShopItem.CandleSet => 25,
+            ShopItem.BaseballBat => 25,
             _ => 0,
         };
 
@@ -51,6 +60,7 @@ namespace GhostHunter.Core.Steam
             ShopItem.IronDriver => "가구용 멀티 드라이버(철)",
             ShopItem.IronLighter => "철제 라이터",
             ShopItem.CandleSet => "촛대(5개 세트)",
+            ShopItem.BaseballBat => "야구 배트",
             _ => "-",
         };
 
@@ -90,13 +100,16 @@ namespace GhostHunter.Core.Steam
             switch (item)
             {
                 case ShopItem.IronDriver:
-                    gear = new MemberGear(DriverTier.Iron, MaxDriverDurability, gear.HasLighter, gear.Candles);
+                    gear = new MemberGear(DriverTier.Iron, MaxDriverDurability, gear.HasLighter, gear.Candles, gear.HasBat);
                     break;
                 case ShopItem.IronLighter:
-                    gear = new MemberGear(gear.Driver, gear.DriverDurability, true, gear.Candles);
+                    gear = new MemberGear(gear.Driver, gear.DriverDurability, true, gear.Candles, gear.HasBat);
                     break;
                 case ShopItem.CandleSet:
                     gear = gear.WithCandles((int)System.Math.Min((long)gear.Candles + CandlesPerSet, int.MaxValue));
+                    break;
+                case ShopItem.BaseballBat:
+                    gear = gear.WithBat(true);
                     break;
                 default:
                     return false;

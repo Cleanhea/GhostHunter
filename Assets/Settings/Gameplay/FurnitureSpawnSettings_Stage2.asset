@@ -128,6 +128,7 @@ MonoBehaviour:
   _maximumDisassemblyTargets: 0
   _packInsideRatio: 0.85
   _packHoldSeconds: 1
+  _draggedPackHoldSeconds: 0.2
   _packMaxSpeed: 0.3
   _useFixedSeed: 0
   _seed: 1

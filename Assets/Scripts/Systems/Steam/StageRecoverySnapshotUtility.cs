@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using GhostHunter.Core;
 using GhostHunter.Gameplay.Cleaning;
+using GhostHunter.Gameplay.Furniture;
 using GhostHunter.Gameplay.Ghost;
 using GhostHunter.Gameplay.FurnitureDriver;
 using GhostHunter.Gameplay.Interaction;
@@ -112,6 +113,16 @@ namespace GhostHunter.Systems.Steam
                 snapshot.StolenMoney = theft.StolenMoney;
             }
 
+            var deliveredStandalone = new List<string>();
+            IReadOnlyList<FurnitureGrabTarget> allGrabs = FurnitureGrabTarget.All;
+            for (int i = 0; i < allGrabs.Count; i++)
+            {
+                FurnitureGrabTarget grab = allGrabs[i];
+                if (grab != null && grab.IsSpawned && grab.IsStandaloneFurniture && grab.IsDelivered)
+                    deliveredStandalone.Add(ScenePath(grab.transform));
+            }
+            snapshot.DeliveredStandaloneFurniture = deliveredStandalone.ToArray();
+
             DoorInteractable[] doors = Object.FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None);
             snapshot.Doors = new StageRecoverySnapshot.DoorState[doors.Length];
             for (int i = 0; i < doors.Length; i++)
@@ -157,6 +168,21 @@ namespace GhostHunter.Systems.Steam
                 foreach (PlayerTheft player in Object.FindObjectsByType<PlayerTheft>(FindObjectsSortMode.None))
                     if (player.IsSpawned)
                         player.ServerSyncOwner();
+            }
+
+            if (snapshot.DeliveredStandaloneFurniture != null && snapshot.DeliveredStandaloneFurniture.Length > 0)
+            {
+                var deliveredPaths = new HashSet<string>(snapshot.DeliveredStandaloneFurniture);
+                IReadOnlyList<FurnitureGrabTarget> allGrabs = FurnitureGrabTarget.All;
+                for (int i = 0; i < allGrabs.Count; i++)
+                {
+                    FurnitureGrabTarget grab = allGrabs[i];
+                    if (grab != null && grab.IsSpawned && grab.IsStandaloneFurniture
+                        && deliveredPaths.Contains(ScenePath(grab.transform)))
+                    {
+                        grab.ServerRestoreStandaloneDelivered();
+                    }
+                }
             }
 
             DoorInteractable[] doors = Object.FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None);

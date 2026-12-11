@@ -590,7 +590,8 @@ namespace GhostHunter.Gameplay.Revival
                 if (player == null || !player.IsSpawned || player.HasSanity)
                     continue;
                 PlayerVisuals visuals = player.GetComponent<PlayerVisuals>();
-                if (visuals == null || !visuals.HasCorpse)
+                // 입에 물려 옮기는 중인 시체는 소환진에 없는 것으로 본다(뱉어 놓아야 한다).
+                if (visuals == null || !visuals.HasCorpse || visuals.IsCorpseCarried)
                     continue;
 
                 Vector3 offset = visuals.CorpsePosition - _center.Value;

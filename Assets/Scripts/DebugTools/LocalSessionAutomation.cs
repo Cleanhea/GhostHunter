@@ -16,7 +16,8 @@ namespace GhostHunter.DebugTools
 {
     /// <summary>
     /// 개발 빌드 전용 다중 프로세스 세션 검증 도구. <c>-gh-auto=host|client</c> 인자가 있을 때만 생성되어
-    /// Local(UTP) 세션을 자동으로 열거나 접속하고, <c>-gh-leave-after=초</c> 가 있으면 일시정지 메뉴
+    /// Local(UTP) 세션을 자동으로 열거나 접속하고(<c>-gh-auto-scene=씬</c>, 기본 <c>ProtoTypeGame</c>),
+    /// <c>-gh-leave-after=초</c> 가 있으면 일시정지 메뉴
     /// "타이틀로"와 같은 순서(세션 종료 → Title 로드)로 떠난다. <c>-gh-return-on-end</c> 가 있으면
     /// 요청하지 않은 세션 종료 뒤 끊김 모달의 확인과 같은 경로로 Title 로 돌아간다.
     /// 클라이언트의 <c>-gh-bot-follow=번호</c>는 Host 추종 이동을 켜고,
@@ -51,6 +52,7 @@ namespace GhostHunter.DebugTools
         private readonly StringBuilder _report = new(256);
 
         private string _role;
+        private SceneId _hostScene = SceneId.ProtoTypeGame;
         private float _leaveAfter = -1f;
         private bool _returnOnEnd;
         private bool _quitOnEnd;
@@ -60,6 +62,7 @@ namespace GhostHunter.DebugTools
         private float _quitAt = -1f;
         private bool _quitRequested;
         private Transform _botTransform;
+        private NetworkObject _hostObject;
         private Transform _hostTransform;
         private CharacterController _botController;
         private SanityNetworkState _botSanity;
@@ -91,6 +94,11 @@ namespace GhostHunter.DebugTools
             DontDestroyOnLoad(host);
             LocalSessionAutomation automation = host.AddComponent<LocalSessionAutomation>();
             automation._role = role.ToLowerInvariant();
+            if (TryGetArgument("-gh-auto-scene=", out string sceneArg)
+                && TryParseHostScene(sceneArg, out SceneId parsedScene))
+            {
+                automation._hostScene = parsedScene;
+            }
             automation._returnOnEnd = HasArgument("-gh-return-on-end");
             automation._quitOnEnd = HasArgument("-gh-quit-on-end");
             automation._createdAt = Time.realtimeSinceStartup;
@@ -172,24 +180,72 @@ namespace GhostHunter.DebugTools
             }
         }
 
+        /// <summary>로컬 자동화·봇이 세션 참여 완료 및 추종을 허용하는 씬(인게임 로비·스테이지).</summary>
+        public static bool IsSessionScene(SceneId scene) => scene == SceneId.InGameLobby || scene.IsStage();
+
+        /// <summary><c>-gh-auto-scene=</c> 인자를 세션 씬으로 파싱한다.</summary>
+        public static bool TryParseHostScene(string value, out SceneId scene)
+        {
+            if (Enum.TryParse(value, ignoreCase: true, out scene) && IsSessionScene(scene))
+                return true;
+
+            scene = SceneId.ProtoTypeGame;
+            return false;
+        }
+
+        /// <summary>
+        /// 클라이언트에서도 안전하게 지정 클라이언트의 플레이어 <see cref="NetworkObject"/>를 찾는다.
+        /// NGO 2.x의 <c>SpawnManager.GetPlayerNetworkObject(otherClientId)</c>는 서버 전용이라
+        /// 클라이언트에서 부르면 매 프레임 오류 로그를 남기고 null을 반환한다.
+        /// </summary>
+        public static NetworkObject FindPlayerNetworkObject(NetworkManager net, ulong clientId)
+        {
+            if (net == null || net.SpawnManager == null)
+                return null;
+
+            foreach (NetworkObject spawned in net.SpawnManager.SpawnedObjectsList)
+            {
+                if (spawned != null && spawned.IsSpawned && spawned.IsPlayerObject && spawned.OwnerClientId == clientId)
+                    return spawned;
+            }
+
+            return null;
+        }
+
         private void LateUpdate()
         {
             if (_botFollowSlot <= 0 || _phase != Phase.InSession
-                || _sceneFlow == null || !_sceneFlow.Current.IsStage()
-                || _botController == null || !_botController.enabled
-                || _botSanity == null || !_botSanity.HasSanity)
+                || _sceneFlow == null || _sceneFlow.IsLoading || !IsSessionScene(_sceneFlow.Current))
                 return;
 
             NetworkManager net = NetworkManager.Singleton;
             if (net == null || !net.IsClient || net.IsServer || net.SpawnManager == null)
                 return;
 
-            if (_hostTransform == null)
+            // 인게임 로비 ⇄ 스테이지 전환마다 StageSessionFlow가 플레이어를 디스폰·재스폰하므로
+            // 새 PlayerObject가 생기면 참조를 다시 묶는다.
+            NetworkObject localPlayer = net.LocalClient != null ? net.LocalClient.PlayerObject : null;
+            if (localPlayer == null || !localPlayer.IsSpawned)
+                return;
+
+            if (_botTransform != localPlayer.transform)
             {
-                NetworkObject host = net.SpawnManager.GetPlayerNetworkObject(NetworkManager.ServerClientId);
-                if (host == null)
+                _botTransform = localPlayer.transform;
+                localPlayer.TryGetComponent(out _botController);
+                localPlayer.TryGetComponent(out _botSanity);
+            }
+
+            if (_botController == null || !_botController.enabled
+                || _botSanity == null || !_botSanity.HasSanity)
+                return;
+
+            if (_hostTransform == null || _hostObject == null || !_hostObject.IsSpawned)
+            {
+                _hostObject = FindPlayerNetworkObject(net, NetworkManager.ServerClientId);
+                _hostTransform = _hostObject != null ? _hostObject.transform : null;
+                if (_hostTransform == null)
                     return;
-                _hostTransform = host.transform;
+                Debug.Log($"{LogTag} 봇 추종 대상 연결 hostObjectId={_hostObject.NetworkObjectId}");
             }
 
             if (_hostTransform == _botTransform)
@@ -238,10 +294,11 @@ namespace GhostHunter.DebugTools
         {
             NetworkManager net = NetworkManager.Singleton;
             bool joined = _connection.IsRunning
-                && _sceneFlow.Current.IsStage()
+                && IsSessionScene(_sceneFlow.Current)
                 && net != null
                 && net.LocalClient != null
-                && net.LocalClient.PlayerObject != null;
+                && net.LocalClient.PlayerObject != null
+                && net.LocalClient.PlayerObject.IsSpawned;
 
             if (joined)
             {
@@ -304,7 +361,7 @@ namespace GhostHunter.DebugTools
             _connection.SetTransportMode(TransportMode.Local);
 
             if (_role == "host")
-                _connection.StartHostInGameScene(SceneId.ProtoTypeGame);
+                _connection.StartHostInGameScene(_hostScene);
             else
                 _connection.StartLocalClient();
 

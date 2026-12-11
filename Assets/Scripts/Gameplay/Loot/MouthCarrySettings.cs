@@ -1,3 +1,4 @@
+using GhostHunter.Core.Audio;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Loot
@@ -62,14 +63,14 @@ namespace GhostHunter.Gameplay.Loot
         [SerializeField, Min(0f)] private float _spitServerMinInterval = 0.1f;
 
         [Header("끌기 — 시야 살짝 아래에 문 점이 붙고 가구 물리가 플레이어에 반영된다 [TEMP]")]
-        [Tooltip("[TEMP] 입 위치 — 눈(시야)에서 아래로(m). 시야 살짝 아래에 문 점이 걸린다.")]
-        [SerializeField, Min(0f)] private float _mouthBelowEyes = 0.24f;
+        [Tooltip("[TEMP] 입 위치 — 눈(시야)에서 아래로(m). 시야 살짝 아래 두더지 앞니 바로 앞에 문 점이 걸린다.")]
+        [SerializeField, Min(0f)] private float _mouthBelowEyes = 0.22f;
 
         [Tooltip("[TEMP] 입 높이 최솟값(m, 발 기준). 엎드려도 바닥 아래로 내려가지 않는다.")]
         [SerializeField, Min(0f)] private float _mouthMinHeight = 0.15f;
 
         [Tooltip("[TEMP] 입 위치 — 몸 중심에서 앞으로(m).")]
-        [SerializeField, Min(0f)] private float _mouthForward = 0.38f;
+        [SerializeField, Min(0f)] private float _mouthForward = 0.34f;
 
         [Tooltip("[TEMP] 물었을 때 문 점과 입이 서로 맞물리는 시간(초). 이후로는 입에 붙어 있다.")]
         [SerializeField, Min(0f)] private float _dragSnapSeconds = 0.2f;
@@ -112,6 +113,18 @@ namespace GhostHunter.Gameplay.Loot
         [SerializeField, Min(1)] private int _priceTwoMaxCapacity = 25;
         [SerializeField, Min(1)] private int _priceThreeMaxCapacity = 50;
 
+        [Header("재물 내구도 [TEMP]")]
+        [Tooltip("[TEMP] 밀쳐지거나 귀신에게 맞아 재물을 억지로 뱉었을 때(끌던 재물 포함) 그 재물의 내구도가 깎이는 양(0~100). " +
+            "정산 가치 = 원가 × 내구도%(2026-12-11 사용자 확정).")]
+        [SerializeField, Range(0, 100)] private int _hitSpitDurabilityLoss = 10;
+
+        [Header("시체 물기 [TEMP] (2026-12-11 — 부활 소환진까지 물고 와서 뱉기)")]
+        [Tooltip("[TEMP] 시체가 입 안에서 차지하는 용량. 최대 용량과 같으면 시체를 문 동안 다른 것을 물 수 없다.")]
+        [SerializeField, Range(1, 255)] private int _corpseCapacity = 100;
+
+        [Tooltip("[TEMP] 시체 무게 점수(1점당 이동 속도 감소는 위 무게 설정을 따른다).")]
+        [SerializeField, Range(0, 255)] private int _corpseWeight = 10;
+
         [Header("플레이어 밀치기 (맨손, 좌클릭 한 번)")]
         [Tooltip("다른 플레이어를 밀칠 수 있는 최대 거리(m, 눈 → 대상 몸 표면).")]
         [SerializeField, Min(0.1f)] private float _shoveMaxDistance = 2f;
@@ -124,6 +137,85 @@ namespace GhostHunter.Gameplay.Loot
 
         [Tooltip("밀치기 뒤 다시 밀칠 수 있을 때까지의 대기(초). 서버가 검사한다.")]
         [SerializeField, Min(0f)] private float _shoveCooldown = 0.6f;
+
+        [Header("플레이어 밀치기 이펙트 [TEMP]")]
+        [Tooltip("[TEMP] 밀치기 3D 충격파·바람줄기·먼지 이펙트 크기 배율.")]
+        [SerializeField, Range(0.25f, 2.5f)] private float _shoveEffectScale = 1f;
+
+        [Tooltip("[TEMP] 밀치기 시 미는 사람·밀쳐진 사람의 1인칭 카메라 반동 강도 배율.")]
+        [SerializeField, Range(0f, 2f)] private float _shoveCameraPunchScale = 1f;
+
+        [Tooltip("[TEMP] 밀치기 타격·바람 효과음 기본 음량(사용자 SFX 볼륨에 곱해진다).")]
+        [SerializeField, Range(0f, 1f)] private float _shoveSfxVolume = 0.85f;
+
+        [Tooltip("선택 배선 — 전용 밀치기 효과음 큐. 비워 두면 런타임 합성 타격·풍압음을 재생한다.")]
+        [SerializeField] private SoundCue _shoveImpactCue;
+
+        [Header("야구 배트 밀치기 [TEMP]")]
+        [Tooltip("[TEMP] 야구 배트를 들고 밀칠 수 있는 최대 거리(m).")]
+        [SerializeField, Min(0.1f)] private float _batShoveMaxDistance = 2.6f;
+
+        [Tooltip("[TEMP] 야구 배트 강타 시 대상이 받는 수평 속도(m/s). 맨손보다 훨씬 멀리 날아간다.")]
+        [SerializeField, Min(0f)] private float _batShoveMaxSpeed = 22f;
+
+        [Tooltip("[TEMP] 야구 배트 강타 시 대상이 위로 뜨는 속도(m/s). 포물선을 그리며 날아간다.")]
+        [SerializeField, Min(0f)] private float _batShoveUpwardSpeed = 6.5f;
+
+        [Tooltip("[TEMP] 야구 배트 스윙·타격 쿨다운(초).")]
+        [SerializeField, Min(0f)] private float _batShoveCooldown = 0.95f;
+
+        [Header("귀신·물건 밀치기 [TEMP] (2026-12-11 사용자 확정: 귀신은 잠깐 기절 + 밀림)")]
+        [Tooltip("[TEMP] 맨손으로 귀신을 쳤을 때 귀신이 밀려나는 거리(m). NavMesh 위에서만 밀린다.")]
+        [SerializeField, Min(0f)] private float _ghostShoveDistance = 1.5f;
+
+        [Tooltip("[TEMP] 배트로 귀신을 쳤을 때 밀려나는 거리(m).")]
+        [SerializeField, Min(0f)] private float _ghostBatShoveDistance = 3f;
+
+        [Tooltip("[TEMP] 맨손으로 친 귀신이 멈춰 있는 시간(초).")]
+        [SerializeField, Min(0f)] private float _ghostStunSeconds = 1.5f;
+
+        [Tooltip("[TEMP] 배트로 친 귀신이 멈춰 있는 시간(초).")]
+        [SerializeField, Min(0f)] private float _ghostBatStunSeconds = 3f;
+
+        [Tooltip("[TEMP] 같은 귀신이 다시 기절할 수 있을 때까지의 대기(초) — 연타로 묶어 두지 못하게 한다. 대기 중에도 밀리기는 한다.")]
+        [SerializeField, Min(0f)] private float _ghostStunCooldown = 5f;
+
+        [Tooltip("[TEMP] 맨손으로 가구(길 막는 물건)를 쳤을 때 가구가 받는 속도 변화(m/s, 질량 무관). 무거운 가구도 조금은 밀린다.")]
+        [SerializeField, Min(0f)] private float _furnitureShoveSpeed = 2.5f;
+
+        [Tooltip("[TEMP] 배트로 가구를 쳤을 때 가구가 받는 속도 변화(m/s).")]
+        [SerializeField, Min(0f)] private float _furnitureBatShoveSpeed = 5f;
+
+        [Tooltip("클래식 목재 야구 배트 3D 메시(SM_BaseballBat). 비워 두면 런타임 절차 메시로 폴백한다.")]
+        [SerializeField] private Mesh _batMesh;
+
+        [Tooltip("배트 서브메시 4종 머티리얼(0=우드, 1=그립, 2=크림슨 띠, 3=골드 링).")]
+        [SerializeField] private Material[] _batMaterials;
+
+        [Header("입 운반 연출 (물기·끌기·뱉기) [TEMP]")]
+        [Tooltip("[TEMP] 1인칭에서 두더지 주둥이·앞니 3D 뷰모델을 표시해 가구를 실제로 물고 끄는 모습을 보여 준다.")]
+        [SerializeField] private bool _biteViewmodelEnabled = true;
+
+        [Tooltip("[TEMP] 물기·뱉기·바닥 끌림 먼지·자동 반출 3D 이펙트 크기 배율.")]
+        [SerializeField, Range(0.25f, 2f)] private float _biteEffectScale = 1f;
+
+        [Tooltip("[TEMP] 물기 턱 런지·뱉기 반동·끄는 중 힘주기 카메라 흔들림 강도 배율.")]
+        [SerializeField, Range(0f, 2f)] private float _biteCameraEffectScale = 1f;
+
+        [Tooltip("[TEMP] 물기·삼키기·뱉기·자동 반출 효과음 기본 음량(사용자 SFX 볼륨에 곱해진다).")]
+        [SerializeField, Range(0f, 1f)] private float _biteSfxVolume = 0.85f;
+
+        [Tooltip("[TEMP] 가구를 바닥에 끌 때 재생되는 마찰음(드르륵) 최대 음량.")]
+        [SerializeField, Range(0f, 1f)] private float _dragScrapeVolume = 0.55f;
+
+        [Tooltip("선택 배선 — 큰 가구를 물고 끌기 시작할 때 효과음 큐. 비워 두면 런타임 합성 물기음을 재생한다.")]
+        [SerializeField] private SoundCue _biteDragCue;
+
+        [Tooltip("선택 배선 — 작은 재물을 입에 삼킬 때 효과음 큐. 비워 두면 런타임 합성 삼키기음을 재생한다.")]
+        [SerializeField] private SoundCue _biteSwallowCue;
+
+        [Tooltip("선택 배선 — 재물을 뱉거나 놓을 때 효과음 큐. 비워 두면 런타임 합성 뱉기음을 재생한다.")]
+        [SerializeField] private SoundCue _spitCue;
 
         public float BiteRange => _biteRange;
         public int MouthCapacity => _mouthCapacity;
@@ -162,5 +254,33 @@ namespace GhostHunter.Gameplay.Loot
         public float ShoveMaxSpeed => _shoveMaxSpeed;
         public float ShoveUpwardSpeed => _shoveUpwardSpeed;
         public float ShoveCooldown => _shoveCooldown;
+        public float ShoveEffectScale => _shoveEffectScale;
+        public float ShoveCameraPunchScale => _shoveCameraPunchScale;
+        public float ShoveSfxVolume => _shoveSfxVolume;
+        public SoundCue ShoveImpactCue => _shoveImpactCue;
+        public float BatShoveMaxDistance => _batShoveMaxDistance;
+        public float BatShoveMaxSpeed => _batShoveMaxSpeed;
+        public float BatShoveUpwardSpeed => _batShoveUpwardSpeed;
+        public float BatShoveCooldown => _batShoveCooldown;
+        public int HitSpitDurabilityLoss => _hitSpitDurabilityLoss;
+        public int CorpseCapacity => _corpseCapacity;
+        public int CorpseWeight => _corpseWeight;
+        public float GhostShoveDistance => _ghostShoveDistance;
+        public float GhostBatShoveDistance => _ghostBatShoveDistance;
+        public float GhostStunSeconds => _ghostStunSeconds;
+        public float GhostBatStunSeconds => _ghostBatStunSeconds;
+        public float GhostStunCooldown => _ghostStunCooldown;
+        public float FurnitureShoveSpeed => _furnitureShoveSpeed;
+        public float FurnitureBatShoveSpeed => _furnitureBatShoveSpeed;
+        public Mesh BatMesh => _batMesh;
+        public Material[] BatMaterials => _batMaterials;
+        public bool BiteViewmodelEnabled => _biteViewmodelEnabled;
+        public float BiteEffectScale => _biteEffectScale;
+        public float BiteCameraEffectScale => _biteCameraEffectScale;
+        public float BiteSfxVolume => _biteSfxVolume;
+        public float DragScrapeVolume => _dragScrapeVolume;
+        public SoundCue BiteDragCue => _biteDragCue;
+        public SoundCue BiteSwallowCue => _biteSwallowCue;
+        public SoundCue SpitCue => _spitCue;
     }
 }

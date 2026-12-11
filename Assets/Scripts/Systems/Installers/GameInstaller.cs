@@ -63,7 +63,7 @@ namespace GhostHunter.Systems.Installers
 
             if (GetComponent<FurnitureDeliveryTracker>() == null)
                 gameObject.AddComponent<FurnitureDeliveryTracker>();
-            FurnitureDeliveryZone.CreateBesideDrillCar();
+            FurnitureDeliveryZone.CreateInsideDrillCar();
             if (GetComponent<DrillCarItemShelf>() == null)
                 gameObject.AddComponent<DrillCarItemShelf>();
             StageExitInteractable.CreateInDrillCar();

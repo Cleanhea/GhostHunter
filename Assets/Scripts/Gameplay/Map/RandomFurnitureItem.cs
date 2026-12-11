@@ -38,10 +38,13 @@ namespace GhostHunter.Gameplay.Map
         public Bounds LocalBounds => _localBounds;
         public bool IsPlaced => IsSpawned && (_placementState.Value & PlacedFlag) != 0;
         public bool IsAssignedWorkTarget => IsPlaced && (_placementState.Value & TargetFlag) != 0;
-        public bool IsDelivered => IsAssignedWorkTarget && (_placementState.Value & DeliveredFlag) != 0;
-        public bool IsWorkTarget => IsPlaced && (_physics == null || !_physics.IsBroken)
-            && IsAssignedWorkTarget && !IsDelivered;
-        /// <summary>맵에 실제로 놓여 있는지. 반출된 목표 가구는 배치 기록만 남기고 사라진다.</summary>
+        /// <summary>배치된 가구 중 프리팹 설정상 반출 가능한가(설정한 가구 전체 반출 규칙, 부활방 보관 제외).</summary>
+        public bool IsDeliverable => IsPlaced
+            && (_grab == null || _grab.IsConfiguredDeliverable)
+            && (IsDelivered || _physics == null || !_physics.IsStowed);
+        public bool IsDelivered => IsPlaced && (_placementState.Value & DeliveredFlag) != 0;
+        public bool IsWorkTarget => IsDeliverable && (_physics == null || !_physics.IsBroken) && !IsDelivered;
+        /// <summary>맵에 실제로 놓여 있는지. 반출된 가구는 배치 기록만 남기고 사라진다.</summary>
         public bool IsPresent => IsPlaced && !IsDelivered;
 
         public StageRecoverySnapshot.FurnitureState CaptureStageState()
@@ -83,16 +86,17 @@ namespace GhostHunter.Gameplay.Map
         }
 
         /// <summary>
-        /// 서버가 반출 구역에 들어온 목표 가구를 한 번만 완료 처리한다. 물고 있던 플레이어를 놓게 하고
-        /// 보관 위치로 치운다. 정산 집계를 위해 배치·목표 플래그는 남긴다.
+        /// 서버가 반출 구역에 들어온 반출 가능 가구를 한 번만 완료 처리한다. 물고 있던 플레이어를 놓게 하고
+        /// 보관 위치로 치운다. 정산 집계를 위해 배치 플래그는 남긴다.
         /// </summary>
         public bool ServerCompleteDelivery()
         {
-            if (!IsServer || !IsAssignedWorkTarget || IsDelivered
+            if (!IsServer || !IsWorkTarget
                 || !FurnitureDeliveryZone.Contains(transform.position))
                 return false;
 
-            GetComponent<FurnitureGrabTarget>()?.ServerResetForPool();
+            if (_grab != null)
+                _grab.ServerResetForPool();
             _placementState.Value |= DeliveredFlag;
             ApplyPresentation(false, false);
             if (_networkTransform != null && _networkTransform.IsSpawned)
@@ -157,7 +161,7 @@ namespace GhostHunter.Gameplay.Map
             _networkTransform.Teleport(pose.position, pose.rotation, transform.localScale);
             RoomPreset.TeleportBody(_body, pose.position, pose.rotation);
             _placementState.Value = (byte)(PlacedFlag | (isWorkTarget ? TargetFlag : 0));
-            ApplyPresentation(true, isWorkTarget);
+            ApplyPresentation(true, IsWorkTarget);
             if (_physics != null)
                 _physics.ServerProtectPlacement();
             return true;
@@ -196,11 +200,14 @@ namespace GhostHunter.Gameplay.Map
             ApplyPresentation(IsPresent, IsWorkTarget);
         }
 
-        /// <summary>파손·복구 시 작업 대상 마커만 갱신한다.</summary>
+        /// <summary>파손·복구·입 운반 상태 변화 시 탐지 마커를 갱신한다.</summary>
         public void RefreshTargetVisibility()
         {
+            bool detectable = IsWorkTarget && (_grab == null || !_grab.IsInMouth);
             if (_detectionMarker != null)
-                _detectionMarker.SetTargetActive(IsWorkTarget);
+                _detectionMarker.SetTargetActive(detectable);
+            if (_grab != null)
+                _grab.RefreshDetectionMarker();
         }
 
         private void ApplyPresentation(bool placed, bool target)
@@ -217,7 +224,9 @@ namespace GhostHunter.Gameplay.Map
             _body.isKinematic = !placed || !IsServer;
             _body.detectCollisions = placed;
             if (_detectionMarker != null)
-                _detectionMarker.SetTargetActive(placed && target);
+                _detectionMarker.SetTargetActive(placed && target && (_grab == null || !_grab.IsInMouth));
+            if (_grab != null)
+                _grab.RefreshDetectionMarker();
             if (_physics != null)
                 _physics.RefreshPresentation();
         }

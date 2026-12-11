@@ -111,15 +111,16 @@ Canvas와 원·링·흰 픽셀·화살표는 HUD별 `HudUiFactory`가 생성한�
   `CanRemainOpen` → `Close()` 경로로 선택을 취소하고 닫힌다 — 별도 사망 분기가 필요 없었다.
 - **게임패드 미지원**(QS-7). `Player/QuickSlot`은 키보드 바인딩만 갖는다.
 - **아이콘은 자리표시자**(QS-10). 현재 0번 슬롯은 `QuickSlotItem_Mop.asset`, 1번은
-  `QuickSlotItem_Driver.asset`, 2번은 기존 `QuickSlotItem_Placeholder2.asset`를 맨손으로 표시한다.
-  3번은 비어 있다.
+  `QuickSlotItem_Driver.asset`, 2번은 `QuickSlotItem_Placeholder2.asset`(맨손),
+  3번은 `QuickSlotItem_Lighter.asset`(라이터, 상점 보유 시 활성), 4번은
+  `QuickSlotItem_Bat.asset`(야구 배트, 상점 보유 시 활성)이다.
 
 ## 6. 씬·에셋 배선
 
 | 대상 | 경로 | 상태 |
 | --- | --- | --- |
 | 설정 에셋 | `Assets/Settings/Gameplay/QuickSlotUiSettings_Default.asset` | 설치 도구가 생성 |
-| 로드아웃 | `Assets/Settings/Gameplay/QuickSlotLoadout_Default.asset` | 0번 대걸레·1번 드라이버·2번 맨손, 빈 슬롯 1개 |
+| 로드아웃 | `Assets/Settings/Gameplay/QuickSlotLoadout_Default.asset` | 0번 대걸레·1번 드라이버·2번 맨손·3번 라이터·4번 야구 배트 |
 | 아이템 | `QuickSlotItem_Mop.asset`·`QuickSlotItem_Placeholder2.asset` | 청소 설치 도구가 대걸레와 맨손 표시 연결 |
 | HUD 컴포넌트 | `Game` 씬 `PrototypeUI` (기존 `MoleSkillHud`와 같은 오브젝트) | 설치 도구가 `QuickSlotWheelUi` 추가 |
 

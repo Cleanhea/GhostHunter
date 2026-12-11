@@ -53,7 +53,7 @@ Package Manager의 git URL로 설치하면 패키지가 **읽기 전용**이 되
 | [`Core/Steam/StageShopRules.cs`](../../Assets/Scripts/Core/Steam/StageShopRules.cs) | 상점 권한·가격·구매/수리 가능 여부와 잔액·장비·촛불 변경 계산 |
 | [`Systems/Shop/StageShopService.cs`](../../Assets/Scripts/Systems/Shop/StageShopService.cs) | Steam 상점 위임과 Local 호스트 상태·NGO 전송 |
 | [`Networking/ConnectionManager.cs`](../../Assets/Scripts/Networking/ConnectionManager.cs) | StartHost/StartClient, 트랜스포트 전환, 접속 상태 |
-| [`DebugTools/ConnectionHud.cs`](../../Assets/Scripts/DebugTools/ConnectionHud.cs) | 개발용 IMGUI 접속 HUD (**Tab** 토글. 밸런스 튜닝 창은 F2) |
+| [`DebugTools/ConnectionHud.cs`](../../Assets/Scripts/DebugTools/ConnectionHud.cs) | 개발용 IMGUI 접속 HUD (**F1** 토글. 밸런스 튜닝 창은 F2) |
 
 ### 역할 분리
 
@@ -131,7 +131,7 @@ NetworkRig
 ├─ UnityTransport          (로컬 테스트용, 기본 127.0.0.1:7777)
 ├─ SteamLobbyManager       (AppId 480, 최대 4인, 6자리 방 코드)
 ├─ ConnectionManager       (위 3개 참조가 자동 연결됨)
-└─ ConnectionHud           (Tab 토글, 튜닝 창 F2)
+└─ ConnectionHud           (F1 토글, 튜닝 창 F2)
 ```
 
 리그를 고칠 때 `ConnectionManager`의 트랜스포트 참조를 빠뜨리기 쉽고,
@@ -284,4 +284,4 @@ HUD 로 바꾼 모드는 저장하지 않는다. 저장하면 릴리스 빌드�
 최종 갱신: 2026-09-28 (씬 세팅: 리그 선택·프로토타입 생성 메뉴 삭제 — ADR-0020. 이전: 2026-09-04 매치 중 로비 이탈 경로 명시 — `Disconnect()` 가 `LeaveLobby()` 를 이미 부른다.
 개발 HUD 키 표기를 실제 값 Tab/F2 로 정정. 이전: 2026-08-20)
 
-2026-11-15 인커 글씨 상태(글자 높이·줄바꿈 폭)·명령 2종 추가로 NetProtocolVersion은 **13**이다(이전 12: 2026-11-14 명령(인커) 귀신의 글씨·현상·문 잡기·점프 횟수 복제와 글씨 닦기·갑툭튀 RPC 추가 · 그 전 11: 2026-11-09 드릴카 선반 꺼내기 RPC(`PlayerInteractor`)와 상점 로비 데이터 형식 변경 · 그 전 10: 2026-11-07 귀신 박치기 단계 복제(`NetworkVariable<byte>`)·말소리 크기 보고 RPC · 그 전 9: 2026-11-03 시체 잡기 상태 복제 추가 · 그 전 8: 2026-10-02 Tutorial 배치/발사 기록·복원 상태 추가). 호스트/클라이언트는 같은 네트워크 버전과 프리팹 목록을 사용한다. Steam 2PC 실기 검증은 대기다.
+2026-12-11 시체 입 운반(`PlayerVisuals._corpseCarrier` NetworkVariable 추가)·귀중품 내구도 동기화(`PlayerTheft.ValuablePlacedRpc`·`SyncValuablesRpc` 인자 추가)로 NetProtocolVersion은 **17**이다(이전 16: 2026-12-11 전체 가구 반출 통합(`FurnitureGrabTarget._deliveryFlags` NetworkVariable 추가 · `StageRecoverySnapshot.DeliveredStandaloneFurniture` 추가) · 그 전 15: 2026-12-11 상점 야구 배트 상태 복제·스윙 RPC 추가 · 그 전 14: 2026-12-11 밀치기 타격 연출 브로드캐스트 RPC 추가 · 그 전 13: 2026-11-15 인커 글씨 상태·명령 2종 추가 · 그 전 12: 2026-11-14 명령(인커) 귀신의 글씨·현상·문 잡기·점프 횟수 복제와 글씨 닦기·갑툭튀 RPC 추가 · 그 전 11: 2026-11-09 드릴카 선반 꺼내기 RPC(`PlayerInteractor`)와 상점 로비 데이터 형식 변경 · 그 전 10: 2026-11-07 귀신 박치기 단계 복제(`NetworkVariable<byte>`)·말소리 크기 보고 RPC · 그 전 9: 2026-11-03 시체 잡기 상태 복제 추가 · 그 전 8: 2026-10-02 Tutorial 배치/발사 기록·복원 상태 추가). 호스트/클라이언트는 같은 네트워크 버전과 프리팹 목록을 사용한다. Steam 2PC 실기 검증은 대기다.

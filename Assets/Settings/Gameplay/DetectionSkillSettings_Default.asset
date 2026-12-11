@@ -17,6 +17,14 @@ MonoBehaviour:
   _cooldownSeconds: 10
   _movingFurnitureColor: {r: 0.9764706, g: 0.972549, b: 0.44313726, a: 1}
   _stainColor: {r: 0.9882353, g: 0.5176471, b: 0.72156864, a: 1}
+  _lowValueMaxPrice: 2
+  _mediumValueMaxPrice: 4
+  _highValueMaxPrice: 9
+  _lowValueColor: {r: 0.30588236, g: 0.8784314, b: 0.47843137, a: 1}
+  _mediumValueColor: {r: 0.29803923, g: 0.7647059, b: 1, a: 1}
+  _highValueColor: {r: 0.78431374, g: 0.41960785, b: 1, a: 1}
+  _premiumValueColor: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
+  _premiumGlowMultiplier: 1.4
   _highlightMode: 3
   _cancelOnDeath: 1
   _castCue: {fileID: 11400000, guid: f5cdcbbe99d54153a3f2bfdfc5b5527f, type: 2}

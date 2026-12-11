@@ -47,5 +47,14 @@ namespace GhostHunter.Gameplay.Player
         {
             return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
         }
+
+        /// <summary>
+        /// 밀치기 충돌 이펙트가 터질 월드 지점. 미는 사람과 대상 사이의 가슴 높이(약 58% 지점)로 잡아
+        /// 1인칭 시야를 가리지 않으면서 양쪽과 관전자 모두에게 타격 지점이 또렷하게 보이게 한다.
+        /// </summary>
+        public static Vector3 ComputeImpactPoint(Vector3 shoverPosition, Vector3 targetPosition, float chestHeight = 0.95f)
+        {
+            return Vector3.Lerp(shoverPosition, targetPosition, 0.58f) + Vector3.up * chestHeight;
+        }
     }
 }

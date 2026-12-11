@@ -335,6 +335,64 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsFalse(Noise.HasNoise, "죽은 플레이어의 말소리는 듣지 않는다");
         }
 
+        // ---- 밀치기에 맞은 귀신 (2026-12-11 사용자 확정: 잠깐 기절 + 밀림) ----
+
+        [Test]
+        public void 밀치기에_맞은_귀신은_밀리고_기절한_동안_걷지도_잡지도_않으며_재기절은_대기한다()
+        {
+            // 어택 시작 틱에 잡히지 않도록 플레이어는 멀리 두었다가, 귀신을 친 뒤 바로 옆으로 옮긴다.
+            SanityNetworkState player = SpawnPlayer(new Vector3(30f, 0f, 30f), 999);
+            Set(_settings, "_attackSpawnNearPlayerEnabled", false);
+            StartAttack();
+            Assert.AreEqual(GhostPhase.Attack, _ghost.Phase);
+            Assert.IsTrue(_ghost.CanBeShoved, "어택 중 보이는 귀신은 칠 수 있다");
+            MoveGhostTo(new Vector3(-25f, 0.01f, 0f));
+
+            Vector3 before = _ghost.transform.position;
+            Assert.IsTrue(_ghost.ServerApplyShove(Vector3.left, 1.5f, 1.5f, 5f));
+            Physics.SyncTransforms();
+            Assert.AreEqual(-1.5f, _ghost.transform.position.x - before.x, 0.2f, "맞은 방향으로 밀린다");
+            Assert.IsTrue(_ghost.IsStunnedByShove);
+
+            // 기절 중: 바로 옆 플레이어 쪽으로 걷지도 않고 잡지도 않는다.
+            Vector3 stunned = _ghost.transform.position;
+            player.transform.position = stunned + new Vector3(0.8f, 0f, 0f);
+            Physics.SyncTransforms();
+            int health = player.Health;
+            for (int i = 0; i < 6; i++)
+                Tick(0.2f);
+            Assert.AreEqual(stunned.x, _ghost.transform.position.x, 0.05f, "기절 중에는 걷지 않는다");
+            Assert.AreEqual(health, player.Health, "기절 중에는 잡지 않는다");
+
+            Tick(0.4f);
+            Assert.IsFalse(_ghost.IsStunnedByShove, "1.5초 뒤 풀린다");
+
+            // 대기 시간 안에 다시 치면 밀리기만 하고 기절하지 않는다.
+            Assert.IsTrue(_ghost.ServerApplyShove(Vector3.left, 1f, 1.5f, 5f));
+            Assert.IsFalse(_ghost.IsStunnedByShove, "연타로 묶어 두지 못한다");
+        }
+
+        [Test]
+        public void 평소에는_안_보이는_귀신을_칠_수_없다()
+        {
+            Assert.AreEqual(GhostPhase.Active, _ghost.Phase);
+            Assert.IsFalse(_ghost.CanBeShoved);
+        }
+
+        [Test]
+        public void 특수_조건만_쓰는_귀신은_청소_40퍼센트_강제_어택을_하지_않는다()
+        {
+            SpawnPlayer(new Vector3(10f, 0f, 0f), 999);
+            _ghost.ServerSetCleaningProgress(100);
+            Set(_settings, "_attackTriggerMode", GhostAttackTriggerMode.SpecialOnly);
+            Tick(0.1f);
+            Assert.AreEqual(GhostPhase.Active, _ghost.Phase, "공통 조건이 꺼져 있다(특수 조건은 아직 없음 → 어택 없음)");
+
+            Set(_settings, "_attackTriggerMode", GhostAttackTriggerMode.Common);
+            Tick(0.1f);
+            Assert.AreEqual(GhostPhase.Warning, _ghost.Phase, "공통 조건으로 돌리면 청소 40% 강제 어택이 걸린다");
+        }
+
         // ---- 보조 ----
 
         private GhostNoiseMemory Noise => (GhostNoiseMemory)Get(_ghost, "_noise");

@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using GhostHunter.Core;
 using GhostHunter.Core.Networking;
+using GhostHunter.Core.Scenes;
 using GhostHunter.Gameplay.Furniture;
 using Unity.Netcode;
 using UnityEngine;
@@ -19,10 +19,12 @@ namespace GhostHunter.DebugTools
         private const string SmokeArgument = "-smoke-test";
         private static bool _failed;
         private IConnectionService _connection;
+        private ISceneFlow _sceneFlow;
 
         private void Awake()
         {
             Services.TryGet(out _connection);
+            Services.TryGet(out _sceneFlow);
         }
 
         private void Start()
@@ -35,24 +37,36 @@ namespace GhostHunter.DebugTools
 
         private IEnumerator RunSmokeTest()
         {
-            float setupDeadline = Time.realtimeSinceStartup + 10f;
-            while ((_connection == null || NetworkManager.Singleton == null)
-                   && Time.realtimeSinceStartup < setupDeadline)
+            float setupDeadline = Time.realtimeSinceStartup + 15f;
+            while (Time.realtimeSinceStartup < setupDeadline)
             {
+                if (_connection == null)
+                    Services.TryGet(out _connection);
+                if (_sceneFlow == null)
+                    Services.TryGet(out _sceneFlow);
+
+                bool sceneReady = _sceneFlow != null && !_sceneFlow.IsLoading
+                    && (_sceneFlow.Current == SceneId.Title || _sceneFlow.Current.IsStage());
+                if (_connection != null && NetworkManager.Singleton != null && sceneReady)
+                    break;
+
                 yield return null;
             }
 
             NetworkManager network = NetworkManager.Singleton;
-            if (_connection == null || network == null)
+            if (_connection == null || network == null || _sceneFlow == null || _sceneFlow.IsLoading)
             {
-                Fail("ConnectionManager 또는 NetworkManager가 준비되지 않았습니다.");
+                Fail("ConnectionManager, NetworkManager 또는 SceneFlow가 준비되지 않았습니다.");
                 yield break;
             }
 
             _connection.SetTransportMode(TransportMode.Local);
-            _connection.StartHost();
+            if (_sceneFlow.Current.IsStage())
+                _connection.StartHost();
+            else
+                _connection.StartHostInGameScene(SceneId.ProtoTypeGame);
 
-            float spawnDeadline = Time.realtimeSinceStartup + 15f;
+            float spawnDeadline = Time.realtimeSinceStartup + 20f;
             while (Time.realtimeSinceStartup < spawnDeadline)
             {
                 if (network.IsHost
@@ -66,8 +80,8 @@ namespace GhostHunter.DebugTools
                         yield break;
 
                     Debug.Log(
-                        "[PrototypeRuntimeSmoke] PASS: Local Host, 플레이어 1명, 가구 8개, " +
-                        "1인 투척 준비/발사와 2인 잡기 전환 정책 확인.");
+                        "[PrototypeRuntimeSmoke] PASS: Local Host, 플레이어 1명, 가구 8개 이상, " +
+                        "입 운반 물기/뱉기 확인.");
                     Application.Quit(0);
                     yield break;
                 }
@@ -77,6 +91,7 @@ namespace GhostHunter.DebugTools
 
             Fail(
                 $"스폰 제한 시간 초과. IsHost={network.IsHost}, " +
+                $"Scene={_sceneFlow.Current}, " +
                 $"Player={(network.LocalClient?.PlayerObject != null)}, " +
                 $"Furniture={CountSpawnedFurniture(network)}");
         }
@@ -127,6 +142,9 @@ namespace GhostHunter.DebugTools
 
         private static int CountSpawnedFurniture(NetworkManager network)
         {
+            if (network == null || !network.IsListening || network.SpawnManager == null)
+                return 0;
+
             int count = 0;
             foreach (NetworkObject networkObject in network.SpawnManager.SpawnedObjects.Values)
             {

@@ -72,7 +72,7 @@ namespace GhostHunter.Systems.Steam
         /// 네트워크 직렬화에 영향을 주는 변경(NGO 업그레이드, 토폴로지 변경, 트랜스포트 패치 등)을
         /// 할 때 수동으로 올린다. 호스트와 값이 다르면 로비 참가 단계에서 걸러진다.
         /// </summary>
-        public const int NetProtocolVersion = 13;
+        public const int NetProtocolVersion = 17;
 
         /// <summary>0/O, 1/I 처럼 눈으로 헷갈리는 글자를 뺀 방 코드 문자셋.</summary>
         private const string RoomCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -305,7 +305,7 @@ namespace GhostHunter.Systems.Steam
             CurrentLobby.HasValue && IsLobbyOwner
             && CurrentLobby.Value.SetData(ShopStateKey, $"{balance},{shelf.ToData()}");
 
-        /// <summary>공동 상점 상태 "잔액,드라이버,라이터,촛대"(선반 재고). 기록이 없거나 옛 형식이면 시작 자금·빈 선반.</summary>
+        /// <summary>공동 상점 상태 "잔액,드라이버,라이터,촛대,배트"(선반 재고, 옛 4필드 형식 호환). 기록이 없으면 시작 자금·빈 선반.</summary>
         private void ReadShopState(out int balance, out ShelfStock shelf)
         {
             balance = StageShopRules.StartingBalance;
@@ -313,7 +313,7 @@ namespace GhostHunter.Systems.Steam
             if (!CurrentLobby.HasValue)
                 return;
             string[] fields = CurrentLobby.Value.GetData(ShopStateKey)?.Split(',');
-            if (fields == null || fields.Length != 4
+            if (fields == null || fields.Length is < 4 or > 5
                 || !int.TryParse(fields[0], out int parsedBalance)
                 || !ShelfStock.TryParse(fields, 1, out ShelfStock parsedShelf))
                 return;

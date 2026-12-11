@@ -80,7 +80,10 @@ namespace GhostHunter.Gameplay.Map
             foreach (RoomPreset preset in _pool)
             {
                 if (preset != null)
+                {
                     preset.ApplyTo(preset.Anchor);
+                    preset.ServerSetDeliverableExcluded(true);
+                }
             }
 
             var order = new int[_pool.Length];
@@ -101,6 +104,7 @@ namespace GhostHunter.Gameplay.Map
                     continue;
 
                 preset.ApplyTo(_slots[i]);
+                preset.ServerSetDeliverableExcluded(false);
                 Debug.Log(
                     $"[RoomSlotAssigner] {_slots[i].name} ← 프리셋 {preset.PresetId} " +
                     $"(가구 {preset.FurnitureCount}개, 첫 가구 {preset.FirstFurniturePosition})",

@@ -142,6 +142,10 @@ HP가 `0`에 도달하면 사망 판정 후 다음 순서로 처리한다.
 - **(2026-11-27 사용자 요청) 시체 잡기를 없앴다.** 좌클릭 가구 잡기·투척이 입 운반([theft-system.md](theft-system.md))으로 바뀌며
   좌클릭에는 플레이어 밀치기만 남는다. 시체는 쓰러진 자리에 물리 몸으로 남고 부딪히면 밀린다.
   0.2 원문에도 위 두 줄(좌클릭 튕기기 / 협동 이동)이 0.1 그대로 남아 있으므로 현행 결정 유지 여부는 [DT-10](#11-기존-정신력-시스템-개편에-따른-미결정-목록)에서 확인한다.
+- **(2026-12-11 사용자 요청 "시체를 부활 지점까지 물고 와서 뱉기") 시체를 입으로 옮긴다.** 생존 플레이어가 시체를 조준하고 `F` 를 누르면
+  시체가 그 사람의 입 안에 들어가 모든 피어에서 숨고(충돌체도 꺼짐), `R` 로 눈앞 바닥에 뱉으면 그 자리에 다시 나타나 물리로 눕는다.
+  입 안 시체는 용량 100(다른 재물과 함께 못 문다)·무게 10 [TEMP], 끌 수는 없다. 운반자가 밀쳐지거나 귀신에게 맞으면 뱉고, 죽거나 나가면 쏟는다.
+  입 안에 있는 동안은 부활 소환진 판정에서 빠진다 → [theft-system.md §6](theft-system.md), [revival-system.md §2](revival-system.md).
 
 ## 7. 죽은 플레이어 상태
 
@@ -229,7 +233,7 @@ HP가 `0`에 도달하면 사망 판정 후 다음 순서로 처리한다.
 | **DT-7** | **피격 후 귀신 동작 · 무적 중 비-HP 효과** | 🟡 **구현(원문 준수, 연출·체감 검증 대기):** 피격 후 귀신은 `CatchCooldown` 적용 후 `BeginSearch()`로 전환. §2.5 원문에 따라 3초 무적은 HP 감소만 차단하며, 생존 피격 시 `ServerGhostHit`(입 안 재물 1개 뱉기)은 계속 전달 | [ghost-prototype.md](../architecture/ghost-prototype.md), [theft-system.md §3.4](theft-system.md) |
 | **DT-8** | **HP 회복 수단 및 회복량** | ⏳ **TBD:** 원문 §2.4 "추후 결정" — 회복 아이템·상점 구매 등 구체 수단과 수치(`ServerHeal` API 대기) | §2.4, [stage-system.md §2.2](stage-system.md) |
 | **DT-9** | **1인당 치료비 금액** | ⏳ **TBD:** 원문 §8 "추후 밸런싱" — 스테이지 종료 시 사망자 1인당 차감 단가 및 잔액 0 하한 여부 | §8, [stage-system.md §6](stage-system.md) |
-| **DT-10** | **시체 이동 규칙 재확인** | ⏳ **확인 대기:** 0.2 원문 §6 좌클릭 튕기기·협동 이동 vs 2026-11-27 시체 잡기 제거(물리 밀림) 유지 여부 | §6, [revival-system.md §2](revival-system.md), [theft-system.md §6](theft-system.md) |
+| ~~**DT-10**~~ | **시체 이동 규칙 재확인** | ✅ **확정·구현 (2026-12-11):** 좌클릭 튕기기·협동 이동 대신 **입으로 물어(F) 옮기고 뱉는다(R)** — 부딪히면 밀리는 물리 몸은 그대로 | §6, [revival-system.md §2](revival-system.md), [theft-system.md §6](theft-system.md) |
 
 ---
 
@@ -245,7 +249,7 @@ HP가 `0`에 도달하면 사망 판정 후 다음 순서로 처리한다.
 | HP 회복 | 지정된 회복 수단(TBD), 최대 100 제한, `Dead` 불가 | **구현 일치** — `ServerHeal(int)`(100 Clamp·`Dead` 차단). 반출 회복 제거, 부활 정상 100 / 폐급 50 |
 | 개인 HP UI | — (DT-3 확정: 좌측 하단 개인 HP 바) | **구현 일치** — `HealthHud`(`Player.prefab`, 좌측 하단 `32, 28` 다크 글래스 카드·하트/무적 방패 배지·25% 눈금·지연 잔상·피격 셰이크/플래시·무적 타이머 칩·저체력 박동). 중앙 하단 용량 카드·스태미나 바와 비겹침 보장 |
 | `Dead` 전환 순서 | §4 1번(`Dead` 즉시 전환 후 조작 차단·연출·시체·추격 제외·관전) | **구현 일치** — HP 0 도달 즉시 `_isAlive = false` 복제 후 로컬 연출→관전 진입 |
-| 시체 이동 | 원문 §6 좌클릭 튕기기·협동 이동 (재확인 DT-10) | 2026-11-27 시체 잡기 제거 유지 — 쓰러진 자리에 물리 몸으로 남고 부딪히면 밀림 |
+| 시체 이동 | 원문 §6 좌클릭 튕기기·협동 이동 (DT-10) | **2026-12-11 입 운반으로 확정** — F 로 물어 숨기고 R 로 뱉는다. 바닥에서는 물리 몸으로 남아 부딪히면 밀림 |
 | 치료비 단가 | TBD (DT-9) | 정산에 사망자 수만 기록, 금액 차감 없음 |
 
 - **자동 검증 (2026-11-29):** Unity 컴파일 오류 0·신규 경고 0, 전체 **EditMode 775/775**(`SanityStateTests` 17·`ProjectWiringTests`·`GhostInkerTests`·`TheftSystemTests`·`Stage1/2StructureTests` 포함), 관련 **PlayMode 94/94**(`DeathSystemFlowTests` 8·`GhostDinoChargeFlowTests` 9·`GhostInkerFlowTests` 11·`GhostAiExperimentFlowTests` 24·`GhostAttackRulesFlowTests` 11·`TheftFlowTests` 2·`RevivalRoomFlowTests` 2·`VoiceFlowTests` 6·`MouthCarryFlowTests` 16·`DinoTestSceneFlowTests` 3·`InGameLobbyFlowTests` Tutorial→Stage1 2) 통과. **에디터 실화면(`HealthHud` 배치·연출)·다인 체감·Steam 2PC는 미검증.**

@@ -292,7 +292,7 @@ Steam 실경로(로비·초대·SDR 연결)는 사람이 2대로 확인한다 �
 
 | 인자 | 동작 |
 | --- | --- |
-| `-gh-auto=host` / `-gh-auto=client` | Title 이 뜨면 Local 모드로 `StartHostInGameScene(ProtoTypeGame)`(구 Game — ADR-0019) / `StartLocalClient()` |
+| `-gh-auto=host` / `-gh-auto=client` | Title 이 뜨면 Local 모드로 `StartHostInGameScene(ProtoTypeGame)`(기본값, `-gh-auto-scene=<SceneId>` 로 `InGameLobby`·`Tutorial`·`Stage1`·`Stage2` 지정 가능) / `StartLocalClient()` |
 | `-gh-leave-after=초` | 세션 참여 후 그 시간이 지나면 "타이틀로"와 같은 순서로 떠난다(게스트는 로비 유지, 호스트는 로비 퇴장) |
 | `-gh-return-on-end` | 요청하지 않은 종료(호스트 이탈 등) 뒤 끊김 모달 "확인"과 같은 경로로 Title 로드 |
 | `-gh-bot-follow=번호` | 실제 Local 클라이언트가 자기 플레이어를 Host 뒤에서 따라간다. 개발 빌드의 봇 모드 |
@@ -313,14 +313,18 @@ Steam 실경로(로비·초대·SDR 연결)는 사람이 2대로 확인한다 �
 스폰·원격 위치 복제·정신력 사망·전멸 Result를 한 PC에서 확인할 수 있다.
 
 1. Play 모드를 끄고 `GhostHunter > 로컬 테스트 봇 > 1. 개발 빌드 만들기` 실행.
-   활성 Build Settings 씬의 첫 항목이 `Bootstrap`이어야 한다. 출력은 `Build/LocalBots/`.
-2. `Bootstrap`에서 Play → **Tab** 접속 HUD → `Local` 모드 → `Host`. Tutorial 드릴카에서 종료·정산한 뒤 인게임 로비 단말기(E)로
-   `Stage1`에 출발한다(봇 메뉴는 스테이지 씬 — Tutorial·Stage1·ProtoTypeGame — 에서만 동작한다).
+   활성 Build Settings 씬의 첫 항목이 `Bootstrap`이어야 한다. 출력은 `Build/LocalBots/`이며,
+   빌드 완료 시 NGO 호환 지문(`build-stamp.txt`)을 함께 저장한다. 씬 목록·`DefaultNetworkPrefabs`·`Player.prefab`·
+   `Bootstrap.unity`·프로토콜 버전이 달라진 구버전 빌드면 봇 실행 시 오류로 차단하고 재빌드를 안내한다.
+2. `Bootstrap`에서 Play → **F1** 접속 HUD → `Local` 모드 → `Host`. 인게임 로비(카지노)에서 바로 봇을 붙이거나,
+   인게임 로비 단말기(E)로 스테이지(`Tutorial`·`Stage1`·`Stage2` 등)에 출발한 뒤 붙여도 된다
+   (인게임 로비 ⇄ 스테이지 전환으로 플레이어가 재스폰돼도 봇이 새 플레이어·호스트를 다시 찾아 추종한다).
 3. `GhostHunter > 로컬 테스트 봇 > 2. 봇 1명 추가` 또는 `3. 봇 2명 추가` 실행.
-   메뉴를 다시 실행해 총 3명까지 붙일 수 있다. Host HUD의 접속 수와 스테이지 화면의 원격
-   캐릭터를 확인한다. 봇 로그는 `Build/LocalBots/Logs/bot-N.log`에 남는다.
-4. 사망 흐름은 Host의 Tab HUD → 정신력 → `원격 플레이어 1명 사망 처리 (봇 검증)`으로 확인한다.
-   마지막에는 Host도 사망 처리해 전멸 Result → Lobby를 확인한다.
+   메뉴를 다시 실행해 총 3명까지 붙일 수 있다. Host HUD의 접속 수와 화면의 원격
+   캐릭터를 확인한다. 봇 로그는 `Build/LocalBots/Logs/bot-N.log`에 남고, 플레이 중 봇이 예기치 않게
+   종료되면 에디터 콘솔에 핵심 로그 요약을 바로 표시한다.
+4. 사망 흐름은 Host의 F1 HUD → HP · 죽음 → `원격 플레이어 1명 사망 처리 (봇 검증)`으로 확인한다.
+   마지막에는 Host도 사망 처리해 전멸 Result → 인게임 로비를 확인한다.
 5. `4. 실행한 봇 종료`로 정리한다. Play를 끝내거나 에디터를 종료해도 실행한 봇을 종료한다.
 
 봇 이동은 테스트용 `CharacterController.Move`이며 사람이 누르는 입력·경로 찾기를 재현하지

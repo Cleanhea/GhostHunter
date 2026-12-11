@@ -542,6 +542,32 @@ namespace GhostHunter.UI
             return CreateSprite(size, size, name, pixels);
         }
 
+        /// <summary>
+        /// 한쪽 가장자리(세로=아래, 가로=왼쪽)에서 안쪽으로 부드럽게 사라지는 알파 그라디언트 스프라이트를 만든다.
+        /// 피격 방향성 화면 테두리 플래시에 쓴다.
+        /// </summary>
+        public Sprite CreateEdgeGradientSprite(int steps, bool vertical, string name)
+        {
+            int length = Mathf.Max(8, steps);
+            int width = vertical ? 4 : length;
+            int height = vertical ? length : 4;
+            var pixels = new Color32[width * height];
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float t = vertical
+                        ? y / (float)(height - 1)
+                        : x / (float)(width - 1);
+                    float alpha = Mathf.Pow(1f - t, 1.85f);
+                    pixels[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            return CreateSprite(width, height, name, pixels);
+        }
+
         private Sprite CreateCircularSprite(int resolution, float radius, float innerRadius, string name)
         {
             var pixels = new Color32[resolution * resolution];

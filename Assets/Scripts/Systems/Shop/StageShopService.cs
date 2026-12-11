@@ -387,11 +387,29 @@ namespace GhostHunter.Systems.Shop
             for (int i = 2; i < parts.Length; i++)
             {
                 string[] fields = parts[i].Split(',');
-                if (fields.Length < 6 || !ulong.TryParse(fields[0], out ulong key)
-                    || !MemberGear.TryFromLobbyData($"{fields[1]},{fields[2]},{fields[3]},{fields[4]}", out MemberGear gear))
+                if (fields.Length < 6 || !ulong.TryParse(fields[0], out ulong key))
+                    continue;
+
+                bool parsed;
+                MemberGear gear;
+                string memberName;
+                if (fields.Length >= 7)
+                {
+                    parsed = MemberGear.TryFromLobbyData(
+                        $"{fields[1]},{fields[2]},{fields[3]},{fields[4]},{fields[5]}", out gear);
+                    memberName = fields[6];
+                }
+                else
+                {
+                    parsed = MemberGear.TryFromLobbyData(
+                        $"{fields[1]},{fields[2]},{fields[3]},{fields[4]}", out gear);
+                    memberName = fields[5];
+                }
+
+                if (!parsed)
                     continue;
                 _localGear[key] = gear;
-                _localMembers.Add(new ShopMember(key, fields[5]));
+                _localMembers.Add(new ShopMember(key, memberName));
             }
         }
 

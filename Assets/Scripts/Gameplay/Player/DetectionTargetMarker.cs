@@ -1,12 +1,14 @@
 using System.Collections.Generic;
+using GhostHunter.Gameplay.Furniture;
+using GhostHunter.Gameplay.Theft;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Player
 {
     /// <summary>
-    /// 탐지 스킬이 표시할 작업 대상의 스캐폴드. 이 컴포넌트가 붙어 있고 활성화된 오브젝트만
-    /// 로컬 시전자 화면에서 빛난다. 작업 시스템이 생기면 <see cref="SetTargetActive"/> 로
-    /// 대상 여부를 교체할 수 있으며, 이 컴포넌트 자체는 판정 기준을 정의하지 않는다.
+    /// 탐지 스킬(Q)이 표시할 대상(재물 가구·귀중품·얼룩) 마커. 활성화된 오브젝트만 로컬 시전자 화면에서 빛난다.
+    /// 재물(가구·귀중품)은 가격에 따라 4단계 가치 색상(초록 → 하늘 → 보라 → 황금)으로 빛나며,
+    /// 최고가(황금)는 발광·외곽선 강도를 추가로 강조한다. 얼룩은 기존 분홍색을 유지한다.
     ///
     /// <para><b>형광 덧입히기</b>(2026-10-04 사용자 요청, MS-19) — 원래 머티리얼을 바꾸지 않는다. 바꾸면 텍스처·음영이
     /// 사라져 평평한 단색이 되고, 셰이더가 모양을 그리는 얼룩(사각 메시)은 통째로 네모가 된다. 대신 두 가지로 빛을 더한다.</para>
@@ -25,6 +27,10 @@ namespace GhostHunter.Gameplay.Player
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int HighlightColorId = Shader.PropertyToID("_HighlightColor");
         private static readonly int ShellCenterId = Shader.PropertyToID("_ShellCenter");
+        private static readonly int FillStrengthId = Shader.PropertyToID("_FillStrength");
+        private static readonly int RimStrengthId = Shader.PropertyToID("_RimStrength");
+        private static readonly int OutlineStrengthId = Shader.PropertyToID("_OutlineStrength");
+        private static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
         private static readonly List<DetectionTargetMarker> Markers = new();
 
         private static bool _highlighting;
@@ -36,25 +42,48 @@ namespace GhostHunter.Gameplay.Player
         [Tooltip("작업 시스템이 켜고 끄는 활성 상태. 현재 임시 검증 대상은 true로 둔다.")]
         [SerializeField] private bool _targetActive = true;
 
-        [Tooltip("대상 메시 렌더러. 비워 두면 자식 포함 렌더러를 Awake에서 한 번 수집한다.")]
+        [Tooltip("대상 메시 렌더러. 비워 두면 자식 포함 렌더러를 수집한다.")]
         [SerializeField] private Renderer[] _renderers;
 
         // 덧그리기 렌더러와 그 원본(켜짐을 따라간다).
         private readonly List<(Renderer Source, MeshRenderer Overlay)> _overlays = new();
         // 셰이더가 직접 빛나는 렌더러(얼룩).
         private readonly List<Renderer> _nativeRenderers = new();
+        private readonly HashSet<Renderer> _trackedSources = new();
         private MaterialPropertyBlock _block;
         private Material _highlightMaterial;
+        private float _defaultFillStrength = 0.05f;
+        private float _defaultRimStrength = 1.2f;
+        private float _defaultOutlineStrength = 2.4f;
+        private float _defaultOutlineWidth = 0.035f;
+        private int _priceOverride = -1;
+        private FurnitureGrabTarget _cachedGrab;
+        private Valuable _cachedValuable;
+        private bool _sourcesResolved;
         private bool _isHighlighted;
 
         public DetectionTargetKind Kind => _kind;
         public bool IsTargetActive => _targetActive;
         public bool IsHighlighted => _isHighlighted;
 
+        /// <summary>테스트·진단용 — 마지막으로 적용된 탐지 하이라이트 색상.</summary>
+        public Color ActiveHighlightColor { get; private set; }
+
+        /// <summary>테스트·진단용 — 재물 가치 등급(얼룩이거나 가치 정보가 없으면 null).</summary>
+        public DetectionValueTier? ActiveValueTier { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Markers.Clear();
+            _highlighting = false;
+            _highlightSettings = null;
+        }
+
         private void Awake()
         {
-            CreateHighlightMaterial();
-            CacheRenderers();
+            _cachedGrab = GetComponent<FurnitureGrabTarget>();
+            _cachedValuable = GetComponent<Valuable>();
         }
 
         private void OnEnable()
@@ -77,9 +106,10 @@ namespace GhostHunter.Gameplay.Player
             if (!_isHighlighted)
                 return;
 
-            // 원래 렌더러가 숨겨지면(반출·풀 보관 등) 덧그리기도 숨긴다.
-            foreach ((Renderer source, MeshRenderer overlay) in _overlays)
+            // 원래 렌더러가 숨겨지면(반출·풀 보관·입 안 등) 덧그리기도 숨긴다.
+            for (int i = 0; i < _overlays.Count; i++)
             {
+                (Renderer source, MeshRenderer overlay) = _overlays[i];
                 if (overlay == null)
                     continue;
 
@@ -93,6 +123,14 @@ namespace GhostHunter.Gameplay.Player
         {
             ClearHighlight();
             DestroyRuntimeObject(_highlightMaterial);
+        }
+
+        /// <summary>테스트·특수 오브젝트용 — 컴포넌트 가격 대신 사용할 명시 가치($)를 지정한다. 음수면 자동 계산으로 되돌린다.</summary>
+        public void SetPriceOverride(int price)
+        {
+            _priceOverride = price;
+            if (_isHighlighted && _highlighting && _highlightSettings != null)
+                ApplyHighlightFromSettings();
         }
 
         /// <summary>작업 시스템이 이 대상의 활성 여부를 바꾼다.</summary>
@@ -135,8 +173,40 @@ namespace GhostHunter.Gameplay.Player
             }
         }
 
-        private void CreateHighlightMaterial()
+        /// <summary>이 대상이 재물(가구·귀중품·명시 가격)이면 현재 가치($)를 돌려준다.</summary>
+        public bool TryResolvePrice(out int price)
         {
+            if (_priceOverride >= 0)
+            {
+                price = _priceOverride;
+                return true;
+            }
+
+            if (_cachedGrab == null)
+                _cachedGrab = GetComponent<FurnitureGrabTarget>();
+            if (_cachedGrab != null)
+            {
+                price = _cachedGrab.CurrentValue;
+                return true;
+            }
+
+            if (_cachedValuable == null)
+                _cachedValuable = GetComponent<Valuable>();
+            if (_cachedValuable != null)
+            {
+                price = _cachedValuable.CurrentValue;
+                return true;
+            }
+
+            price = 0;
+            return false;
+        }
+
+        private void EnsureHighlightMaterial()
+        {
+            if (_highlightMaterial != null)
+                return;
+
             Shader shader = Shader.Find(HighlightShaderName);
             if (shader == null)
             {
@@ -150,28 +220,55 @@ namespace GhostHunter.Gameplay.Player
             {
                 name = $"{nameof(DetectionTargetMarker)}_RuntimeMaterial",
             };
+            if (_highlightMaterial.HasProperty(FillStrengthId))
+                _defaultFillStrength = _highlightMaterial.GetFloat(FillStrengthId);
+            if (_highlightMaterial.HasProperty(RimStrengthId))
+                _defaultRimStrength = _highlightMaterial.GetFloat(RimStrengthId);
+            if (_highlightMaterial.HasProperty(OutlineStrengthId))
+                _defaultOutlineStrength = _highlightMaterial.GetFloat(OutlineStrengthId);
+            if (_highlightMaterial.HasProperty(OutlineWidthId))
+                _defaultOutlineWidth = _highlightMaterial.GetFloat(OutlineWidthId);
         }
 
-        private void CacheRenderers()
+        /// <summary>
+        /// 하이라이트를 켤 때 렌더러 목록을 갱신한다. 짐더미 변환이나 귀중품 런타임 메시처럼
+        /// Awake 이후 새로 생긴 메시 렌더러도 누락 없이 덧그리기 대상에 올린다.
+        /// </summary>
+        private void EnsureOverlays()
         {
-            if (_renderers == null || _renderers.Length == 0)
-                _renderers = GetComponentsInChildren<Renderer>(true);
+            EnsureHighlightMaterial();
 
-            foreach (Renderer renderer in _renderers)
+            bool useExplicit = _renderers != null && _renderers.Length > 0;
+            Renderer[] candidates = useExplicit
+                ? _renderers
+                : GetComponentsInChildren<Renderer>(true);
+
+            // 명시 배열이 아니라면 매번 새 렌더러(예: 짐더미 메시)만 추가한다.
+            if (useExplicit && _sourcesResolved)
+                return;
+
+            for (int i = 0; i < candidates.Length; i++)
             {
-                if (renderer == null || renderer.name == OverlayName)
+                Renderer renderer = candidates[i];
+                if (renderer == null || renderer.name == OverlayName || _trackedSources.Contains(renderer))
                     continue;
 
                 if (SupportsNativeHighlight(renderer))
                 {
+                    _trackedSources.Add(renderer);
                     _nativeRenderers.Add(renderer);
                     continue;
                 }
 
                 MeshRenderer overlay = CreateOverlay(renderer);
                 if (overlay != null)
+                {
+                    _trackedSources.Add(renderer);
                     _overlays.Add((renderer, overlay));
+                }
             }
+
+            _sourcesResolved = true;
         }
 
         private static bool SupportsNativeHighlight(Renderer renderer)
@@ -223,12 +320,21 @@ namespace GhostHunter.Gameplay.Player
                 return;
             }
 
-            Color color = ResolveColor(_kind, _highlightSettings);
-            if (_highlightMaterial != null)
-                _highlightMaterial.SetColor(BaseColorId, color);
+            EnsureOverlays();
 
-            foreach ((Renderer source, MeshRenderer overlay) in _overlays)
+            Color color = ResolveColor(_highlightSettings, out DetectionValueTier? tier);
+            ActiveHighlightColor = color;
+            ActiveValueTier = tier;
+
+            if (_highlightMaterial != null)
             {
+                _highlightMaterial.SetColor(BaseColorId, color);
+                ApplyStrengthBoost(tier == DetectionValueTier.Premium ? _highlightSettings.PremiumGlowMultiplier : 1f);
+            }
+
+            for (int i = 0; i < _overlays.Count; i++)
+            {
+                (Renderer source, MeshRenderer overlay) = _overlays[i];
                 if (overlay != null)
                     overlay.enabled = IsShown(source);
             }
@@ -237,10 +343,27 @@ namespace GhostHunter.Gameplay.Player
             _isHighlighted = true;
         }
 
+        private void ApplyStrengthBoost(float multiplier)
+        {
+            float clamped = Mathf.Max(1f, multiplier);
+            if (_highlightMaterial.HasProperty(FillStrengthId))
+                _highlightMaterial.SetFloat(FillStrengthId, _defaultFillStrength * clamped);
+            if (_highlightMaterial.HasProperty(RimStrengthId))
+                _highlightMaterial.SetFloat(RimStrengthId, _defaultRimStrength * clamped);
+            if (_highlightMaterial.HasProperty(OutlineStrengthId))
+                _highlightMaterial.SetFloat(OutlineStrengthId, _defaultOutlineStrength * clamped);
+            if (_highlightMaterial.HasProperty(OutlineWidthId))
+            {
+                float widthScale = 1f + (clamped - 1f) * 0.4f;
+                _highlightMaterial.SetFloat(OutlineWidthId, _defaultOutlineWidth * widthScale);
+            }
+        }
+
         private void ClearHighlight()
         {
-            foreach ((Renderer _, MeshRenderer overlay) in _overlays)
+            for (int i = 0; i < _overlays.Count; i++)
             {
+                MeshRenderer overlay = _overlays[i].Overlay;
                 if (overlay != null)
                     overlay.enabled = false;
             }
@@ -248,6 +371,8 @@ namespace GhostHunter.Gameplay.Player
             if (_isHighlighted)
                 SetNativeHighlight(Color.clear);
             _isHighlighted = false;
+            ActiveHighlightColor = Color.clear;
+            ActiveValueTier = null;
         }
 
         /// <summary>얼룩처럼 셰이더가 직접 빛나는 렌더러에 색을 넣는다. 블록을 읽어 덮어써 다른 값(닦기 진행)을 지우지 않는다.</summary>
@@ -257,8 +382,9 @@ namespace GhostHunter.Gameplay.Player
                 return;
 
             _block ??= new MaterialPropertyBlock();
-            foreach (Renderer renderer in _nativeRenderers)
+            for (int i = 0; i < _nativeRenderers.Count; i++)
             {
+                Renderer renderer = _nativeRenderers[i];
                 if (renderer == null)
                     continue;
 
@@ -274,13 +400,23 @@ namespace GhostHunter.Gameplay.Player
             return source != null && source.enabled && !source.forceRenderingOff;
         }
 
-        private static Color ResolveColor(
-            DetectionTargetKind kind,
-            DetectionSkillSettings settings)
+        private Color ResolveColor(DetectionSkillSettings settings, out DetectionValueTier? tier)
         {
-            return kind == DetectionTargetKind.Stain
-                ? settings.StainColor
-                : settings.MovingFurnitureColor;
+            if (_kind == DetectionTargetKind.Stain)
+            {
+                tier = null;
+                return settings.StainColor;
+            }
+
+            if (TryResolvePrice(out int price))
+            {
+                DetectionValueTier resolved = settings.ClassifyValueTier(price);
+                tier = resolved;
+                return settings.ColorForTier(resolved);
+            }
+
+            tier = null;
+            return settings.MovingFurnitureColor;
         }
 
         private static void DestroyRuntimeObject(Object target)

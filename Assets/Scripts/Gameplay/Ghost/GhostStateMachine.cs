@@ -173,9 +173,15 @@ namespace GhostHunter.Gameplay.Ghost
             return Phase;
         }
 
+        /// <summary>
+        /// 공통 어택 조건(청소 40% 강제 어택·팀 평균 HP 확률)을 쓰는가. 귀신 설정이 <see cref="GhostAttackTriggerMode.SpecialOnly"/>
+        /// 이면 컨트롤러가 끈다 — 그때는 귀신별 특수 조건이 <see cref="ForceSpecialAttack"/> 로만 어택을 연다.
+        /// </summary>
+        internal bool CommonTriggersEnabled { get; set; } = true;
+
         private void TickActive(float deltaTime, int teamSanity, bool hasLivingPlayers)
         {
-            if (!hasLivingPlayers || !_cleaningThresholdReached)
+            if (!hasLivingPlayers || !_cleaningThresholdReached || !CommonTriggersEnabled)
                 return;
 
             // 청소 진행도 40%를 처음 넘으면 정신력과 상관없이 무조건 한 번 어택한다(원문 0.3).

@@ -108,7 +108,8 @@ namespace GhostHunter.Tests.EditMode
         {
             GameObject car = _scene.GetRootGameObjects().Single(x => x.name == "DrillCar");
             // 2026-10-04 드릴카 1.4배 확대 — 램프 끝이 같은 자리(z 8.36)에 오도록 13 → 14.86 으로 뒤로 뺐다(stage-system.md §2.1).
-            Assert.AreEqual(new Vector3(0f, 0f, 14.86f), car.transform.position);
+            // 2026-12-11 다시 1.6배(임포트 2.016) — 램프 끝을 같은 자리에 두려고 14.86 → 18.76 으로 뺐다.
+            Assert.AreEqual(new Vector3(0f, 0f, 18.76f), car.transform.position);
             Assert.Greater(Vector3.Dot(car.transform.forward, Vector3.forward), 0.99f);
             DrillCarSafeZone zone = car.GetComponentInChildren<DrillCarSafeZone>(true);
             Assert.IsNotNull(zone);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using GhostHunter.Core;
 using GhostHunter.Core.Steam;
 using GhostHunter.Gameplay.Ghost;
+using GhostHunter.Gameplay.Interaction;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Map
@@ -22,15 +23,16 @@ namespace GhostHunter.Gameplay.Map
         private const float SectionGap = 0.06f;
 
         // 선반 면 재기 — 앵커 아래로 같은 선반 충돌체의 칸 윗면을 차례로 찾아 높이로 가운데 칸을 고르고, 그 칸과 같은 높이
-        // (±ProbeTolerance)로 이어지는 구간의 가운데에 쌓는다. 드릴카 모델 선반은 바닥에서 2.05·1.62·1.14·0.66·0.18m 다섯 면이고
-        // 앵커는 맨 윗면보다 0.19m 위·한쪽 끝 근처에 있다(2026-11-09 측정).
+        // (±ProbeTolerance)로 이어지는 구간의 가운데에 쌓는다. 드릴카 모델 선반은 다섯 면이다(2026-11-09 측정, 1.26 배율 기준
+        // 바닥에서 2.05·1.62·1.14·0.66·0.18m). 2026-12-11 드릴카 1.6배 확대·선반을 차 밖 짐칸으로 옮기며 선반도 커져
+        // (길이 약 6.1m, 높이 약 3.4m) 훑는 범위를 늘렸다.
         private const int MaxTiers = 10;
         private const float TierSearchDepth = 3f;
         /// <summary>찾은 윗면 바로 아래(판 안)에서 다음 레이를 쏜다 — 판 아랫면은 뒷면이라 맞지 않고 다음 칸 윗면이 맞는다.</summary>
         private const float TierSkip = 0.005f;
         private const float ProbeStep = 0.02f;
-        private const float ProbeRangeX = 3f;
-        private const float ProbeRangeZ = 0.6f;
+        private const float ProbeRangeX = 7f;
+        private const float ProbeRangeZ = 1f;
         private const float ProbeAbove = 0.05f;
         private const float ProbeDepth = 0.4f;
         private const float ProbeTolerance = 0.02f;
@@ -42,6 +44,8 @@ namespace GhostHunter.Gameplay.Map
         private readonly List<float> _tiers = new();
         private readonly Dictionary<ShopItem, Mesh> _meshes = new();
         private readonly Dictionary<ShopItem, Material> _materials = new();
+        private Material[] _batMaterials;
+        private Texture2D _batWoodTexture;
         private IStageShopService _shop;
         private Transform _root;
         private ShelfStock _shown;
@@ -98,6 +102,20 @@ namespace GhostHunter.Gameplay.Map
             foreach (Material material in _materials.Values)
                 Destroy(material);
             _materials.Clear();
+            if (_batMaterials != null)
+            {
+                for (int i = 0; i < _batMaterials.Length; i++)
+                {
+                    if (_batMaterials[i] != null)
+                        Destroy(_batMaterials[i]);
+                }
+                _batMaterials = null;
+            }
+            if (_batWoodTexture != null)
+            {
+                Destroy(_batWoodTexture);
+                _batWoodTexture = null;
+            }
         }
 
         /// <summary>재고가 달라졌을 때만 다시 쌓는다(Steam 로비 갱신·로컬 상태 재전송은 같은 값으로도 자주 온다).</summary>
@@ -235,7 +253,10 @@ namespace GhostHunter.Gameplay.Map
             view.GetComponent<MeshFilter>().sharedMesh = MeshOf(item, size);
             view.GetComponent<BoxCollider>().size = size;
             Renderer renderer = view.GetComponent<Renderer>();
-            renderer.sharedMaterial = MaterialOf(item, renderer.sharedMaterial);
+            if (item == ShopItem.BaseballBat)
+                renderer.sharedMaterials = EnsureBatMaterials();
+            else
+                renderer.sharedMaterial = MaterialOf(item, renderer.sharedMaterial);
             view.AddComponent<DrillCarShelfItem>().Initialize(this, item);
             return view;
         }
@@ -244,11 +265,20 @@ namespace GhostHunter.Gameplay.Map
         {
             if (!_meshes.TryGetValue(item, out Mesh mesh))
             {
-                mesh = BuildBoxMesh(size);
+                mesh = item == ShopItem.BaseballBat
+                    ? BaseballBatMeshBuilder.BuildShelfMesh(size.x, $"ShelfItem_{item}")
+                    : BuildBoxMesh(size);
                 mesh.name = $"ShelfItem_{item}";
                 _meshes[item] = mesh;
             }
             return mesh;
+        }
+
+        private Material[] EnsureBatMaterials()
+        {
+            if (_batMaterials == null)
+                _batMaterials = BaseballBatMeshBuilder.CreateRuntimeMaterials(out _batWoodTexture);
+            return _batMaterials;
         }
 
         private Material MaterialOf(ShopItem item, Material source)
@@ -270,6 +300,7 @@ namespace GhostHunter.Gameplay.Map
             ShopItem.IronDriver => new Vector3(0.13f, 0.08f, 0.32f),
             ShopItem.IronLighter => new Vector3(0.12f, 0.08f, 0.17f),
             ShopItem.CandleSet => new Vector3(0.17f, 0.10f, 0.26f),
+            ShopItem.BaseballBat => new Vector3(0.46f, 0.085f, 0.11f),
             _ => new Vector3(0.16f, 0.10f, 0.16f),
         };
 
@@ -278,6 +309,7 @@ namespace GhostHunter.Gameplay.Map
             ShopItem.IronDriver => new Color(0.55f, 0.58f, 0.62f),
             ShopItem.IronLighter => new Color(0.75f, 0.2f, 0.15f),
             ShopItem.CandleSet => new Color(1f, 0.85f, 0.4f),
+            ShopItem.BaseballBat => new Color(0.76f, 0.48f, 0.22f),
             _ => Color.white,
         };
 

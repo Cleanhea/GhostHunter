@@ -10,8 +10,11 @@ namespace GhostHunter.Gameplay.Map
     /// 드릴카 반출 구역에서 목표 가구의 <b>포장</b>(반출 완료)을 서버가 확정한다. 랜덤 풀 목표 가구와
     /// 분해 가능 목표 가구(짐더미·온전한 모양 모두, MD-3)를 함께 본다.
     ///
-    /// <para>2026-11-03 기획 "2-2. 가구 포장 처리": 구역 안에 가구의 85% 이상이 있는 상태가 1초 이상 이어지면 포장된다.
-    /// 아무도 물고 있지 않고 바닥에 놓인 상태여야 한다(<see cref="FurnitureState.Idle"/> + 거의 정지 — 뱉거나 끌던 것을 놓은 뒤).
+    /// <para>2026-11-03 기획 "2-2. 가구 포장 처리" + 2026-12-11 물고 끄는 가구 자동 반출:
+    /// 바닥에 놓인 가구(<see cref="FurnitureState.Idle"/>)는 구역 안 85% 이상 + 거의 정지 상태가 1초 이어지면 포장된다.
+    /// 물고 끄는 가구(<see cref="FurnitureState.Dragged"/>)는 내려놓지 않아도 구역 안 85% 이상 들어온 상태가
+    /// <see cref="FurnitureSpawnSettings.DraggedPackHoldSeconds"/>(기본 0.2초) 이어지면 이동 속력과 무관하게
+    /// 자동으로 입에서 풀리며 반출·포장된다. 입 안에 삼킨 가구(<see cref="FurnitureState.InMouth"/>)는 기존처럼 뱉어야 한다.
     /// 조건이 한 스텝이라도 어긋나면 처음부터 센다. 완료되면 가구는 맵에서 사라지고 정산에 집계되며, 드릴카 짐칸에는
     /// <see cref="DeliveredCargoPile"/> 이 상자(짐)를 하나 쌓는다. 비율·시간·속력은 <see cref="FurnitureSpawnSettings"/> 값이다.</para>
     ///
@@ -47,11 +50,14 @@ namespace GhostHunter.Gameplay.Map
         /// <summary>한 물리 스텝의 포장 판정. 테스트가 시간을 직접 흘려 보내려고 분리했다.</summary>
         internal void Step(float deltaTime, RandomFurnitureItem[] items, FurnitureSpawnSettings settings)
         {
-            for (int i = 0; i < items.Length; i++)
+            if (items != null)
             {
-                RandomFurnitureItem item = items[i];
-                if (item != null && item.IsWorkTarget && AdvancePacking(item, deltaTime, settings))
-                    CompleteAndPay(item, item.ServerCompleteDelivery);
+                for (int i = 0; i < items.Length; i++)
+                {
+                    RandomFurnitureItem item = items[i];
+                    if (item != null && item.IsWorkTarget && AdvancePacking(item, deltaTime, settings))
+                        CompleteAndPay(item, item.ServerCompleteDelivery);
+                }
             }
 
             IReadOnlyList<FurnitureDriverPoolItem> pool = FurnitureDriverPoolItem.All;
@@ -60,6 +66,17 @@ namespace GhostHunter.Gameplay.Map
                 FurnitureDriverPoolItem item = pool[i];
                 if (item != null && item.IsWorkTarget && AdvancePacking(item, deltaTime, settings))
                     CompleteAndPay(item, item.ServerCompleteDelivery);
+            }
+
+            IReadOnlyList<FurnitureGrabTarget> grabs = FurnitureGrabTarget.All;
+            for (int i = grabs.Count - 1; i >= 0; i--)
+            {
+                FurnitureGrabTarget grab = grabs[i];
+                if (grab != null && grab.IsStandaloneFurniture && grab.CanDeliverNow
+                    && AdvancePacking(grab, deltaTime, settings))
+                {
+                    CompleteAndPay(grab, grab.ServerCompleteDelivery);
+                }
             }
 
             ForgetFinished();
@@ -72,7 +89,8 @@ namespace GhostHunter.Gameplay.Map
         private static void CompleteAndPay(Component item, System.Func<bool> complete)
         {
             FurnitureGrabTarget grab = item.GetComponent<FurnitureGrabTarget>();
-            int price = grab != null ? grab.Metrics.Price : 0;
+            // 정산 가치 = 원가 × 내구도%(2026-12-11 사용자 확정).
+            int price = grab != null ? grab.CurrentValue : 0;
             ulong carrier = grab != null ? grab.LastCarrierClientId : FurnitureGrabTarget.NoCarrier;
             if (complete() && price > 0)
                 GhostHunter.Gameplay.Theft.PlayerTheft.ServerPayoutTo(NetworkManager.Singleton, carrier, price);
@@ -82,7 +100,8 @@ namespace GhostHunter.Gameplay.Map
         private bool AdvancePacking(Component item, float deltaTime, FurnitureSpawnSettings settings)
         {
             _elapsed.TryGetValue(item, out float elapsed);
-            elapsed = FurniturePackingRule.Advance(elapsed, IsPackReady(item, settings), deltaTime);
+            bool ready = IsPackReady(item, settings, out bool isDragged);
+            elapsed = FurniturePackingRule.Advance(elapsed, ready, deltaTime);
             if (elapsed <= 0f)
             {
                 _elapsed.Remove(item);
@@ -90,26 +109,38 @@ namespace GhostHunter.Gameplay.Map
             }
 
             _elapsed[item] = elapsed;
-            return FurniturePackingRule.IsComplete(elapsed, settings.PackHoldSeconds);
+            float requiredHold = isDragged ? settings.DraggedPackHoldSeconds : settings.PackHoldSeconds;
+            return FurniturePackingRule.IsComplete(elapsed, requiredHold);
         }
 
-        /// <summary>지금 이 순간 포장 조건을 모두 채웠는가 — 내려놓음·정지·구역 안 비율.</summary>
-        private static bool IsPackReady(Component item, FurnitureSpawnSettings settings)
+        /// <summary>
+        /// 지금 이 순간 포장 조건을 모두 채웠는가.
+        /// 바닥 가구(<see cref="FurnitureState.Idle"/>)는 정지 + 85% 이상, 물고 끄는 가구(<see cref="FurnitureState.Dragged"/>)는
+        /// 속력 제한 없이 85% 이상이면 통과한다. 입 안(<see cref="FurnitureState.InMouth"/>)은 뱉어야 하므로 거절한다.
+        /// </summary>
+        private static bool IsPackReady(Component item, FurnitureSpawnSettings settings, out bool isDragged)
         {
+            isDragged = false;
             FurnitureDeliveryZone zone = FurnitureDeliveryZone.Current;
             // 완료 처리(ServerCompleteDelivery)도 가구 원점이 구역 안일 것을 요구한다 — 싼 검사를 먼저 한다.
             if (zone == null || !FurnitureDeliveryZone.Contains(item.transform.position))
                 return false;
 
-            // 아무도 물고 있지 않고 바닥에 놓인 상태: 입 안·끌림 중이 아니어야 한다.
             FurnitureGrabTarget grab = item.GetComponent<FurnitureGrabTarget>();
-            if (grab != null && grab.State != FurnitureState.Idle)
-                return false;
+            if (grab != null)
+            {
+                if (grab.State == FurnitureState.InMouth)
+                    return false;
+                isDragged = grab.State == FurnitureState.Dragged;
+            }
 
-            // 떨어지거나 밀려 가는 중이 아니어야 한다.
-            Rigidbody body = item.GetComponent<Rigidbody>();
-            if (body != null && body.linearVelocity.sqrMagnitude > settings.PackMaxSpeed * settings.PackMaxSpeed)
-                return false;
+            // 바닥에 놓인 가구는 떨어지거나 밀려 가는 중이 아니어야 한다. 물고 끄는 가구는 걸어 들어가며 자동 반출한다.
+            if (!isDragged)
+            {
+                Rigidbody body = item.GetComponent<Rigidbody>();
+                if (body != null && body.linearVelocity.sqrMagnitude > settings.PackMaxSpeed * settings.PackMaxSpeed)
+                    return false;
+            }
 
             Bounds bounds = BodyBounds(item);
             return FurniturePackingRule.InsideFraction(bounds, zone.WorldToLocal, zone.Size) >= settings.PackInsideRatio;
@@ -161,6 +192,7 @@ namespace GhostHunter.Gameplay.Map
             {
                 RandomFurnitureItem random => random.IsWorkTarget,
                 FurnitureDriverPoolItem pool => pool.IsWorkTarget,
+                FurnitureGrabTarget grab => grab.IsStandaloneFurniture && grab.CanDeliverNow,
                 _ => false,
             };
         }

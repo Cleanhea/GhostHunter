@@ -30,11 +30,36 @@ namespace GhostHunter.Gameplay.Player
         [SerializeField, Range(0f, 1f)] private float _castScreenOpacity = 0.35f;
 
         [Header("대상 색")]
-        [Tooltip("이동해야 하는 가구의 표시 색. 기획서 §4.5 확정값 #f9f871.")]
+        [Tooltip("가치 정보가 없는 일반 이동 가구의 폴백 표시 색. 기획서 §4.5 기본값 #f9f871.")]
         [SerializeField] private Color _movingFurnitureColor = new Color32(249, 248, 113, 255);
 
         [Tooltip("닦아야 하는 얼룩의 표시 색. 기획서 §4.5 확정값 #fc84b8.")]
         [SerializeField] private Color _stainColor = new Color32(252, 132, 184, 255);
+
+        [Header("재물 가치 등급 기준($) · 색상 (탐지 디벨롭)")]
+        [Tooltip("이 금액($) 이하인 재물은 저가(초록) 등급으로 표시한다. 기본 $2.")]
+        [SerializeField, Min(0)] private int _lowValueMaxPrice = 2;
+
+        [Tooltip("저가 초과 ~ 이 금액($) 이하인 재물은 일반(하늘) 등급으로 표시한다. 기본 $4.")]
+        [SerializeField, Min(0)] private int _mediumValueMaxPrice = 4;
+
+        [Tooltip("일반 초과 ~ 이 금액($) 이하인 재물은 고가(보라), 초과하면 최고가(황금)로 표시한다. 기본 $9.")]
+        [SerializeField, Min(0)] private int _highValueMaxPrice = 9;
+
+        [Tooltip("저가 재물(≤ $2) 표시 색 — 형광 초록(#4EE07A).")]
+        [SerializeField] private Color _lowValueColor = new Color32(78, 224, 122, 255);
+
+        [Tooltip("일반 재물($3~$4) 표시 색 — 형광 하늘(#4CC3FF).")]
+        [SerializeField] private Color _mediumValueColor = new Color32(76, 195, 255, 255);
+
+        [Tooltip("고가 재물($5~$9) 표시 색 — 형광 보라(#C86BFF).")]
+        [SerializeField] private Color _highValueColor = new Color32(200, 107, 255, 255);
+
+        [Tooltip("최고가 재물(≥ $10) 표시 색 — 찬란한 황금(#FFD23F).")]
+        [SerializeField] private Color _premiumValueColor = new Color32(255, 210, 63, 255);
+
+        [Tooltip("최고가(황금) 재물의 발광·외곽선 강조 배율.")]
+        [SerializeField, Range(1f, 2.5f)] private float _premiumGlowMultiplier = 1.4f;
 
         [Header("렌더링")]
         [Tooltip("MS-19 확정(2026-10-04): FluorescentOverlay — 원래 모습·메시 모양 유지 + 형광 테두리·은은한 발광. " +
@@ -56,8 +81,41 @@ namespace GhostHunter.Gameplay.Player
         public float CastScreenOpacity => _castScreenOpacity;
         public Color MovingFurnitureColor => _movingFurnitureColor;
         public Color StainColor => _stainColor;
+        public int LowValueMaxPrice => _lowValueMaxPrice;
+        public int MediumValueMaxPrice => Mathf.Max(_lowValueMaxPrice, _mediumValueMaxPrice);
+        public int HighValueMaxPrice => Mathf.Max(MediumValueMaxPrice, _highValueMaxPrice);
+        public Color LowValueColor => _lowValueColor;
+        public Color MediumValueColor => _mediumValueColor;
+        public Color HighValueColor => _highValueColor;
+        public Color PremiumValueColor => _premiumValueColor;
+        public float PremiumGlowMultiplier => _premiumGlowMultiplier;
         public DetectionHighlightMode HighlightMode => _highlightMode;
         public bool CancelOnDeath => _cancelOnDeath;
+
+        /// <summary>재물 금액($)을 4단계 가치 등급(저가·일반·고가·최고가)으로 분류한다.</summary>
+        public DetectionValueTier ClassifyValueTier(int price)
+        {
+            if (price <= LowValueMaxPrice)
+                return DetectionValueTier.Low;
+            if (price <= MediumValueMaxPrice)
+                return DetectionValueTier.Medium;
+            if (price <= HighValueMaxPrice)
+                return DetectionValueTier.High;
+            return DetectionValueTier.Premium;
+        }
+
+        /// <summary>가치 등급에 대응하는 탐지 형광 색을 돌려준다.</summary>
+        public Color ColorForTier(DetectionValueTier tier) => tier switch
+        {
+            DetectionValueTier.Low => _lowValueColor,
+            DetectionValueTier.Medium => _mediumValueColor,
+            DetectionValueTier.High => _highValueColor,
+            DetectionValueTier.Premium => _premiumValueColor,
+            _ => _movingFurnitureColor,
+        };
+
+        /// <summary>금액($)에 해당하는 가치 등급 색을 바로 돌려준다.</summary>
+        public Color ResolveValueColor(int price) => ColorForTier(ClassifyValueTier(price));
 
         private void OnValidate()
         {
@@ -65,6 +123,10 @@ namespace GhostHunter.Gameplay.Player
             _displayDurationSeconds = Mathf.Max(0.1f, _displayDurationSeconds);
             _cooldownSeconds = Mathf.Max(0f, _cooldownSeconds);
             _castScreenOpacity = Mathf.Clamp01(_castScreenOpacity);
+            _lowValueMaxPrice = Mathf.Max(0, _lowValueMaxPrice);
+            _mediumValueMaxPrice = Mathf.Max(_lowValueMaxPrice, _mediumValueMaxPrice);
+            _highValueMaxPrice = Mathf.Max(_mediumValueMaxPrice, _highValueMaxPrice);
+            _premiumGlowMultiplier = Mathf.Clamp(_premiumGlowMultiplier, 1f, 2.5f);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using GhostHunter.Core;
 using GhostHunter.Gameplay.FurnitureDriver;
@@ -333,6 +333,8 @@ namespace GhostHunter.Gameplay.Furniture
                 _randomItem.RefreshTargetVisibility();
             if (_poolItem != null)
                 _poolItem.RefreshTargetVisibility();
+            if (_grabTarget != null)
+                _grabTarget.RefreshDetectionMarker();
             if (_navObstacle != null)
                 _navObstacle.Refresh(available, _navColliders);
         }

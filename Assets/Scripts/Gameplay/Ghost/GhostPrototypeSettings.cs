@@ -42,6 +42,13 @@ namespace GhostHunter.Gameplay.Ghost
         [SerializeField, Range(0f, 1f)] private float _attackChance31To40 = 0.60f;
         [SerializeField, Range(0f, 1f)] private float _attackChance0To30 = 1f;
 
+        [Header("귀신별 공격 조건 (ghost-system.md G-15 — 2026-12-11 틀만, 조건 내용 미정)")]
+        [Tooltip("Common: 공통 조건(팀 평균 HP 확률·청소 40%)만 — 지금까지와 같다.\n" +
+                 "CommonOrSpecial: 공통 조건 또는 이 귀신의 특수 조건 중 하나라도 맞으면 경고를 시작한다.\n" +
+                 "SpecialOnly: 공통 조건을 끄고 특수 조건으로만 어택한다.\n" +
+                 "특수 조건 판정은 GhostPrototypeController.AttackTriggers.cs 에 귀신마다 있다(아직 모두 '없음').")]
+        [SerializeField] private GhostAttackTriggerMode _attackTriggerMode = GhostAttackTriggerMode.Common;
+
         [Header("Cleaning progress attack condition (§7.1)")]
         [Tooltip("실제 청소 진행도가 이 값에 한 번 도달하면 스테이지 동안 어택 조건이 유지된다.")]
         [SerializeField] private int _cleaningActivateProgress = 40;
@@ -322,6 +329,7 @@ namespace GhostHunter.Gameplay.Ghost
         public int AttackEarlyEndTeamSanity => _attackEarlyEndTeamSanity;
         public float CalmingDuration => _calmingDuration;
         public float AttackRollInterval => _attackRollInterval;
+        public GhostAttackTriggerMode AttackTriggerMode => _attackTriggerMode;
         public int CleaningActivateProgress => _cleaningActivateProgress;
         public float VisionDistance => _visionDistance;
         public float VisionAngle => _visionAngle;

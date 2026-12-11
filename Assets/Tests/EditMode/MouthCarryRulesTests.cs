@@ -155,6 +155,10 @@ namespace GhostHunter.Tests.EditMode
             Assert.AreEqual(2f, settings.SpitRepeatInterval, 0.0001f);
             Assert.Less(settings.DragVerticalMaxAcceleration, 9.81f, "수직 구동이 중력보다 작아야 바닥에 끌리고 난간 밖에서 떨어진다");
             Assert.Greater(settings.DragTetherMaxDistance, settings.DragTetherSlack);
+            Assert.IsTrue(settings.BiteViewmodelEnabled, "1인칭 두더지 주둥이·앞니 뷰모델이 기본 켜져 있어야 한다");
+            Assert.Greater(settings.BiteEffectScale, 0f);
+            Assert.Greater(settings.BiteSfxVolume, 0f);
+            Assert.Greater(settings.DragScrapeVolume, 0f);
         }
 
         [Test]
@@ -252,5 +256,112 @@ namespace GhostHunter.Tests.EditMode
 
         private static string KeyboardPath(InputAction action)
             => action.bindings.First(b => b.path.StartsWith("<Keyboard>")).path;
+
+        [Test]
+        public void 두더지_1인칭_주둥이_앞니_메시는_5서브메시와_외향_와인딩을_유지한다()
+        {
+            Mesh upper = MoleMouthMeshBuilder.BuildUpperJawMesh();
+            Mesh lower = MoleMouthMeshBuilder.BuildLowerJawMesh();
+            Material[] materials = MoleMouthMeshBuilder.CreateRuntimeMaterials();
+            try
+            {
+                AssertValidOutwardMesh(upper, "UpperJaw");
+                AssertValidOutwardMesh(lower, "LowerJaw");
+                Assert.AreEqual(MoleMouthMeshBuilder.SubmeshCount, materials.Length);
+                for (int i = 0; i < materials.Length; i++)
+                    Assert.IsNotNull(materials[i], $"머티리얼 {i} 이 비어 있다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(upper);
+                Object.DestroyImmediate(lower);
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i] != null)
+                        Object.DestroyImmediate(materials[i]);
+            }
+        }
+
+        [Test]
+        public void 입_운반_합성_효과음은_모두_유한하고_무음이_아니며_클리핑이_없다()
+        {
+            AssertValidWaveform(MouthCarryEffectRunner.BuildBiteDragSfxSamples(), "BiteDrag");
+            AssertValidWaveform(MouthCarryEffectRunner.BuildBiteSwallowSfxSamples(), "BiteSwallow");
+            AssertValidWaveform(MouthCarryEffectRunner.BuildSpitSfxSamples(), "Spit");
+            AssertValidWaveform(MouthCarryEffectRunner.BuildReleaseSfxSamples(), "Release");
+            AssertValidWaveform(MouthCarryEffectRunner.BuildDeliveryChimeSfxSamples(), "DeliveryChime");
+            AssertValidWaveform(MouthCarryEffectRunner.BuildDragScrapeLoopSamples(), "DragScrapeLoop");
+        }
+
+        [Test]
+        public void 끌기_장력과_턱_물기_곡선이_예비_벌림과_콱_닫힘을_만든다()
+        {
+            Vector3 mouth = Vector3.zero;
+            float relaxed = PlayerMouthVisuals.ComputeDragTension(mouth, new Vector3(0f, 0f, 0.02f), 0.08f, 0.25f);
+            float mid = PlayerMouthVisuals.ComputeDragTension(mouth, new Vector3(0f, 0f, 0.16f), 0.08f, 0.25f);
+            float strained = PlayerMouthVisuals.ComputeDragTension(mouth, new Vector3(0f, 0f, 0.35f), 0.08f, 0.25f);
+            Assert.AreEqual(0f, relaxed, 0.0001f);
+            Assert.Greater(mid, 0.2f);
+            Assert.Less(mid, 0.9f);
+            Assert.AreEqual(1f, strained, 0.0001f);
+
+            PlayerMouthVisuals.EvaluateJawAction(PlayerMouthVisuals.JawAction.DragChomp, 0.33f,
+                out float openUpper, out float openLower, out _);
+            PlayerMouthVisuals.EvaluateJawAction(PlayerMouthVisuals.JawAction.DragChomp, 0.65f,
+                out float clampUpper, out float clampLower, out Vector3 clampPos);
+            Assert.Less(openUpper, -10f, "예비 동작에서 상악이 위로 열려야 한다");
+            Assert.Greater(openLower, 20f, "예비 동작에서 하악이 아래로 벌어져야 한다");
+            Assert.Greater(clampUpper, 0f, "깨무는 순간 상악 앞니가 아래로 찍혀야 한다");
+            Assert.Less(clampLower, 0f, "깨무는 순간 하악이 위로 맞물려야 한다");
+            Assert.Greater(clampPos.z, 0.01f, "깨무는 순간 주둥이가 앞으로 런지해야 한다");
+        }
+
+        private static void AssertValidOutwardMesh(Mesh mesh, string label)
+        {
+            Assert.IsNotNull(mesh, label);
+            Assert.AreEqual(MoleMouthMeshBuilder.SubmeshCount, mesh.subMeshCount, $"{label} 서브메시 수");
+            Vector3[] verts = mesh.vertices;
+            Vector3[] norms = mesh.normals;
+            Assert.Greater(verts.Length, 100, $"{label} 정점 수");
+            Assert.AreEqual(verts.Length, norms.Length, $"{label} 법선 수");
+
+            int totalTris = 0;
+            int flipped = 0;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                int[] tris = mesh.GetTriangles(s);
+                Assert.Greater(tris.Length, 0, $"{label} submesh {s} 삼각형이 비어 있다");
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    totalTris++;
+                    Vector3 a = verts[tris[i]];
+                    Vector3 b = verts[tris[i + 1]];
+                    Vector3 c = verts[tris[i + 2]];
+                    Vector3 face = Vector3.Cross(b - a, c - a);
+                    if (face.sqrMagnitude < 1e-12f)
+                        continue;
+                    Vector3 avgNorm = norms[tris[i]] + norms[tris[i + 1]] + norms[tris[i + 2]];
+                    if (Vector3.Dot(face.normalized, avgNorm.normalized) < -0.05f)
+                        flipped++;
+                }
+            }
+
+            Assert.Greater(totalTris, 100, $"{label} 총 삼각형 수");
+            Assert.AreEqual(0, flipped, $"{label} 에 뒤집힌(내향) 삼각형이 {flipped}개 있다");
+        }
+
+        private static void AssertValidWaveform(float[] samples, string label)
+        {
+            Assert.IsNotNull(samples, label);
+            Assert.Greater(samples.Length, 1000, $"{label} 표본 수");
+            float peak = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float s = samples[i];
+                Assert.IsTrue(float.IsFinite(s), $"{label}[{i}] 가 NaN/Infinity");
+                Assert.LessOrEqual(Mathf.Abs(s), 1.0001f, $"{label}[{i}] 클리핑 초과");
+                peak = Mathf.Max(peak, Mathf.Abs(s));
+            }
+            Assert.Greater(peak, 0.1f, $"{label} 이 무음에 가깝다 (peak={peak})");
+        }
     }
 }

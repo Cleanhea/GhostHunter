@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
+using GhostHunter.Gameplay.Furniture;
 using GhostHunter.Gameplay.FurnitureDriver;
 using GhostHunter.Gameplay.Recovery;
 using Random = System.Random;
@@ -301,7 +302,8 @@ namespace GhostHunter.Gameplay.Map
         }
 
         /// <summary>
-        /// 목표 가구(랜덤 풀 + 분해 가능 가구) 수와 그중 반출 완료 수. 복제되는 상태만 읽으므로 모든 접속자에서 같다.
+        /// 반출 가능 가구(랜덤 풀 + 분해 가능 큰 가구 + 방에 직접 배치된 일반 가구, 리프트·부품·미배치 제외) 수와
+        /// 그중 반출 완료 수. 복제되는 상태만 읽으므로 모든 접속자에서 같다.
         /// 정산·청소 진행도 HUD·화물칸 짐 연출이 같은 기준을 쓴다.
         /// </summary>
         public void CountWorkTargets(out int targets, out int delivered)
@@ -312,7 +314,7 @@ namespace GhostHunter.Gameplay.Map
             {
                 foreach (RandomFurnitureItem item in _items)
                 {
-                    if (item == null || !item.IsAssignedWorkTarget)
+                    if (item == null || !item.IsDeliverable)
                         continue;
                     targets++;
                     if (item.IsDelivered)
@@ -324,10 +326,22 @@ namespace GhostHunter.Gameplay.Map
             for (int i = 0; i < pool.Count; i++)
             {
                 FurnitureDriverPoolItem item = pool[i];
-                if (item == null || item.gameObject.scene != gameObject.scene || !item.IsAssignedWorkTarget)
+                if (item == null || item.gameObject.scene != gameObject.scene || !item.IsDeliverable)
                     continue;
                 targets++;
                 if (item.IsDelivered)
+                    delivered++;
+            }
+
+            IReadOnlyList<FurnitureGrabTarget> grabs = FurnitureGrabTarget.All;
+            for (int i = 0; i < grabs.Count; i++)
+            {
+                FurnitureGrabTarget grab = grabs[i];
+                if (grab == null || grab.gameObject.scene != gameObject.scene
+                    || !grab.IsStandaloneFurniture || !grab.IsDeliverable)
+                    continue;
+                targets++;
+                if (grab.IsDelivered)
                     delivered++;
             }
         }

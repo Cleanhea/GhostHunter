@@ -94,5 +94,64 @@ namespace GhostHunter.Tests.EditMode
                 UnityEngine.Object.DestroyImmediate(settings);
             }
         }
+
+        [Test]
+        public void 재물_가치_등급은_4단계_색상으로_구분되고_최고가_강조_배율이_1보다_크다()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<DetectionSkillSettings>(
+                "Assets/Settings/Gameplay/DetectionSkillSettings_Default.asset");
+            Assert.IsNotNull(settings, "기본 DetectionSkillSettings 에셋을 찾지 못했습니다.");
+
+            Assert.AreEqual(DetectionValueTier.Low, settings.ClassifyValueTier(1));
+            Assert.AreEqual(DetectionValueTier.Low, settings.ClassifyValueTier(2));
+            Assert.AreEqual(DetectionValueTier.Medium, settings.ClassifyValueTier(3));
+            Assert.AreEqual(DetectionValueTier.Medium, settings.ClassifyValueTier(4));
+            Assert.AreEqual(DetectionValueTier.High, settings.ClassifyValueTier(5));
+            Assert.AreEqual(DetectionValueTier.High, settings.ClassifyValueTier(9));
+            Assert.AreEqual(DetectionValueTier.Premium, settings.ClassifyValueTier(10));
+            Assert.AreEqual(DetectionValueTier.Premium, settings.ClassifyValueTier(50));
+
+            Color low = settings.ColorForTier(DetectionValueTier.Low);
+            Color med = settings.ColorForTier(DetectionValueTier.Medium);
+            Color high = settings.ColorForTier(DetectionValueTier.High);
+            Color premium = settings.ColorForTier(DetectionValueTier.Premium);
+
+            Assert.Greater(low.g, low.r, "저가($2 이하)는 초록 계열이어야 한다");
+            Assert.Greater(med.b, med.r, "일반($3~$4)은 하늘/파랑 계열이어야 한다");
+            Assert.Greater(high.b, high.g, "고가($5~$9)는 보라 계열이어야 한다");
+            Assert.Greater(premium.r, premium.b, "최고가($10 이상)는 황금 계열이어야 한다");
+            Assert.Greater(premium.g, premium.b, "최고가($10 이상)는 황금 계열이어야 한다");
+            Assert.AreNotEqual(low, med);
+            Assert.AreNotEqual(med, high);
+            Assert.AreNotEqual(high, premium);
+            Assert.Greater(settings.PremiumGlowMultiplier, 1f, "최고가 황금은 발광 강조 배율이 1보다 커야 한다");
+        }
+
+        [Test]
+        public void 리프트_프리팹은_반출_비허용이고_일반_가구_프리팹은_반출_허용이다()
+        {
+            GameObject lift = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Map/Lift.prefab");
+            Assert.IsNotNull(lift);
+            var liftGrab = lift.GetComponent<GhostHunter.Gameplay.Furniture.FurnitureGrabTarget>();
+            Assert.IsNotNull(liftGrab);
+            var liftSerialized = new SerializedObject(liftGrab);
+            Assert.IsFalse(liftSerialized.FindProperty("_deliverable").boolValue,
+                "리프트 본체는 반출 비허용(_deliverable=false)이어야 한다");
+
+            foreach (string path in new[]
+            {
+                "Assets/Prefabs/Furniture/Chair_0.5x0.5.prefab",
+                "Assets/Prefabs/Furniture/Tutorial_Lamp.prefab",
+                "Assets/Prefabs/Furniture/Stage2/Stage2_Sofa.prefab",
+            })
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab, path);
+                var grab = prefab.GetComponent<GhostHunter.Gameplay.Furniture.FurnitureGrabTarget>();
+                Assert.IsNotNull(grab, path);
+                Assert.IsTrue(new SerializedObject(grab).FindProperty("_deliverable").boolValue,
+                    $"{path} 는 반출 허용(_deliverable=true)이어야 한다");
+            }
+        }
     }
 }

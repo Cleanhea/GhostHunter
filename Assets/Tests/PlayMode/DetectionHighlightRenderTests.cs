@@ -2,7 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using GhostHunter.Gameplay.Loot;
 using GhostHunter.Gameplay.Player;
+using GhostHunter.Gameplay.Theft;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -135,6 +137,79 @@ namespace GhostHunter.Tests.PlayMode
             Assert.Less(corner, 0.06f, $"얼룩 사각 메시 모서리가 빛납니다(밝기 {corner:F3}) — 네모로 보인다.");
             Assert.Greater(MeanLuminance(after, Shrink(stainRect, 0.3f)), MeanLuminance(before, Shrink(stainRect, 0.3f)) + 0.1f,
                 "얼룩 가운데는 형광으로 밝아져야 합니다.");
+        }
+
+        [UnityTest]
+        public IEnumerator 재물은_가격에_따라_4단계_색상으로_빛나고_황금은_발광이_강조되며_귀중품도_동일하게_탐지된다()
+        {
+            var prices = new[] { 2, 3, 5, 10 };
+            var expectedTiers = new[]
+            {
+                DetectionValueTier.Low,
+                DetectionValueTier.Medium,
+                DetectionValueTier.High,
+                DetectionValueTier.Premium,
+            };
+            var markers = new DetectionTargetMarker[prices.Length];
+            var cubes = new GameObject[prices.Length];
+            for (int i = 0; i < prices.Length; i++)
+            {
+                cubes[i] = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+                cubes[i].transform.position = new Vector3(i * 1.5f, 0f, 0f);
+                markers[i] = cubes[i].AddComponent<DetectionTargetMarker>();
+                markers[i].SetPriceOverride(prices[i]);
+            }
+
+            // 귀중품($10 황금)도 Awake 시 자동으로 DetectionTargetMarker 가 붙어 탐지에 빛난다.
+            GameObject valuableGo = Track(new GameObject("ValuableDetectionTest"));
+            valuableGo.SetActive(false);
+            valuableGo.AddComponent<BoxCollider>();
+            MeshFilter valFilter = valuableGo.AddComponent<MeshFilter>();
+            MeshRenderer valRenderer = valuableGo.AddComponent<MeshRenderer>();
+            valRenderer.sharedMaterial = Track(new Material(Shader.Find("Sprites/Default")));
+            Valuable valuable = valuableGo.AddComponent<Valuable>();
+            typeof(Valuable).GetField("_price", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(valuable, ValuablePrice.Ten);
+            typeof(Valuable).GetField("_meshFilter", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(valuable, valFilter);
+            typeof(Valuable).GetField("_renderer", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(valuable, valRenderer);
+            valuableGo.SetActive(true);
+            yield return null;
+
+            DetectionTargetMarker valMarker = valuableGo.GetComponent<DetectionTargetMarker>();
+            Assert.IsNotNull(valMarker, "귀중품에 탐지 마커가 자동 부착돼야 한다");
+            Assert.IsTrue(valMarker.IsTargetActive);
+
+            DetectionTargetMarker.SetAllHighlighted(true, _settings);
+            yield return null;
+
+            for (int i = 0; i < prices.Length; i++)
+            {
+                Assert.IsTrue(markers[i].IsHighlighted);
+                Assert.AreEqual(expectedTiers[i], markers[i].ActiveValueTier, $"가격 ${prices[i]} 등급");
+                Assert.AreEqual(_settings.ColorForTier(expectedTiers[i]), markers[i].ActiveHighlightColor, $"가격 ${prices[i]} 색상");
+            }
+
+            // 최고가(황금)는 저가(초록)보다 외곽선·림 발광 세기가 더 강하다.
+            Material lowMat = cubes[0].transform.Find("DetectionGlow").GetComponent<MeshRenderer>().sharedMaterial;
+            Material premiumMat = cubes[3].transform.Find("DetectionGlow").GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.Greater(premiumMat.GetFloat("_OutlineStrength"), lowMat.GetFloat("_OutlineStrength"),
+                "최고가 황금은 저가보다 외곽선이 더 강하게 빛나야 한다");
+            Assert.Greater(premiumMat.GetFloat("_RimStrength"), lowMat.GetFloat("_RimStrength"),
+                "최고가 황금은 저가보다 림 발광이 더 강해야 한다");
+
+            Assert.IsTrue(valMarker.IsHighlighted);
+            Assert.AreEqual(DetectionValueTier.Premium, valMarker.ActiveValueTier);
+            Assert.AreEqual(_settings.PremiumValueColor, valMarker.ActiveHighlightColor);
+
+            // 귀중품을 입에 넣으면 탐지 꺼짐, 다시 놓으면 켜짐, 반출하면 영구 꺼짐.
+            valuable.MarkInMouth();
+            Assert.IsFalse(valMarker.IsHighlighted);
+            valuable.PlaceAt(Vector3.zero, 0f);
+            Assert.IsTrue(valMarker.IsHighlighted);
+            valuable.MarkDelivered();
+            Assert.IsFalse(valMarker.IsHighlighted);
         }
 
         private Renderer CreateStain(Vector3 position, out DetectionTargetMarker marker)

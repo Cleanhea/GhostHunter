@@ -715,7 +715,7 @@ namespace GhostHunter.Tests.PlayMode
             CleaningController cleaning = Object.FindFirstObjectByType<CleaningController>();
             yield return WaitUntil(() => furniture.IsReady && cleaning.DirtyCount == 7, "원룸 배치가 준비되지 않았다");
             Assert.AreEqual(10, furniture.Items.Length);
-            Assert.AreEqual(6, cleaning.TaskProgress.TotalFurniture);
+            Assert.AreEqual(10, cleaning.TaskProgress.TotalFurniture, "튜토리얼 설정 가구 10개 전체가 반출 가능 집계에 포함된다");
             GhostPrototypeSpawner spawner = Object.FindFirstObjectByType<GhostPrototypeSpawner>();
             yield return WaitUntil(() => spawner.HasGhost, "베이직 귀신이 없다");
             Assert.IsTrue(NavMesh.SamplePosition(new Vector3(-3.325f, 3.57f, -4.9f), out var room, .5f, NavMesh.AllAreas));
@@ -799,15 +799,19 @@ namespace GhostHunter.Tests.PlayMode
             }
             Assert.AreEqual(7, cleaning.TaskProgress.CleanedStains);
             var delivery = Object.FindFirstObjectByType<GhostHunter.Gameplay.Map.FurnitureDeliveryZone>();
+            int deliverableCount = 0;
             foreach (var item in furniture.Items)
-                if (item.IsAssignedWorkTarget)
+                if (item.IsDeliverable)
                 {
-                    Assert.IsTrue(item.ServerPlace(new Pose(delivery.transform.position, Quaternion.identity), true));
+                    deliverableCount++;
+                    Assert.IsTrue(item.ServerPlace(new Pose(delivery.transform.position, Quaternion.identity), item.IsAssignedWorkTarget));
                     Assert.IsTrue(item.ServerCompleteDelivery());
                     Assert.IsFalse(item.ServerCompleteDelivery());
                 }
             yield return new WaitForSeconds(.3f);
-            Assert.AreEqual(6, cleaning.TaskProgress.DeliveredFurniture);
+            Assert.AreEqual(10, deliverableCount, "튜토리얼에 배치된 설정 가구 10개 모두 반출 가능하다");
+            Assert.AreEqual(deliverableCount, cleaning.TaskProgress.DeliveredFurniture);
+            Assert.AreEqual(deliverableCount, cleaning.TaskProgress.TotalFurniture);
             Assert.IsTrue(Array.Exists(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), text => text.text.Contains("목표 완료")),
                 "청소 카드를 닫지 않았어도 팀이 다음 단계로 가면 새 카드로 바뀐다");
             Assert.IsEmpty(_exceptions);
@@ -868,7 +872,7 @@ namespace GhostHunter.Tests.PlayMode
             var shelf = Object.FindFirstObjectByType<GhostHunter.Gameplay.Map.DrillCarItemShelf>();
             Assert.IsNotNull(shelf);
             Assert.IsTrue(shelf.FoundShelfSurface, "드릴카 선반 앵커 아래에서 선반 면을 찾지 못했다");
-            // 드릴카 선반은 칸 윗면이 다섯 개(바닥에서 2.05·1.62·1.14·0.66·0.18m) — 높이로 가운데 칸(1.14m)에 올린다.
+            // 드릴카 선반은 칸 윗면이 다섯 개(2026-12-11 1.6배 — 땅에서 약 3.28·2.59·1.82·1.06·0.29m) — 높이로 가운데 칸에 올린다.
             IReadOnlyList<float> tiers = shelf.TierHeights;
             Assert.GreaterOrEqual(tiers.Count, 3, "선반 칸을 여러 개 찾아야 한다");
             Assert.AreEqual(tiers[(tiers.Count - 1) / 2], shelf.StackBaseHeight, 0.001f, "높이로 가운데 칸에 쌓는다");
@@ -898,8 +902,8 @@ namespace GhostHunter.Tests.PlayMode
             Object.FindObjectsByType<GhostHunter.Gameplay.Map.DrillCarShelfItem>(FindObjectsSortMode.None).Length;
 
         /// <summary>
-        /// 플레이어를 드릴카 안 선반 앞 바닥에 세우고, 선반 상자에서 E 를 누른 것처럼 소유자 RPC 로 <paramref name="item"/> 을 꺼낸다
-        /// (서버의 생존·드릴카 안·거리·재고 검사를 그대로 거친다).
+        /// 플레이어를 선반 앞 바닥에 세우고, 선반 상자에서 E 를 누른 것처럼 소유자 RPC 로 <paramref name="item"/> 을 꺼낸다
+        /// (서버의 생존·거리·재고 검사를 그대로 거친다). 2026-12-11 선반은 드릴카 밖 왼쪽 짐칸이라 바깥쪽(차에서 먼 쪽)에 선다.
         /// </summary>
         private static IEnumerator TakeFromShelf(NetworkObject player, ShopItem item)
         {
@@ -910,7 +914,7 @@ namespace GhostHunter.Tests.PlayMode
 
             Vector3 toCenter = zone.transform.position - shelf.Anchor;
             toCenter.y = 0f;
-            Vector3 stand = shelf.Anchor + toCenter.normalized * 0.8f;
+            Vector3 stand = shelf.Anchor - toCenter.normalized * 1.2f;
             int mask = GameLayers.Player >= 0 ? ~(1 << GameLayers.Player) : ~0;
             stand.y = Physics.Raycast(stand, Vector3.down, out RaycastHit floor, 3f, mask, QueryTriggerInteraction.Ignore)
                 ? floor.point.y + 0.05f
@@ -918,8 +922,10 @@ namespace GhostHunter.Tests.PlayMode
             player.GetComponent<GhostHunter.Gameplay.Player.PlayerMotor>().Teleport(stand, player.transform.rotation);
             for (int i = 0; i < 5; i++)
                 yield return null;
-            Assert.IsTrue(DrillCarSafeZone.Contains(player.transform.position),
-                $"선반 앞({player.transform.position})이 드릴카 안이어야 한다");
+            Assert.IsFalse(DrillCarSafeZone.Contains(player.transform.position),
+                $"선반 앞({player.transform.position})은 드릴카 밖 짐칸 앞이다");
+            Assert.LessOrEqual(Vector3.Distance(player.transform.position, shelf.Anchor),
+                GhostHunter.Gameplay.Map.DrillCarItemShelf.InteractDistance, "선반에 손이 닿는 거리");
 
             MethodInfo rpc = typeof(PlayerInteractor).GetMethod("RequestTakeShelfItemRpc",
                 BindingFlags.Instance | BindingFlags.NonPublic);
