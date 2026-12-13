@@ -28,8 +28,8 @@ docs/
 │   ├── lift-system.md              리프트(승강 발판) — 상승·하강 버튼·정지 포인트·막힘·본체 밀기, 원문 1.0(2026-11-02)·Tutorial/Stage1 배치
 │   ├── theft-system.md             도둑질·입 운반 — F 물기·R 뱉기·끌기·용량 게이지·반출 정산, 원문 1.1(2026-11-26)·구현(2026-11-27)
 │   ├── pause-menu-system.md        일시정지 메뉴·호스트 연결 끊김 규칙 — 구현됨, 수동 검증 대기
-│   ├── quick-slot-system.md        퀵슬롯 규칙·대걸레/맨손 장착
-│   ├── cleaning-system.md          대걸레·랜덤 얼룩·HUD 초기화, 상세 룰·진행도 미정
+│   ├── quick-slot-system.md        퀵슬롯 규칙·맨손 + 아이템 5칸·채우기·끌어 옮기기
+│   ├── cleaning-system.md          랜덤 얼룩·진행도(대걸레 삭제로 닦기 수단 TBD)
 │   ├── furniture-multidriver-system.md  가구 분해·조립 아이템 — 1.3(2026-10-29) 분해 = 큰 가구 → 짐더미 1개, 조립은 MD-14 재정의 대기
 │   ├── furniture-durability-system.md   가구 내구도 — 수직 상대 속도·초기값·복구 승인, 코드 구현·Unity 검증 대기
 │   ├── death-system.md           HP 0~100·공격 4단계 피해·회복·3초 무적·죽음 판정·연출·시체·치료비·전멸 — **기획 0.2 구현 완료(2026-11-29)**
@@ -51,7 +51,7 @@ docs/
 │   ├── map-generation.md           맵 생성 시스템 v0.4 (House / Floor / Room Preset / Spawn Point / Target Furniture Type·Count)
 │   ├── map-generation-history.md   맵 생성 과거 기록(삭제된 생성기·A안 배율·v0.3 비교) — 현재 규칙 아님
 │   ├── pause-menu.md                일시정지 메뉴·연결 끊김 배선·권위·검증 — 구현됨, 수동 검증 대기
-│   ├── quick-slot.md                퀵슬롯 휠 구현 — 입력 잠금·선택 계산·장착 전달
+│   ├── quick-slot.md                퀵슬롯 휠 구현 — 입력 잠금·칸 배치·장착 전달
 │   ├── headlamp.md                  헤드라이트 권위·복제·땅굴/은신 판정·조명 배치
 │   ├── lift-system.md               리프트 구현 — 발판 분리 구동·막힘 판정·플레이어 탑승·본체 밀기(가구 정의 확장)·씬 배치 기록
 │   ├── theft-system.md              입 운반 구현 — PlayerMouth·FurnitureGrabTarget 상태·서버 끌림 물리·귀중품 RPC·반출 정산·회복 테두리
@@ -148,8 +148,8 @@ docs/
 | project/theft-system.md | 🟡 **원문 1.1 반영·구현(2026-11-27).** 도둑질 콘셉트·입 운반·좌클릭 잡기 제거 확정. 재물 배치(TH-Q4)·볼 연출(TH-Q13)·재물별 수치(TH-Q14) 등 대기 |
 | project/lift-system.md | 🟡 **원문 1.0 반영·구현(2026-11-06).** 버튼 입력 원문 불일치 LF-Q1은 우클릭 임시, 속도·밀기 세기 등 LF-6~12 임시값. Tutorial·Stage1 임시 개구부(LF-Q2) 레벨 확정 대기 |
 | project/pause-menu-system.md | 🟢 **규칙 확정 + 구현 완료.** PM-1~15 전부 확정. 설정 화면 **내용**(PM-6)만 설정 시스템 기획서로 이월 / 수동 검증 대기 |
-| project/quick-slot-system.md | 🟡 **대걸레·맨손 장착 연결(2026-09-12).** 일반 인벤토리·정식 아이콘은 별도 작업 |
-| project/cleaning-system.md | 🟡 **대걸레·좌클릭·랜덤 얼룩·HUD 초기화 구현.** 정식 얼룩 규칙·가구 완료·진행도는 미정 |
+| project/quick-slot-system.md | 🟢 **2.0 전면 개편(2026-12-13).** 맨손 + 아이템 5칸·아이콘(하단 슬롯바는 뺌). 청소 처리 `TBD`, 실기 미확인 |
+| project/cleaning-system.md | 🟡 **랜덤 얼룩·HUD 초기화 구현. 2026-12-13 대걸레 삭제 — 닦기 수단 `TBD`.** 정식 얼룩 규칙·진행도는 미정 |
 | project/furniture-multidriver-system.md | 🟡 **1.1(2026-09-13) — 우클릭 유지·중앙 원형 게이지로 수정·구현.** MD-1·2·5·9·10·11·12 확정, FM-IMPL-1~3 + FM-IMPL-4 행동 UI 구현. 손목 애니메이션·실루엣 렌더링·원격 검증 남음. MD-3·4·6·13 여전히 TBD, 설명 이미지 2장 저장 대기 |
 | project/furniture-durability-system.md | 🟡 **0.3(2026-09-15).** 수직 상대 속도·초기값·F1/R 복구 승인. 코드·테스트 추가, C# 빌드 통과. Unity 실행·Host/Client 검증 대기. 제품 연출·정산 보류 |
 | project/death-system.md | 🟡 **기획 0.2 구현·자동 검증 완료(2026-11-29)** — HP 0~100·공격 4단계(−20/−35/−50/−75)·3초 무적·`HealthHud`·부활 HP(100/50)·모니터/노이즈/테스트베드/반출회복 제거. EditMode 775/775 · 관련 PlayMode 94/94 통과. 실화면·Steam 2PC 미검증, 잔여 `DT-8~DT-10` 대기 |
@@ -166,7 +166,7 @@ docs/
 | architecture/lift-system.md | 🟡 **코드·프리팹·Tutorial/Stage1 배치 구현(2026-11-06).** EditMode·PlayMode 자동 검증 통과(§7). **화면 배치·조작감·클라이언트·호스트 이전 미검증** |
 | architecture/theft-system.md | 🟡 **구현(2026-11-27).** 자동 검증 결과는 roadmap §0. 볼 연출·애니메이션 없음, 실기·Steam 2인 미검증 |
 | architecture/pause-menu.md | 🟢 **구현됨.** EditMode 141/142·PlayMode 12/12 통과 / **수동 검증(§10.4~10.6)과 선행 검증 D-1(클라이언트 씬 동기화 모드) 미수행** |
-| architecture/quick-slot.md | 🟡 **대걸레 장착 전달 연결.** 사망 게이팅 구현됨, 일반 인벤토리 대기 |
+| architecture/quick-slot.md | 🟢 **2026-12-13 개편 구현.** 휠 6칸·획득 알림·칸 배치 저장·드라이버 보유 검증 |
 | architecture/cleaning-system.md | 🟡 **씬·프리팹 설치/저장 및 Local Host 입력 검증 완료.** 자동 검증 결과·Steam 2PC 잔여 기록 |
 | architecture/furniture-multidriver.md | 🟡 **FM-IMPL-1~3 + 행동 시간 HUD(1.1) 구현·씬 설치, 부품 위치 버그 수정(2026-09-13).** EditMode 235/235·PlayMode 32/32, 실제 Local Host 유지 완료·뗌 취소·부품 착지 확인. 원격 Host/Client·조립·손목 애니메이션·실루엣 렌더링 미수행. 식탁·선반 2종은 라이브 배치 인스턴스 0개 |
 | architecture/decisions/ | 🟡 ADR-0001~0011·0013 확정 / ADR-0012 Proposed |
@@ -175,7 +175,7 @@ docs/
 
 ---
 
-최종 갱신: 2026-11-29 (죽음 0.2 / 정신력 → HP 시스템 개편 `DEATH-7` 구현·자동 검증 완료 반영 — EditMode 775/775 · 관련 PlayMode 94/94 통과.)
+최종 갱신: 2026-12-13 (퀵슬롯 2.0 개편·대걸레 삭제 반영). 이전: 2026-11-29 (죽음 0.2 / 정신력 → HP 시스템 개편 `DEATH-7` 구현·자동 검증 완료 반영 — EditMode 775/775 · 관련 PlayMode 94/94 통과.)
 
 이전 갱신: 2026-11-28 (죽음 시스템 기획서 0.2 반영 및 기존 정신력 → HP 개편 예고 — 문서만.)
 

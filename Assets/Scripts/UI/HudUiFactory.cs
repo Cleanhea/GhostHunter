@@ -568,6 +568,172 @@ namespace GhostHunter.UI
             return CreateSprite(width, height, name, pixels);
         }
 
+        /// <summary>
+        /// 라디얼 휠의 칸 하나 — 12시를 중심으로 한 둥근 모서리 부채꼴 고리. 스프라이트는 휠 전체(한 변 2×<paramref name="extent"/> px)를
+        /// 덮고, 칸 i 는 이 이미지를 -i×(360/N)° 회전해 놓는다. 이웃 칸과의 틈은 반지름 방향이 아니라 일정한 폭(<paramref name="gap"/>)이다.
+        /// </summary>
+        /// <param name="kind">0 = 채움(안→밖 은은한 밝기 그라디언트), 1 = 테두리(<paramref name="border"/> px), 2 = 바깥 발광.</param>
+        public Sprite CreateWheelWedgeSprite(int resolution, float extent, float innerRadius, float outerRadius,
+            int slotCount, float gap, float cornerRadius, int kind, float border, string name)
+        {
+            var pixels = new Color32[resolution * resolution];
+            float half = Mathf.PI / Mathf.Max(1, slotCount);
+            Vector2 rightNormal = new(Mathf.Cos(half), -Mathf.Sin(half));
+            Vector2 leftNormal = new(-Mathf.Cos(half), -Mathf.Sin(half));
+            float pxPerTexel = 2f * extent / resolution;
+            float c = Mathf.Max(0f, cornerRadius);
+            float aa = 0.6f;
+            float glowBlur = 14f;
+
+            for (int y = 0; y < resolution; y++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    Vector2 p = new((x + 0.5f) * pxPerTexel - extent, (y + 0.5f) * pxPerTexel - extent);
+                    float r = p.magnitude;
+                    // 모서리 반경만큼 줄인 도형의 거리 → 다시 c 만큼 부풀려 둥근 모서리를 만든다.
+                    float dOuter = r - (outerRadius - c);
+                    float dInner = innerRadius + c - r;
+                    float dRight = Vector2.Dot(p, rightNormal) + gap * 0.5f + c;
+                    float dLeft = Vector2.Dot(p, leftNormal) + gap * 0.5f + c;
+                    float ox = Mathf.Max(dOuter, 0f), oi = Mathf.Max(dInner, 0f);
+                    float orr = Mathf.Max(dRight, 0f), ol = Mathf.Max(dLeft, 0f);
+                    float outside = Mathf.Sqrt(ox * ox + oi * oi + orr * orr + ol * ol);
+                    float inside = Mathf.Min(Mathf.Max(Mathf.Max(dOuter, dInner), Mathf.Max(dRight, dLeft)), 0f);
+                    float sd = outside + inside - c;
+
+                    float alpha;
+                    float lum = 1f;
+                    switch (kind)
+                    {
+                        case 0:
+                            alpha = SmoothEdge(-sd, aa);
+                            float t = Mathf.InverseLerp(innerRadius, outerRadius, r);
+                            lum = Mathf.Lerp(0.78f, 1f, Mathf.SmoothStep(0f, 1f, t));
+                            break;
+                        case 1:
+                            alpha = Mathf.Clamp01(SmoothEdge(-sd, aa) - SmoothEdge(-(sd + border), aa));
+                            break;
+                        default:
+                            alpha = sd <= 0f ? 1f : Mathf.Exp(-Mathf.Pow(sd / glowBlur, 1.6f));
+                            float edgeFade = Mathf.Clamp01(Mathf.Min(Mathf.Min(x, resolution - 1 - x),
+                                Mathf.Min(y, resolution - 1 - y)) * 0.5f);
+                            alpha *= edgeFade;
+                            break;
+                    }
+                    if (alpha > 0.002f)
+                        pixels[y * resolution + x] = new Color(lum, lum, lum, alpha);
+                }
+            }
+            return CreateSprite(resolution, resolution, name, pixels);
+        }
+
+        /// <summary>점선 원 — 빈 칸 표시. <paramref name="dashes"/> 개의 점선이 둘레를 고르게 나눈다.</summary>
+        public Sprite CreateDashedRingSprite(int resolution, float radius, float thickness, int dashes, string name)
+        {
+            var pixels = new Color32[resolution * resolution];
+            float center = (resolution - 1) * 0.5f;
+            float period = 2f * Mathf.PI * radius / Mathf.Max(1, dashes);
+            float dash = period * 0.55f;
+            for (int y = 0; y < resolution; y++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ring = Mathf.Min(SmoothEdge(radius - d, 0.8f), SmoothEdge(d - (radius - thickness), 0.8f));
+                    if (ring <= 0.001f)
+                        continue;
+                    float arc = (Mathf.Atan2(dy, dx) + Mathf.PI) * radius;
+                    float m = Mathf.Repeat(arc, period);
+                    float edge = m < dash ? Mathf.Min(m, dash - m) : -Mathf.Min(m - dash, period - m);
+                    float alpha = ring * SmoothEdge(edge, 0.8f);
+                    if (alpha > 0.002f)
+                        pixels[y * resolution + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            return CreateSprite(resolution, resolution, name, pixels);
+        }
+
+        /// <summary>
+        /// 점선 둥근 사각 테두리 — 빈 슬롯 칸 표시. 늘이면 점선 간격이 일그러지므로 9-슬라이스 없이 실제 표시 크기(px)의
+        /// <paramref name="texelsPerPixel"/> 배 해상도로 만든다.
+        /// </summary>
+        public Sprite CreateDashedRoundedBorderSprite(float sizePx, float radiusPx, float thicknessPx, float periodPx,
+            int texelsPerPixel, string name)
+        {
+            int k = Mathf.Max(1, texelsPerPixel);
+            int size = Mathf.Max(8, Mathf.RoundToInt(sizePx * k));
+            var pixels = new Color32[size * size];
+            float half = sizePx * 0.5f;
+            Vector2 boxHalf = new(half - 1f, half - 1f);
+            float radius = Mathf.Min(radiusPx, half - 2f);
+            float dash = periodPx * 0.55f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new((x + 0.5f) / k - half, (y + 0.5f) / k - half);
+                    float sd = SdRoundedBox(p, boxHalf, radius);
+                    float band = Mathf.Min(SmoothEdge(-sd, 0.6f), SmoothEdge(sd + thicknessPx, 0.6f));
+                    if (band <= 0.001f)
+                        continue;
+                    // 가까운 변을 따라 잰 위치로 점선을 끊는다 — 변 가운데에서 대칭이 되도록 반 주기만큼 민다.
+                    float along = Mathf.Abs(p.x) < Mathf.Abs(p.y) ? p.x : p.y;
+                    float m = Mathf.Repeat(along + dash * 0.5f, periodPx);
+                    float edge = m < dash ? Mathf.Min(m, dash - m) : -Mathf.Min(m - dash, periodPx - m);
+                    float alpha = band * SmoothEdge(edge, 0.6f);
+                    if (alpha > 0.002f)
+                        pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            return CreateSprite(size, size, name, pixels, FilterMode.Bilinear, 100f * k);
+        }
+
+        /// <summary>화면 전체에 늘여 까는 타원 비네트 — 가운데 <paramref name="centerAlpha"/>, 가장자리 1.</summary>
+        public Sprite CreateRadialVignetteSprite(int resolution, float centerAlpha, string name)
+        {
+            var pixels = new Color32[resolution * resolution];
+            float center = (resolution - 1) * 0.5f;
+            for (int y = 0; y < resolution; y++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    float dx = (x - center) / center;
+                    float dy = (y - center) / center;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) / 1.4142f;
+                    float alpha = Mathf.Lerp(centerAlpha, 1f, Mathf.SmoothStep(0.05f, 0.95f, d));
+                    pixels[y * resolution + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            return CreateSprite(resolution, resolution, name, pixels);
+        }
+
+        /// <summary>가운데가 조금 밝은 원판 — 휠 가운데 정보 패널.</summary>
+        public Sprite CreateShadedDiscSprite(int resolution, string name)
+        {
+            var pixels = new Color32[resolution * resolution];
+            float center = (resolution - 1) * 0.5f;
+            float radius = center - 1f;
+            for (int y = 0; y < resolution; y++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = SmoothEdge(radius - d, 1.0f);
+                    if (alpha <= 0.001f)
+                        continue;
+                    // 위쪽이 살짝 밝은 유리판 — 틴트하면 은은한 입체감이 남는다.
+                    float lum = Mathf.Lerp(0.82f, 1f, Mathf.SmoothStep(-0.9f, 0.9f, dy / radius) * (1f - 0.35f * d / radius));
+                    pixels[y * resolution + x] = new Color(lum, lum, lum, alpha);
+                }
+            }
+            return CreateSprite(resolution, resolution, name, pixels);
+        }
+
         private Sprite CreateCircularSprite(int resolution, float radius, float innerRadius, string name)
         {
             var pixels = new Color32[resolution * resolution];

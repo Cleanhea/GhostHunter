@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Player.QuickSlotItemDefinition
   _id: baseball_bat
   _displayName: "\uC57C\uAD6C \uBC30\uD2B8"
-  _description: "\uC7A5\uCC29\uD55C \uB4A4 \uC88C\uD074\uB9AD\uC73C\uB85C \uD718\uB458\uB7EC
-    \uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uB97C \uD6E8\uC52C \uAC15\uD55C \uD798\uC73C\uB85C
-    \uB0A0\uB824 \uBCF4\uB0C5\uB2C8\uB2E4."
-  _icon: {fileID: 0}
+  _category: "\uADFC\uC811 \uC7A5\uBE44"
+  _description: "\uC88C\uD074\uB9AD\uC73C\uB85C \uD718\uB458\uB7EC \uB2E4\uB978 \uD50C\uB808\uC774\uC5B4\uB97C \uD6E8\uC52C \uAC15\uD55C \uD798\uC73C\uB85C \uB0A0\uB824 \uBCF4\uB0C5\uB2C8\uB2E4. \uADC0\uC2E0\uB3C4 \uB354 \uC624\uB798 \uAE30\uC808\uD569\uB2C8\uB2E4."
+  _useHint: "\uC88C\uD074\uB9AD \u00B7 \uAC15\uD0C0 \uC2A4\uC719"
+  _icon: {fileID: 21300000, guid: 575044ebda8b46cc8ba67989650e29b0, type: 3}
+  _isBareHands: 0
   _isMop: 0
   _isDriver: 0
   _isLighter: 0

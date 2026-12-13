@@ -1,6 +1,7 @@
 using GhostHunter.Core.Audio;
 using GhostHunter.Core.Voice;
 using GhostHunter.Core.Networking;
+using GhostHunter.Core.Player;
 using GhostHunter.Core.Scenes;
 using GhostHunter.Core.Settings;
 using GhostHunter.Core.Steam;
@@ -41,6 +42,9 @@ namespace GhostHunter.Systems.Installers
             Bind<ISceneFlow>(_sceneFlow);
             Bind<ISteamLobbyService>(_steamLobby);
             Bind<IConnectionService>(_connection);
+
+            // 퀵슬롯 칸 배치는 스테이지 씬마다 새로 생기는 HUD 너머로 유지한다(quick-slot.md §5).
+            Bind<IQuickSlotLayoutStore>(new QuickSlotLayoutStore());
 
             // 상점은 Steam 방·로컬 세션 모두에서 쓴다(stage-system.md §2.2). 세션과 같이 앱 수명 동안 산다.
             StageShopService shop = GetComponent<StageShopService>();

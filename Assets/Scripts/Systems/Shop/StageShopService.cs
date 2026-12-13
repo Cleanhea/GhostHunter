@@ -167,7 +167,8 @@ namespace GhostHunter.Systems.Shop
             if (!IsLocalHost)
                 return false;
             MemberGear gear = GetMemberGear(memberKey);
-            if (gear.DriverDurability == StageShopRules.Clamp(durability))
+            // 드라이버가 없으면 적을 내구도도 없다(2026-12-13 나무 드라이버 삭제) — 바꿀 것이 없으니 성공으로 본다.
+            if (!gear.HasDriver || gear.DriverDurability == StageShopRules.Clamp(durability))
                 return true;
             _localGear[memberKey] = gear.WithDurability(durability);
             LocalStateChanged();

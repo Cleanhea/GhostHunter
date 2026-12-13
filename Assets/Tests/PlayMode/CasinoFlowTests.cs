@@ -7,6 +7,7 @@ using GhostHunter.Core.Networking;
 using GhostHunter.Core.Scenes;
 using GhostHunter.Core.Steam;
 using GhostHunter.Gameplay.Casino;
+using GhostHunter.Gameplay.Interaction;
 using GhostHunter.Gameplay.Player;
 using GhostHunter.UI;
 using NUnit.Framework;
@@ -314,6 +315,179 @@ namespace GhostHunter.Tests.PlayMode
             yield return null;
 
             Assert.IsEmpty(_exceptions, "예외:\n" + string.Join("\n---\n", _exceptions));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator 슬롯머신과_블랙잭_착석_중_밀치기나_배트를_맞으면_자리에서_강제_이탈하며_날아간다()
+        {
+            yield return StartLocalHostInLobby();
+
+            CasinoLobbyManager manager = Object.FindFirstObjectByType<CasinoLobbyManager>();
+            CasinoHudController hud = Object.FindFirstObjectByType<CasinoHudController>();
+            IStageShopService shop = Services.Get<IStageShopService>();
+            ILocalPlayerContext localCtx = Services.Get<ILocalPlayerContext>();
+            yield return WaitUntil(() => shop.IsAvailable && manager != null && hud != null && localCtx.Input != null,
+                "카지노 매니저·HUD·입력 대기");
+
+            Assert.IsTrue(shop.TrySetBalanceForDebug(150));
+
+            NetworkObject victim = LocalPlayer();
+            Assert.IsNotNull(victim);
+            PlayerMotor victimMotor = victim.GetComponent<PlayerMotor>();
+            PlayerLook victimLook = victim.GetComponent<PlayerLook>();
+
+            // 가해자 플레이어 스폰(단일 호스트 테스트용).
+            GameObject playerPrefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
+            GameObject attackerGo = Object.Instantiate(playerPrefab, Vector3.zero, Quaternion.identity);
+            NetworkObject attacker = attackerGo.GetComponent<NetworkObject>();
+            LogAssert.ignoreFailingMessages = true;
+            attacker.Spawn(destroyWithScene: true);
+            LogAssert.ignoreFailingMessages = false;
+            yield return null;
+            yield return null;
+
+            PlayerShoveController attackerShove = attacker.GetComponent<PlayerShoveController>();
+            Camera attackerCam = attacker.GetComponentInChildren<Camera>(true);
+            Assert.IsNotNull(attackerShove);
+            Assert.IsNotNull(attackerCam);
+
+            // 1) 슬롯머신 착석·스핀 도중 등 뒤(기기 정면 방향)에서 맨손 밀치기 → 자리 강제 이탈 + 기기 바깥으로 튕겨남 + 미정산 배당 유지.
+            CasinoSlotMachine slot = manager.SlotMachines[0];
+            MovePlayerNear(victim, slot.transform.position + slot.transform.forward * 1.4f);
+            slot.RequestInteract();
+            yield return null;
+            Assert.IsTrue(manager.IsSeatedInWorld, "슬롯 착석 확인");
+            Assert.IsTrue(hud.IsSlotOpen, "슬롯 HUD 열림 확인");
+            Assert.IsTrue(victimMotor.MovementLocked);
+            Assert.IsTrue(victimLook.LookLocked);
+
+            int slotBet = manager.Settings.GetSlotBets(slot.Tier)[1];
+            int balanceBeforeSpin = shop.Balance;
+            manager.RequestSlotSpin(slotBet);
+            yield return null;
+            Assert.IsTrue(slot.IsSpinning, "스핀 시작 확인");
+            Assert.AreEqual(balanceBeforeSpin - slotBet, shop.Balance);
+
+            Vector3 slotSeatPos = victim.transform.position;
+            Vector3 intoSlotDir = -slot.transform.forward;
+            MovePlayerNear(attacker, slotSeatPos + slot.transform.forward * 1.15f);
+            AimCameraAt(attackerCam, slotSeatPos + Vector3.up * 0.72f);
+            Assert.IsTrue(attackerShove.TryFindTargetForTests(out ulong slotAimId, attackerShove.Settings.ShoveMaxDistance),
+                "슬롯 스툴에 앉은 동료의 등 뒤 조준선도 대상에 맞아야 한다");
+            Assert.AreEqual(victim.NetworkObjectId, slotAimId);
+
+            Assert.IsTrue(attackerShove.ServerTryShove(victim.NetworkObjectId, intoSlotDir),
+                "슬롯 착석 중인 동료 밀치기가 성공해야 한다");
+
+            Assert.IsFalse(manager.IsSeatedInWorld, "밀쳐진 즉시 슬롯 착석이 풀려야 한다");
+            Assert.IsNull(manager.ActiveSlot, "활성 슬롯 참조가 비워져야 한다");
+            Assert.IsFalse(hud.IsOpen, "카지노 HUD 가 즉시 닫혀야 한다");
+            Assert.IsFalse(victimMotor.MovementLocked, "이동 잠금이 즉시 풀려야 한다");
+            Assert.IsFalse(victimLook.LookLocked, "시점 잠금이 즉시 풀려야 한다");
+            Assert.AreEqual(CasinoSlotMachine.NoOccupant, slot.OccupantClientId, "서버 슬롯 점유가 즉시 해제돼야 한다");
+            Assert.IsFalse(localCtx.Input.IsGameplayInputLocked, "게임플레이 입력 잠금이 풀려야 한다");
+            Assert.IsTrue(victimLook.HasActiveCameraPunch, "피해자 1인칭 카메라 펀치가 재생돼야 한다");
+            Assert.IsTrue(victimMotor.HasActiveShoveRecoil, "피해자 3인칭 몸 반동이 재생돼야 한다");
+
+            float slotFlightEnd = Time.time + 0.45f;
+            while (Time.time < slotFlightEnd)
+                yield return null;
+
+            Vector3 slotDelta = victim.transform.position - slotSeatPos;
+            float slotFlatDist = new Vector2(slotDelta.x, slotDelta.z).magnitude;
+            Assert.Greater(slotFlatDist, 1.2f, $"슬롯 자리에서 충분히 튕겨 나가야 한다(이동={slotFlatDist:F2}m)");
+            Assert.Greater(Vector3.Dot(new Vector3(slotDelta.x, 0f, slotDelta.z).normalized, slot.transform.forward), 0.2f,
+                "기기 정면으로 때려도 기기에 박혀 멈추지 않고 바깥 통로 방향으로 튕겨 나와야 한다");
+
+            // 도중에 튕겨 나갔더라도 이미 돌린 슬롯 배당은 공동 자금에 누락 없이 정산돼야 한다.
+            yield return WaitUntil(() => manager.IsMachineReadyForSpin(slot), "강제 이탈 후 슬롯 배당 정산 대기", 10f);
+            Assert.AreEqual(balanceBeforeSpin - slotBet + slot.LastOutcome.Payout, shop.Balance,
+                "강제 이탈 뒤에도 진행 중이던 슬롯 배당은 정확히 정산돼야 한다");
+
+            // 2) 블랙잭 테이블 진행 중(PlayerTurn/배분 완료) 야구 배트 강타 → 의자 뒤 조준 통과 + 테이블 위로 멀리 날아감 + 테이블 소프트락 없음.
+            attackerShove.ServerGrantBat();
+            yield return null;
+
+            CasinoBlackjackTable table = manager.BlackjackTables[0];
+            MovePlayerNear(victim, table.transform.position + table.transform.forward * 1.4f);
+            table.RequestInteract();
+            yield return null;
+            Assert.IsTrue(hud.IsBlackjackOpen, "블랙잭 HUD 열림 확인");
+            Assert.AreEqual(0, table.FindSeatOf(manager.LocalClientId));
+
+            manager.RequestBjSetBet(10);
+            manager.RequestBjDeal();
+            yield return WaitUntil(() => table.Phase != BlackjackPhase.Dealing, "블랙잭 초기 배분 대기", 8f);
+            if (table.Phase == BlackjackPhase.Insurance)
+            {
+                manager.RequestBjInsurance(false);
+                yield return null;
+            }
+
+            // 쿨다운 확보.
+            float batReadyAt = Time.unscaledTime + attackerShove.Settings.BatShoveCooldown + 0.1f;
+            while (Time.unscaledTime < batReadyAt)
+                yield return null;
+
+            Vector3 bjSeatPos = victim.transform.position;
+            Vector3 behindChairOffset = (bjSeatPos - table.transform.position);
+            behindChairOffset.y = 0f;
+            Vector3 behindDir = behindChairOffset.normalized;
+            Vector3 towardTableDir = -behindDir;
+
+            MovePlayerNear(attacker, bjSeatPos + behindDir * 1.25f);
+            AimCameraAt(attackerCam, bjSeatPos + Vector3.up * 0.72f);
+            Assert.IsTrue(attackerShove.TryFindTargetForTests(out ulong bjAimId, attackerShove.Settings.BatShoveMaxDistance),
+                "블랙잭 의자(높이 1m) 뒤에서 몸통을 조준해도 착석한 동료가 맞아야 한다");
+            Assert.AreEqual(victim.NetworkObjectId, bjAimId);
+
+            Assert.IsTrue(attackerShove.ServerTryShove(victim.NetworkObjectId, towardTableDir),
+                "블랙잭 착석 중인 동료 야구 배트 강타가 성공해야 한다");
+
+            Assert.IsFalse(manager.IsSeatedInWorld, "배트 강타 즉시 블랙잭 착석이 풀려야 한다");
+            Assert.IsNull(manager.ActiveBlackjack);
+            Assert.IsFalse(hud.IsOpen);
+            Assert.IsFalse(victimMotor.MovementLocked);
+            Assert.IsFalse(victimLook.LookLocked);
+            Assert.AreEqual(-1, table.FindSeatOf(manager.LocalClientId), "서버 블랙잭 좌석이 즉시 비워져야 한다");
+            Assert.AreEqual(BlackjackPhase.Betting, table.Phase, "혼자 앉아 있던 테이블은 소프트락 없이 베팅 대기 상태로 복귀해야 한다");
+
+            float batFlightEnd = Time.time + 0.45f;
+            while (Time.time < batFlightEnd)
+                yield return null;
+
+            Vector3 bjDelta = victim.transform.position - bjSeatPos;
+            float bjFlatDist = new Vector2(bjDelta.x, bjDelta.z).magnitude;
+            Assert.Greater(bjFlatDist, 3.0f, $"야구 배트로 치면 의자·테이블을 넘어 멀리 날아가야 한다(이동={bjFlatDist:F2}m)");
+
+            // 3) 카지노 미착석 상태의 일반 MovementLocked(굴착 등)는 여전히 넉백을 무시해야 한다.
+            victimMotor.Teleport(new Vector3(0f, 0.05f, -3.5f), Quaternion.identity);
+            Vector3 lockedStart = victim.transform.position;
+            victimMotor.MovementLocked = true;
+            try
+            {
+                victimMotor.ServerKnockback(new Vector3(14f, 4f, 0f));
+                float lockCheckEnd = Time.time + 0.25f;
+                while (Time.time < lockCheckEnd)
+                    yield return null;
+
+                Assert.IsTrue(victimMotor.MovementLocked, "비카지노 이동 잠금은 넉백으로 풀리지 않는다");
+                Assert.Less(Vector3.Distance(lockedStart, victim.transform.position), 0.05f,
+                    "비카지노 MovementLocked 상태에서는 넉백 이동이 무시돼야 한다");
+            }
+            finally
+            {
+                victimMotor.MovementLocked = false;
+            }
+
+            Assert.IsEmpty(_exceptions, "예외:\n" + string.Join("\n---\n", _exceptions));
+        }
+
+        private static void AimCameraAt(Camera cam, Vector3 worldTarget)
+        {
+            Vector3 dir = worldTarget - cam.transform.position;
+            if (dir.sqrMagnitude > 1e-6f)
+                cam.transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
         }
 
         private static void CaptureFrame(Camera cam, Canvas overlay, int width, int height, string dir, string fileName)

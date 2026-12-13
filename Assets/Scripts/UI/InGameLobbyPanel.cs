@@ -205,7 +205,7 @@ namespace GhostHunter.UI
                 int cost = StageShopRules.RepairCost(gear.DriverDurability);
                 GUI.enabled = CanShopNow && StageShopRules.CanRepair(_shop.CanManage, _sceneFlow.Current,
                     _sceneFlow.IsLoading, _shop.Balance, gear);
-                string repairLabel = !StageShopRules.IsRepairable(gear) ? "수리 (철제만)"
+                string repairLabel = !StageShopRules.IsRepairable(gear) ? "수리 (드라이버 없음)"
                     : cost == 0 ? "수리 불필요" : $"수리 ${cost}";
                 if (GUILayout.Button(repairLabel, GUILayout.Width(120f)) && !_shop.TryRepairDriver(member.Key))
                     _status = "수리하지 못했습니다(잔액 부족 또는 전환 중).";
@@ -255,8 +255,8 @@ namespace GhostHunter.UI
 
         private static string GearSummary(MemberGear gear)
         {
-            string driver = gear.Driver == DriverTier.Iron ? "철제" : "나무";
-            return $"드라이버({driver}) {gear.DriverDurability}% · 라이터 {(gear.HasLighter ? "있음" : "없음")} · 촛불 {gear.Candles}개 · 배트 {(gear.HasBat ? "보유" : "없음")}";
+            string driver = gear.HasDriver ? $"철제 {gear.DriverDurability}%" : "없음";
+            return $"드라이버 {driver} · 라이터 {(gear.HasLighter ? "있음" : "없음")} · 촛불 {gear.Candles}개 · 배트 {(gear.HasBat ? "보유" : "없음")}";
         }
     }
 }

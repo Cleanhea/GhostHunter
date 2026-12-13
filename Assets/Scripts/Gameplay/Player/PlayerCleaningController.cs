@@ -209,12 +209,17 @@ namespace GhostHunter.Gameplay.Player
         private bool CanUseOnServer() => (_sanity == null || _sanity.HasSanity)
             && (_mouth == null || !_mouth.IsDragging) && (_burrow == null || !_burrow.IsBurrowed);
 
-        /// <summary>라이터·야구 배트는 상점에서 산 사람만 고른다. 나머지 슬롯은 모두 기본 지급이다.</summary>
+        /// <summary>
+        /// 이 항목을 가졌는가. 맨손만 늘 있고, 드라이버·라이터·야구 배트는 드릴카 선반에서 꺼낸 사람만 갖는다
+        /// (2026-12-13 시작 지급 삭제). 퀵슬롯 칸 채우기와 장착 검증(서버 포함)이 함께 쓴다.
+        /// </summary>
         public bool IsSlotOwned(int index)
         {
             QuickSlotItemDefinition item = _loadout != null ? _loadout.GetSlot(index) : null;
-            if (item == null)
+            if (item == null || item.IsBareHands)
                 return true;
+            if (item.IsDriver)
+                return _driver != null && _driver.HasDriver;
             if (item.IsLighter)
                 return _lighter != null && _lighter.IsOwned;
             if (item.IsBat)

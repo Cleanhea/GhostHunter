@@ -126,11 +126,11 @@ ADR-0010(서버 권위 가구 물리) 예외에 해당하지 않는다. 서버�
 | 연료 규칙 | `HeadlampBattery` 재사용 | 켜져 있을 때 소모·드릴카 충전·0이면 꺼짐이 배터리와 같다. 깜빡임은 쓰지 않는다 |
 | `LighterSettings` | `Assets/Settings/Gameplay/LighterSettings_Default.asset` | 연료·불빛·흔들림·재질·효과음 [TEMP] |
 | `LighterFuelHud` | `Assets/Scripts/UI/LighterFuelHud.cs` | Player 프리팹. 헤드라이트 충전 칸(2) 아래 칸(3)에 "라이터 nn%" |
-| 퀵슬롯 아이템 | `QuickSlotItem_Lighter.asset` (`IsLighter`) | `QuickSlotLoadout_Default` 3번(빈 칸이던 자리) |
+| 퀵슬롯 아이템 | `QuickSlotItem_Lighter.asset` (`IsLighter`) | `QuickSlotLoadout_Default` 카탈로그 2번. 화면 칸은 플레이어가 정한다(quick-slot.md §3) |
 | 불꽃 재질 | `Assets/Materials/M_LighterFlame.mat` (URP Unlit 주황) | 몸체는 `Map_Trim` |
 
 - **켜짐 = 들고 있음.** 입력 액션이 없다. 소유자가 매 프레임 `PlayerCleaningController.EquippedSlot`(서버가 확인해 돌려준 퀵슬롯 장착 —
-  대걸레 컨트롤러가 모든 슬롯의 장착을 맞춘다)의 아이템이 `IsLighter` 인지 보고, `생존 && 은신 위치 아님`이면 붙인다.
+  청소 컨트롤러가 모든 카탈로그 항목의 장착을 서버와 맞춘다)의 아이템이 `IsLighter` 인지 보고, `생존 && 은신 위치 아님`이면 붙인다.
   연료가 0이면 붙지 않고, 든 채로 드릴카에서 연료가 차면 다시 붙는다.
 - **판정 연결** — `SanityNetworkState.IsBurrowed` 가 `… && !라이터 켜짐`으로 바뀌었다(`PlayerLighter` 를 `GetComponent` 로 찾는다, 없으면 헤드라이트만 본다).
   헤드라이트 어둠 판정은 2026-10-29 삭제됐다.

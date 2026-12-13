@@ -1,14 +1,19 @@
 namespace GhostHunter.Core.Steam
 {
+    /// <summary>
+    /// 드라이버 보유 단계. 값은 로비 데이터에 쓰이므로 바꾸지 않는다. 0 은 예전 나무 드라이버 자리였다 —
+    /// 2026-12-13 사용자 결정으로 나무 드라이버 시작 지급을 없애 "없음"이 됐다(드라이버는 드릴카 선반의 철제만).
+    /// </summary>
     public enum DriverTier
     {
-        Wood = 0,
+        None = 0,
         Iron = 1,
     }
 
     /// <summary>
     /// 플레이어 한 명의 장비 — 판 사이에 유지된다(2026-09-29 사용자 확정: 드라이버는 플레이어별).
-    /// 방장이 Steam 로비 데이터에 "등급,내구도,라이터,촛불,배트" 로 적는다. 기록이 없으면 시작 지급(나무 드라이버 100, 라이터·촛불·배트 없음).
+    /// 방장이 Steam 로비 데이터에 "등급,내구도,라이터,촛불,배트" 로 적는다. 기록이 없으면 빈손으로 시작한다
+    /// (드라이버·라이터·촛불·배트 없음 — 2026-12-13 대걸레·나무 드라이버 시작 지급 삭제, 사용자 결정).
     /// 철제 드라이버·라이터·촛불·야구 배트는 드릴카 선반(<see cref="ShelfStock"/>)에서 꺼낸 사람이 갖는다(2026-11-09, 2026-12-11).
     /// </summary>
     public readonly struct MemberGear
@@ -26,14 +31,18 @@ namespace GhostHunter.Core.Steam
         public MemberGear(DriverTier driver, int driverDurability, bool hasLighter, int candles = 0, bool hasBat = false)
         {
             Driver = driver;
-            DriverDurability = StageShopRules.Clamp(driverDurability);
+            // 드라이버가 없으면 내구도도 없다 — 선반에서 철제를 꺼내면 최대 내구도로 생긴다.
+            DriverDurability = driver == DriverTier.None ? 0 : StageShopRules.Clamp(driverDurability);
             HasLighter = hasLighter;
             Candles = candles < 0 ? 0 : candles;
             HasBat = hasBat;
         }
 
-        /// <summary>시작 지급 — 나무 드라이버(내구도 최대), 라이터·촛불·배트 없음.</summary>
-        public static MemberGear Starting => new(DriverTier.Wood, StageShopRules.MaxDriverDurability, false);
+        /// <summary>시작 장비 — 아무것도 없다(맨손). 드라이버·라이터·촛불·배트는 드릴카 선반에서 꺼내야 생긴다.</summary>
+        public static MemberGear Starting => new(DriverTier.None, 0, false);
+
+        /// <summary>드라이버를 가졌는가 — 퀵슬롯에 드라이버 칸이 생기는 조건이다.</summary>
+        public bool HasDriver => Driver != DriverTier.None;
 
         public MemberGear WithDurability(int durability) => new(Driver, durability, HasLighter, Candles, HasBat);
 

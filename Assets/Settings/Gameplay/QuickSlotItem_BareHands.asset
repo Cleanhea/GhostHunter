@@ -10,12 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb5f4c1f942a737409329cf4e5856334, type: 3}
-  m_Name: QuickSlotItem_Placeholder2
+  m_Name: QuickSlotItem_BareHands
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Player.QuickSlotItemDefinition
-  _id: id2
+  _id: bare_hands
   _displayName: "\uB9E8\uC190"
-  _description: "\uB300\uAC78\uB808\uB97C \uB0B4\uB824\uB193\uACE0 \uAC00\uAD6C\uB97C
-    \uC7A1\uC2B5\uB2C8\uB2E4."
-  _icon: {fileID: 0}
+  _category: "\uAE30\uBCF8"
+  _description: "\uC544\uBB34\uAC83\uB3C4 \uB4E4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uAC00\uAD6C\uC640 \uC7AC\uBB3C\uC740 F \uB85C \uBB3C\uACE0 R \uB85C \uBC49\uC2B5\uB2C8\uB2E4."
+  _useHint: "\uC88C\uD074\uB9AD \u00B7 \uBC00\uCE58\uAE30"
+  _icon: {fileID: 21300000, guid: dc99c818bab64b20ab333951893bd68e, type: 3}
+  _isBareHands: 1
   _isMop: 0
+  _isDriver: 0
+  _isLighter: 0
+  _isBat: 0
   _placeholderColor: {r: 0.23529412, g: 0.54901963, b: 0.8627451, a: 1}

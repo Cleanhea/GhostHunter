@@ -80,7 +80,24 @@ namespace GhostHunter.Tests.PlayMode
 
             Canvas wheel = Build<QuickSlotWheelUi>(CreateSettings<QuickSlotUiSettings>());
             Assert.AreEqual(150, wheel.sortingOrder);
-            Assert.AreEqual(Image.Type.Simple, wheel.transform.Find("Wheel/RingContainer/Ring").GetComponent<Image>().type);
+            // 휠: 맨손 + 아이템 5칸 = 부채꼴 6개. 도형만 회전하고 아이콘은 똑바로 선다.
+            for (int i = 0; i < 6; i++)
+            {
+                Transform wedge = wheel.transform.Find($"Wheel/Content/Wedge_{i}");
+                Assert.IsNotNull(wedge, $"휠 칸 {i} 가 없다");
+                Assert.AreEqual(Image.Type.Simple, wedge.Find("Shape/Fill").GetComponent<Image>().type);
+                Assert.AreEqual(0f, Mathf.DeltaAngle(-i * 60f, wedge.Find("Shape").localEulerAngles.z), 0.01f,
+                    $"칸 {i} 도형은 12시에서 시계 방향 {i * 60}°");
+                Assert.AreEqual(Quaternion.identity, wedge.Find("IconRoot").localRotation);
+            }
+            Assert.IsNull(wheel.transform.Find("Wheel/Content/Wedge_6"));
+            // 상시 슬롯바는 없다(2026-12-13 사용자 요청) — 휠이 닫혀 있으면 화면에 퀵슬롯이 떠 있지 않다.
+            Assert.IsNull(wheel.transform.Find("Hotbar"), "하단 상시 슬롯바는 뺐다");
+            Assert.IsFalse(wheel.transform.Find("Wheel").gameObject.activeSelf, "휠은 Tab 을 누르기 전에는 닫혀 있다");
+            var toast = (RectTransform)wheel.transform.Find("PickupToast");
+            Assert.IsNotNull(toast, "획득 알림 카드");
+            Assert.IsFalse(toast.gameObject.activeSelf, "획득 알림은 새 장비를 얻었을 때만 뜬다");
+            Assert.AreEqual(new Vector2(1f, 0f), toast.anchorMin);
         }
 
         [UnityTest]

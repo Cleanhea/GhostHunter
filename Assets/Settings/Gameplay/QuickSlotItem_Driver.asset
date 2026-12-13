@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: QuickSlotItem_Driver
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Player.QuickSlotItemDefinition
   _id: furniture_driver
-  _displayName: "\uAC00\uAD6C\uC6A9 \uBA40\uD2F0 \uB4DC\uB77C\uC774\uBC84"
-  _description: "\uC7A5\uCC29\uD55C \uB4A4 \uBD84\uD574 \uAC00\uB2A5\uD55C \uAC00\uAD6C\uC5D0
-    \uC6B0\uD074\uB9AD\uC744 \uB204\uB974\uACE0 \uC788\uC73C\uBA74 \uBD84\uD574,
-    \uC870\uB9BD \uC601\uC5ED\uC758 \uCD08\uB85D \uC2E4\uB8E8\uC5E3\uC5D0 \uC6B0\uD074\uB9AD\uC744
-    \uB204\uB974\uACE0 \uC788\uC73C\uBA74 \uC870\uB9BD\uD569\uB2C8\uB2E4. \uB5BC\uBA74
-    \uC911\uB2E8\uB429\uB2C8\uB2E4."
-  _icon: {fileID: 0}
+  _displayName: "\uBA40\uD2F0 \uB4DC\uB77C\uC774\uBC84"
+  _category: "\uB3C4\uAD6C"
+  _description: "\uBD84\uD574 \uAC00\uB2A5\uD55C \uAC00\uAD6C\uC5D0 \uC6B0\uD074\uB9AD\uC744 \uB204\uB974\uACE0 \uC788\uC73C\uBA74 \uBD84\uD574, \uC870\uB9BD \uC601\uC5ED\uC758 \uC7AC\uB8CC\uC5D0 \uC6B0\uD074\uB9AD\uC744 \uB204\uB974\uACE0 \uC788\uC73C\uBA74 \uC870\uB9BD\uD569\uB2C8\uB2E4. \uB5BC\uBA74 \uC911\uB2E8\uB429\uB2C8\uB2E4."
+  _useHint: "\uC6B0\uD074\uB9AD \uC720\uC9C0 \u00B7 \uBD84\uD574/\uC870\uB9BD"
+  _icon: {fileID: 21300000, guid: 596eb56797a24cf2a61b4ad0cedf0b20, type: 3}
+  _isBareHands: 0
   _isMop: 0
   _isDriver: 1
+  _isLighter: 0
+  _isBat: 0
   _placeholderColor: {r: 0.85, g: 0.65, b: 0.2, a: 1}

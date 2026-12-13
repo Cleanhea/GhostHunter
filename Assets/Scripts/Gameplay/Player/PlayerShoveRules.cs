@@ -21,6 +21,42 @@ namespace GhostHunter.Gameplay.Player
             return flat.sqrMagnitude < 1e-6f ? Vector3.zero : flat.normalized;
         }
 
+        /// <summary>
+        /// 슬롯머신 등 벽면 기기 앞에 앉은 플레이어를 뒤에서 기기 쪽으로 밀쳤을 때
+        /// 기기 앞면에 막혀 제자리에 멈추지 않도록 기기 바깥(<paramref name="openDirection"/>) 쪽으로
+        /// 반사·비켜 튕겨 나가는 수평 방향을 계산한다.
+        /// 이미 기기 바깥·옆쪽으로 밀친 경우(<c>dot &gt;= -0.25</c>)는 원래 방향을 그대로 유지한다.
+        /// </summary>
+        public static Vector3 DeflectFromFrontBlocker(Vector3 flatDirection, Vector3 openDirection)
+        {
+            Vector3 dir = new(flatDirection.x, 0f, flatDirection.z);
+            if (dir.sqrMagnitude < 1e-6f)
+                return Vector3.zero;
+            dir.Normalize();
+
+            Vector3 open = new(openDirection.x, 0f, openDirection.z);
+            if (open.sqrMagnitude < 1e-6f)
+                return dir;
+            open.Normalize();
+
+            float dot = Vector3.Dot(dir, open);
+            if (dot >= -0.25f)
+                return dir;
+
+            // 기기 앞면 법선(open) 기준으로 반사해 바깥 통로로 튕겨 보낸다.
+            // 정면 직각(측면 성분 거의 0)으로 때렸으면 가해자와 정면으로 겹치지 않게 측면 성분을 섞는다.
+            Vector3 lateral = dir - open * dot;
+            if (lateral.sqrMagnitude < 0.04f)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, open).normalized;
+                return (open * 0.78f + side * 0.62f).normalized;
+            }
+
+            Vector3 reflected = Vector3.Reflect(dir, open);
+            reflected.y = 0f;
+            return reflected.sqrMagnitude < 1e-6f ? open : reflected.normalized;
+        }
+
         /// <summary>대상이 받는 속도: 수평 <c>direction × maxSpeed × ratio</c> + 위 <c>upwardSpeed × ratio</c>.</summary>
         public static Vector3 KnockbackVelocity(Vector3 direction, float forceRatio, float maxSpeed, float upwardSpeed)
         {

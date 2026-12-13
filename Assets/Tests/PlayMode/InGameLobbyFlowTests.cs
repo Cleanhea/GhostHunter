@@ -316,7 +316,7 @@ namespace GhostHunter.Tests.PlayMode
             {
                 Assert.IsFalse(shop.TryPurchase(ShopItem.None));
                 Assert.IsFalse(shop.TryPurchase((ShopItem)999));
-                Assert.IsFalse(shop.TryRepairDriver(me), "나무 드라이버 수리 거절");
+                Assert.IsFalse(shop.TryRepairDriver(me), "드라이버가 없으면 수리 거절");
                 Assert.IsFalse(shop.TryTakeShelfItem(me, ShopItem.IronLighter), "빈 선반에서는 꺼내지 못한다");
                 Assert.IsFalse(shop.TryConsumeCandle(me), "촛불이 없으면 쓰지 못한다");
                 Assert.AreEqual(100, shop.Balance);
@@ -324,19 +324,20 @@ namespace GhostHunter.Tests.PlayMode
                 Assert.AreEqual(MemberGear.Starting, shop.GetMemberGear(me));
                 Assert.AreEqual(0, changes, "거절된 거래는 변경 알림을 내지 않는다");
 
-                Assert.IsTrue(shop.TrySaveDriverDurability(me, 73));
+                Assert.IsTrue(shop.TrySaveDriverDurability(me, 73), "드라이버가 없으면 적을 내구도가 없다 — 바꾸지 않고 성공");
+                Assert.AreEqual(0, changes, "드라이버 없이 내구도를 적어도 변경 알림을 내지 않는다");
                 Assert.IsTrue(shop.TryPurchase(ShopItem.IronLighter));
                 Assert.IsTrue(shop.TryPurchase(ShopItem.IronDriver));
                 Assert.IsTrue(shop.TryPurchase(ShopItem.CandleSet));
                 Assert.IsTrue(shop.TryPurchase(ShopItem.CandleSet));
                 Assert.AreEqual(5, shop.Balance);
                 Assert.AreEqual(new ShelfStock(1, 1, 2), shop.Shelf);
-                Assert.AreEqual(new MemberGear(DriverTier.Wood, 73, false), shop.GetMemberGear(me),
-                    "사기만 해서는 장비가 바뀌지 않는다");
+                Assert.AreEqual(MemberGear.Starting, shop.GetMemberGear(me),
+                    "사기만 해서는 장비가 바뀌지 않는다 — 시작은 맨손(드라이버 없음)");
 
                 Assert.IsFalse(shop.TryTakeShelfItem(ulong.MaxValue, ShopItem.IronLighter), "참가자가 아니면 꺼내지 못한다");
                 Assert.IsTrue(shop.TryTakeShelfItem(me, ShopItem.IronLighter));
-                Assert.AreEqual(73, shop.GetMemberGear(me).DriverDurability, "라이터는 드라이버 내구도를 보존");
+                Assert.IsFalse(shop.GetMemberGear(me).HasDriver, "라이터를 꺼내도 드라이버는 생기지 않는다");
                 Assert.IsTrue(shop.TryTakeShelfItem(me, ShopItem.IronDriver));
                 Assert.AreEqual(new MemberGear(DriverTier.Iron, 100, true), shop.GetMemberGear(me),
                     "드라이버 교체는 기존 라이터를 보존");
@@ -785,11 +786,13 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsTrue(chairGrab.HasBeenCarried);
             yield return new WaitForSeconds(.3f);
             var hud = Object.FindFirstObjectByType<GhostHunter.UI.TutorialHud>();
-            // 처음엔 가운데에 기본 조작 카드가 뜬다. 닫으면 지금 단계(청소) 카드가 뜬다.
+            // 처음엔 가운데에 기본 조작 카드가 뜬다. 닫으면 지금 단계(반출) 카드가 뜬다 — 대걸레가 퀵슬롯에서 빠져(2026-12-13)
+            // 청소 단계는 안내하지 않는다.
             Assert.IsTrue(Array.Exists(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), text => text.text.Contains("기본 조작")));
             hud.Dismiss();
             yield return null;
-            Assert.IsTrue(Array.Exists(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), text => text.text.Contains("얼룩 청소")));
+            Assert.IsTrue(Array.Exists(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), text => text.text.Contains("가구 반출")));
+            Assert.IsFalse(Array.Exists(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), text => text.text.Contains("얼룩 청소")));
 
             // 실제 서버 기록을 닦기/반출로 갱신하고 HUD가 같은 기준을 읽는지 확인한다.
             foreach (CleaningStain stain in cleaning.Stains)
@@ -813,7 +816,7 @@ namespace GhostHunter.Tests.PlayMode
             Assert.AreEqual(deliverableCount, cleaning.TaskProgress.DeliveredFurniture);
             Assert.AreEqual(deliverableCount, cleaning.TaskProgress.TotalFurniture);
             Assert.IsTrue(Array.Exists(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), text => text.text.Contains("목표 완료")),
-                "청소 카드를 닫지 않았어도 팀이 다음 단계로 가면 새 카드로 바뀐다");
+                "반출 카드를 닫지 않았어도 팀이 다음 단계로 가면 새 카드로 바뀐다");
             Assert.IsEmpty(_exceptions);
         }
 
@@ -872,7 +875,7 @@ namespace GhostHunter.Tests.PlayMode
             var shelf = Object.FindFirstObjectByType<GhostHunter.Gameplay.Map.DrillCarItemShelf>();
             Assert.IsNotNull(shelf);
             Assert.IsTrue(shelf.FoundShelfSurface, "드릴카 선반 앵커 아래에서 선반 면을 찾지 못했다");
-            // 드릴카 선반은 칸 윗면이 다섯 개(2026-12-11 1.6배 — 땅에서 약 3.28·2.59·1.82·1.06·0.29m) — 높이로 가운데 칸에 올린다.
+            // 드릴카 선반은 플레이어 크기 3단(2026-12-13 — 실내 바닥에서 0.30·0.80·1.30m) — 높이로 가운데 칸(0.80m)에 올린다.
             IReadOnlyList<float> tiers = shelf.TierHeights;
             Assert.GreaterOrEqual(tiers.Count, 3, "선반 칸을 여러 개 찾아야 한다");
             Assert.AreEqual(tiers[(tiers.Count - 1) / 2], shelf.StackBaseHeight, 0.001f, "높이로 가운데 칸에 쌓는다");
@@ -902,8 +905,8 @@ namespace GhostHunter.Tests.PlayMode
             Object.FindObjectsByType<GhostHunter.Gameplay.Map.DrillCarShelfItem>(FindObjectsSortMode.None).Length;
 
         /// <summary>
-        /// 플레이어를 선반 앞 바닥에 세우고, 선반 상자에서 E 를 누른 것처럼 소유자 RPC 로 <paramref name="item"/> 을 꺼낸다
-        /// (서버의 생존·거리·재고 검사를 그대로 거친다). 2026-12-11 선반은 드릴카 밖 왼쪽 짐칸이라 바깥쪽(차에서 먼 쪽)에 선다.
+        /// 플레이어를 드릴카 실내 선반 앞 바닥에 세우고, 선반 상자에서 E 를 누른 것처럼 소유자 RPC 로 <paramref name="item"/> 을 꺼낸다
+        /// (서버의 생존·드릴카 안·거리·재고 검사를 그대로 거친다). 2026-12-13 선반이 드릴카 실내 왼쪽(-X) 벽으로 복원돼 안쪽(+X) 통로에 선다.
         /// </summary>
         private static IEnumerator TakeFromShelf(NetworkObject player, ShopItem item)
         {
@@ -912,18 +915,16 @@ namespace GhostHunter.Tests.PlayMode
             Assert.IsNotNull(shelf, "스테이지에 드릴카 선반이 있다");
             Assert.IsNotNull(zone);
 
-            Vector3 toCenter = zone.transform.position - shelf.Anchor;
-            toCenter.y = 0f;
-            Vector3 stand = shelf.Anchor - toCenter.normalized * 1.2f;
+            Vector3 stand = shelf.Anchor + zone.transform.right * 1.1f;
             int mask = GameLayers.Player >= 0 ? ~(1 << GameLayers.Player) : ~0;
-            stand.y = Physics.Raycast(stand, Vector3.down, out RaycastHit floor, 3f, mask, QueryTriggerInteraction.Ignore)
+            stand.y = Physics.Raycast(stand, Vector3.down, out RaycastHit floor, 4f, mask, QueryTriggerInteraction.Ignore)
                 ? floor.point.y + 0.05f
-                : shelf.Anchor.y - 1.1f;
+                : shelf.Anchor.y - 1.7f;
             player.GetComponent<GhostHunter.Gameplay.Player.PlayerMotor>().Teleport(stand, player.transform.rotation);
             for (int i = 0; i < 5; i++)
                 yield return null;
-            Assert.IsFalse(DrillCarSafeZone.Contains(player.transform.position),
-                $"선반 앞({player.transform.position})은 드릴카 밖 짐칸 앞이다");
+            Assert.IsTrue(DrillCarSafeZone.Contains(player.transform.position),
+                $"선반 앞({player.transform.position})이 드릴카 실내 안전 구역 안이어야 한다");
             Assert.LessOrEqual(Vector3.Distance(player.transform.position, shelf.Anchor),
                 GhostHunter.Gameplay.Map.DrillCarItemShelf.InteractDistance, "선반에 손이 닿는 거리");
 

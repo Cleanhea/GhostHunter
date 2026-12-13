@@ -12,7 +12,7 @@ namespace GhostHunter.UI
     /// 둥근 금테 박스를 전부 제거하고, 큰 숫자 위계(48px 점수 · 좌측 직선 강조바 · 무테두리 대형 승패 타이포)로
     /// 3D 테이블 진행 상황을 0.1초 만에 판독할 수 있게 한다.
     /// </summary>
-    internal sealed class CasinoWorldDisplays : IDisposable
+    internal sealed partial class CasinoWorldDisplays : IDisposable
     {
         private sealed class SlotWorldView
         {
@@ -54,6 +54,8 @@ namespace GhostHunter.UI
 
             for (int i = 0; i < manager.BlackjackTables.Count; i++)
                 _bjViews.Add(BuildBlackjackView(manager.BlackjackTables[i]));
+
+            BuildRouletteAndRaceViews();
         }
 
         public void Tick()
@@ -66,6 +68,8 @@ namespace GhostHunter.UI
 
             for (int i = 0; i < _bjViews.Count; i++)
                 UpdateBlackjackView(_bjViews[i]);
+
+            TickRouletteAndRaceViews();
         }
 
         public void Dispose()
@@ -77,6 +81,8 @@ namespace GhostHunter.UI
             for (int i = 0; i < _bjViews.Count; i++)
                 DestroyObj(_bjViews[i].Root);
             _bjViews.Clear();
+
+            DisposeRouletteAndRaceViews();
         }
 
         // ───────────────────────── 3D 슬롯머신 LED + 데크 라벨 ─────────────────────────

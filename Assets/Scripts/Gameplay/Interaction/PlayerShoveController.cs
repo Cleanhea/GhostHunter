@@ -62,6 +62,17 @@ namespace GhostHunter.Gameplay.Interaction
         /// <summary>로컬 소유 플레이어가 밀치거나 밀쳐졌을 때 발생한다(UI 피드백 구독용).</summary>
         public static event Action<ShoveFeedbackEvent> LocalShoveFeedback;
 
+        /// <summary>
+        /// 서버가 플레이어 넉백을 보내기 직전 카지노 착석 강제 이탈·방향 보정을 수행할 때 쓰는 훅.
+        /// </summary>
+        public delegate void ServerPlayerKnockbackHandler(
+            ulong targetClientId,
+            ref Vector3 direction,
+            ref bool ejectedFromSeat);
+
+        /// <summary>서버에서 플레이어 밀치기·배트 타격이 확정된 직후 넉백 전송 전에 발생한다.</summary>
+        public static event ServerPlayerKnockbackHandler ServerBeforePlayerKnockback;
+
         [SerializeField] private PlayerInputReader _input;
         [SerializeField] private Camera _camera;
         [SerializeField] private MouthCarrySettings _settings;
@@ -76,7 +87,7 @@ namespace GhostHunter.Gameplay.Interaction
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
-        private readonly RaycastHit[] _hits = new RaycastHit[8];
+        private readonly RaycastHit[] _hits = new RaycastHit[16];
         private SanityNetworkState _sanity;
         private PlayerCleaningController _cleaning;
         private PlayerFurnitureDriverController _driver;
@@ -112,6 +123,7 @@ namespace GhostHunter.Gameplay.Interaction
         private static void ResetStatics()
         {
             LocalShoveFeedback = null;
+            ServerBeforePlayerKnockback = null;
         }
 
         private void Awake()
@@ -259,8 +271,13 @@ namespace GhostHunter.Gameplay.Interaction
         private bool BlockedByEquipment =>
             (_cleaning != null && _cleaning.IsMopEquipped) || (_driver != null && _driver.IsDriverEquipped);
 
+        /// <summary>테스트용 — 현재 카메라 조준선에서 밀칠 수 있는 대상을 찾는다.</summary>
+        internal bool TryFindTargetForTests(out ulong targetId, float reach) => TryFindTarget(out targetId, reach);
+
         /// <summary>
         /// 조준선에서 가장 가까운 것이 사거리 안의 살아 있는 다른 플레이어, 보이는 귀신, 바닥에 놓인 가구일 때만 대상이 된다.
+        /// 의자·스툴처럼 작은 착석 가구 안에 플레이어가 앉아 있으면 등 뒤 조준선이 의자를 먼저 스쳐도
+        /// 그 의자와 경계가 겹친 착석 플레이어를 맞힐 수 있게 허용한다.
         /// </summary>
         private bool TryFindTarget(out ulong targetId, float reach)
         {
@@ -281,10 +298,53 @@ namespace GhostHunter.Gameplay.Interaction
                 return false;
 
             NetworkObject owner = _hits[nearest].collider.GetComponentInParent<NetworkObject>();
-            if (owner == null || owner == NetworkObject || !IsShoveable(owner))
+            if (owner != null && owner != NetworkObject && IsShoveable(owner))
+            {
+                targetId = owner.NetworkObjectId;
+                return true;
+            }
+
+            Collider blocker = _hits[nearest].collider;
+            if (IsSmallSeatProp(blocker))
+            {
+                float maxSeatedDist = _hits[nearest].distance + 0.75f;
+                float bestDist = float.PositiveInfinity;
+                NetworkObject seatedPlayer = null;
+                for (int i = 0; i < count; i++)
+                {
+                    if (i == nearest || _hits[i].collider.transform.IsChildOf(transform)
+                        || _hits[i].distance > maxSeatedDist)
+                        continue;
+
+                    NetworkObject candidate = _hits[i].collider.GetComponentInParent<NetworkObject>();
+                    if (candidate == null || candidate == NetworkObject
+                        || !candidate.TryGetComponent(out PlayerMotor _)
+                        || !IsShoveable(candidate))
+                        continue;
+
+                    if (_hits[i].distance < bestDist && blocker.bounds.Intersects(_hits[i].collider.bounds))
+                    {
+                        bestDist = _hits[i].distance;
+                        seatedPlayer = candidate;
+                    }
+                }
+
+                if (seatedPlayer != null)
+                {
+                    targetId = seatedPlayer.NetworkObjectId;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsSmallSeatProp(Collider col)
+        {
+            if (col == null)
                 return false;
-            targetId = owner.NetworkObjectId;
-            return true;
+            Vector3 size = col.bounds.size;
+            return size.x <= 1.15f && size.y <= 1.15f && size.z <= 1.15f;
         }
 
         /// <summary>밀칠 수 있는 대상인가(소유자 미리 판정·서버 재검사 공통).</summary>
@@ -370,8 +430,15 @@ namespace GhostHunter.Gameplay.Interaction
             if (direction == Vector3.zero)
                 return false;
 
+            bool ejectedFromSeat = false;
+            ServerBeforePlayerKnockback?.Invoke(targetObject.OwnerClientId, ref direction, ref ejectedFromSeat);
+            if (direction == Vector3.zero)
+                return false;
+
             float speed = usingBat ? _settings.BatShoveMaxSpeed : _settings.ShoveMaxSpeed;
             float upward = usingBat ? _settings.BatShoveUpwardSpeed : _settings.ShoveUpwardSpeed;
+            if (ejectedFromSeat)
+                upward = Mathf.Max(upward, 3.2f);
             float cooldown = usingBat ? _settings.BatShoveCooldown : _settings.ShoveCooldown;
 
             _serverNextShoveAt = now + cooldown;
@@ -486,13 +553,17 @@ namespace GhostHunter.Gameplay.Interaction
             if (isBatHit && _batVisuals != null && !_batVisuals.IsSwinging)
                 _batVisuals.TriggerSwing();
 
-            if (targetObject != null && targetObject.TryGetComponent(out PlayerMotor targetMotor))
-                targetMotor.TriggerShoveBodyRecoil(direction, isBatHit ? 1.55f : 1f);
-
             bool isShover = IsOwner;
             // 귀신·가구는 서버(호스트) 소유라 IsOwner 만으로는 호스트가 '맞은 사람'이 된다 — 플레이어만 피해자다.
-            bool isVictim = targetObject != null && targetObject.IsOwner
-                && targetObject.TryGetComponent(out PlayerMotor _);
+            PlayerMotor targetMotor = null;
+            bool hasTargetMotor = targetObject != null && targetObject.TryGetComponent(out targetMotor);
+            bool isVictim = hasTargetMotor && targetObject.IsOwner;
+            if (isVictim)
+                targetMotor.NotifyLocalKnockbackIncoming();
+
+            if (hasTargetMotor)
+                targetMotor.TriggerShoveBodyRecoil(direction, isBatHit ? 1.55f : 1f);
+
             PlayerShoveImpactEffect.Play(
                 impactPoint, direction, _settings, isLocalParticipant: isShover || isVictim, isBatHit: isBatHit);
 

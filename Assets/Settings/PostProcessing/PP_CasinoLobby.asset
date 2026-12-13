@@ -26,8 +26,8 @@ MonoBehaviour:
     m_OverrideState: 1
     m_Value: 0.62
   clamp:
-    m_OverrideState: 0
-    m_Value: 65472
+    m_OverrideState: 1
+    m_Value: 40
   tint:
     m_OverrideState: 1
     m_Value: {r: 1, g: 0.9, b: 0.8, a: 1}

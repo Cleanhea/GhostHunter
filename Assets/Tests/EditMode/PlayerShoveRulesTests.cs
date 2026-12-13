@@ -36,6 +36,42 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [Test]
+        public void DeflectFromFrontBlocker_옆이나_바깥으로_밀치면_원래_방향을_유지한다()
+        {
+            Vector3 open = Vector3.right;
+
+            Vector3 side = PlayerShoveRules.DeflectFromFrontBlocker(Vector3.forward, open);
+            Assert.AreEqual(Vector3.forward.x, side.x, 0.0001f);
+            Assert.AreEqual(Vector3.forward.z, side.z, 0.0001f);
+
+            Vector3 outward = PlayerShoveRules.DeflectFromFrontBlocker(Vector3.right, open);
+            Assert.AreEqual(Vector3.right.x, outward.x, 0.0001f);
+            Assert.AreEqual(Vector3.right.z, outward.z, 0.0001f);
+        }
+
+        [Test]
+        public void DeflectFromFrontBlocker_기기_정면으로_밀치면_바깥_통로로_반사된다()
+        {
+            Vector3 open = Vector3.right;
+
+            // 대각선으로 기기 쪽(-X, +Z) 밀치기 → (+X, +Z) 로 반사.
+            Vector3 diag = PlayerShoveRules.DeflectFromFrontBlocker(new Vector3(-1f, 0f, 1f), open);
+            Assert.Greater(diag.x, 0.5f, "기기 바깥(+X) 방향으로 반사돼야 한다");
+            Assert.Greater(diag.z, 0.5f, "측면(+Z) 성분은 유지돼야 한다");
+            Assert.AreEqual(0f, diag.y, 0.0001f);
+            Assert.AreEqual(1f, diag.magnitude, 0.0001f);
+
+            // 정면 직각(-X) 밀치기 → 바깥(+X) + 측면 성분으로 가해자를 비켜 튕겨 나간다.
+            Vector3 straight = PlayerShoveRules.DeflectFromFrontBlocker(Vector3.left, open);
+            Assert.Greater(Vector3.Dot(straight, open), 0.5f, "기기 바깥(+X)으로 튕겨 나와야 한다");
+            Assert.Greater(Mathf.Abs(straight.z), 0.3f, "가해자와 정면 충돌을 피하도록 측면 성분이 섞여야 한다");
+            Assert.AreEqual(0f, straight.y, 0.0001f);
+            Assert.AreEqual(1f, straight.magnitude, 0.0001f);
+
+            Assert.AreEqual(Vector3.zero, PlayerShoveRules.DeflectFromFrontBlocker(Vector3.zero, open));
+        }
+
+        [Test]
         public void KnockbackVelocity_힘_비율만큼_수평과_위_속도를_낸다()
         {
             Vector3 velocity = PlayerShoveRules.KnockbackVelocity(Vector3.forward, 0.5f, 10f, 2f);

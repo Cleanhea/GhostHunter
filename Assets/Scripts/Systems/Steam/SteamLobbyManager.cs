@@ -72,7 +72,7 @@ namespace GhostHunter.Systems.Steam
         /// 네트워크 직렬화에 영향을 주는 변경(NGO 업그레이드, 토폴로지 변경, 트랜스포트 패치 등)을
         /// 할 때 수동으로 올린다. 호스트와 값이 다르면 로비 참가 단계에서 걸러진다.
         /// </summary>
-        public const int NetProtocolVersion = 17;
+        public const int NetProtocolVersion = 18;
 
         /// <summary>0/O, 1/I 처럼 눈으로 헷갈리는 글자를 뺀 방 코드 문자셋.</summary>
         private const string RoomCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -271,7 +271,8 @@ namespace GhostHunter.Systems.Steam
             if (!CurrentLobby.HasValue || !IsLobbyOwner || !IsMember(steamId))
                 return false;
             MemberGear gear = GetMemberGear(steamId);
-            if (gear.DriverDurability == StageShopRules.Clamp(durability))
+            // 드라이버가 없으면 적을 내구도도 없다(2026-12-13 나무 드라이버 삭제) — 바꿀 것이 없으니 성공으로 본다.
+            if (!gear.HasDriver || gear.DriverDurability == StageShopRules.Clamp(durability))
                 return true;
             return WriteMemberGear(steamId, gear.WithDurability(durability));
         }

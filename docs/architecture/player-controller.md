@@ -66,7 +66,7 @@
 | `Detect` | **Q** | 탐지 스킬 — 소유자 화면에서만 5초 동안 활성 마커를 표시하고 종료 후 10초 대기 |
 | `Prone` | Z (토글) | 엎드리기 — 침대 밑으로 기어 들어가는 3번째 자세 |
 | **`Pause`** | **ESC** / 게임패드 Start | **일시정지 메뉴 열기.** 닫기는 기존 `UI/Cancel`(`*/{Cancel}`) 이 받는다 (아래 참조) |
-| `QuickSlot` | **Tab** (홀드) | 퀵슬롯(라디얼 휠) 열기 — 사용자 확정 2026-09-12. 뗀 순간 확정한다 → [quick-slot-system.md](../project/quick-slot-system.md) |
+| `QuickSlot` | **Tab** (홀드) | 퀵슬롯(라디얼 휠) 열기 — 사용자 확정 2026-09-12. 뗀 순간 확정한다. 열린 동안 `Attack`(좌클릭)은 칸 옮기기(`WheelGrab*`)로만 읽는다(2026-12-13) → [quick-slot-system.md](../project/quick-slot-system.md) |
 
 > **`Burrow` 는 T 로 확정됐다(2026-09-05).** 커밋 `e851cff` 가 E→R(Interact 충돌 회피),
 > 커밋 `0aad69e` 가 R→T 로 옮겼고, 실제 바인딩인 T 를 그대로 채택했다.
@@ -334,7 +334,7 @@ Player `GlobalObjectIdHash` 유지. EditMode **315/316** — `PlayerCharacterAni
 
 ---
 
-최종 갱신: 2026-09-28 (닉네임·캐릭터 모델 설치 메뉴 삭제 — ADR-0020. 이전: 2026-09-27 로컬 몸을 Scene 뷰에 표시하고 자기 Game 카메라에서만 숨김. 이전: 캐릭터 모델·애니메이션 — 캡슐 몸을 두더지 모델로 교체, `PlayerCharacterAnimator` 추가. 이전: 머리 위 닉네임 `PlayerNameTag`·`PlayerNameTagView` 추가. 이전: 2026-09-12 퀵슬롯 휠 `QuickSlot`(Tab) 액션과 세 번째 입력 잠금 `SetWheelInputLocked`
+최종 갱신: 2026-12-13 (퀵슬롯 휠 안 좌클릭 끌기 입력 `WheelGrab*` 추가). 이전: 2026-09-28 (닉네임·캐릭터 모델 설치 메뉴 삭제 — ADR-0020. 이전: 2026-09-27 로컬 몸을 Scene 뷰에 표시하고 자기 Game 카메라에서만 숨김. 이전: 캐릭터 모델·애니메이션 — 캡슐 몸을 두더지 모델로 교체, `PlayerCharacterAnimator` 추가. 이전: 머리 위 닉네임 `PlayerNameTag`·`PlayerNameTagView` 추가. 이전: 2026-09-12 퀵슬롯 휠 `QuickSlot`(Tab) 액션과 세 번째 입력 잠금 `SetWheelInputLocked`
 추가 — 우선순위 메뉴 > 굴착 > 휠 → [quick-slot.md](quick-slot.md). 이전: 2026-09-04 ESC 커서
 토글을 제거하고 일시정지 메뉴가 커서를 관리하도록 **해소안 A를 구현**
 — `Player/Pause` 신설·입력 잠금 포함. 이전: 엎드리기(Z 토글)

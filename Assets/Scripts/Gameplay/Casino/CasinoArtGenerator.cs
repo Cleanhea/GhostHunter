@@ -10,7 +10,7 @@ namespace GhostHunter.Gameplay.Casino
     /// SDF 안티앨리어싱으로 절차 생성해 3D 테이블·슬롯 릴과 UGUI 오버레이가 공유한다.
     /// 생성한 모든 자원은 <see cref="Dispose"/> 에서 일괄 해제한다.
     /// </summary>
-    public sealed class CasinoArtGenerator : IDisposable
+    public sealed partial class CasinoArtGenerator : IDisposable
     {
         public const int CardWidth = 256;
         public const int CardHeight = 356;
@@ -364,6 +364,7 @@ namespace GhostHunter.Gameplay.Casino
             _roundedPanelSprite = null;
             _roundedBorderSprite = null;
             _circleSprite = null;
+            DisposeRouletteRaceArt();
         }
 
         // ───────────────────────── 트럼프 카드 52장 + 뒷면 ─────────────────────────
@@ -954,6 +955,44 @@ namespace GhostHunter.Gameplay.Casino
                 case 'D':
                     Seg(-0.75f, -1f, -0.75f, 1f); Seg(-0.75f, 1f, 0.35f, 1f); Seg(0.35f, 1f, 0.82f, 0.45f);
                     Seg(0.82f, 0.45f, 0.82f, -0.45f); Seg(0.82f, -0.45f, 0.35f, -1f); Seg(0.35f, -1f, -0.75f, -1f);
+                    break;
+                case 'O':
+                    Seg(-0.55f, 1f, 0.55f, 1f); Seg(0.55f, 1f, 0.85f, 0.55f); Seg(0.85f, 0.55f, 0.85f, -0.55f);
+                    Seg(0.85f, -0.55f, 0.55f, -1f); Seg(0.55f, -1f, -0.55f, -1f); Seg(-0.55f, -1f, -0.85f, -0.55f);
+                    Seg(-0.85f, -0.55f, -0.85f, 0.55f); Seg(-0.85f, 0.55f, -0.55f, 1f);
+                    break;
+                case 'E':
+                    Seg(0.8f, 1f, -0.75f, 1f); Seg(-0.75f, 1f, -0.75f, -1f); Seg(-0.75f, -1f, 0.8f, -1f);
+                    Seg(-0.75f, 0.04f, 0.5f, 0.04f);
+                    break;
+                case 'V':
+                    Seg(-0.9f, 1f, 0f, -1f); Seg(0f, -1f, 0.9f, 1f);
+                    break;
+                case 'N':
+                    Seg(-0.75f, -1f, -0.75f, 1f); Seg(-0.75f, 1f, 0.75f, -1f); Seg(0.75f, -1f, 0.75f, 1f);
+                    break;
+                case 'S':
+                    Seg(0.8f, 0.72f, 0.45f, 1f); Seg(0.45f, 1f, -0.5f, 1f); Seg(-0.5f, 1f, -0.82f, 0.55f);
+                    Seg(-0.82f, 0.55f, -0.5f, 0.08f); Seg(-0.5f, 0.08f, 0.5f, -0.05f); Seg(0.5f, -0.05f, 0.85f, -0.5f);
+                    Seg(0.85f, -0.5f, 0.5f, -1f); Seg(0.5f, -1f, -0.5f, -1f); Seg(-0.5f, -1f, -0.82f, -0.72f);
+                    break;
+                case 'T':
+                    Seg(-0.9f, 1f, 0.9f, 1f); Seg(0f, 1f, 0f, -1f);
+                    break;
+                case 'H':
+                    Seg(-0.75f, -1f, -0.75f, 1f); Seg(0.75f, -1f, 0.75f, 1f); Seg(-0.75f, 0.02f, 0.75f, 0.02f);
+                    break;
+                case 'F':
+                    Seg(-0.7f, -1f, -0.7f, 1f); Seg(-0.7f, 1f, 0.8f, 1f); Seg(-0.7f, 0.06f, 0.5f, 0.06f);
+                    break;
+                case 'Y':
+                    Seg(-0.85f, 1f, 0f, 0.05f); Seg(0.85f, 1f, 0f, 0.05f); Seg(0f, 0.05f, 0f, -1f);
+                    break;
+                case '-':
+                    Seg(-0.62f, 0.02f, 0.62f, 0.02f);
+                    break;
+                case ':':
+                    Seg(0f, 0.44f, 0f, 0.5f); Seg(0f, -0.5f, 0f, -0.44f);
                     break;
             }
         }

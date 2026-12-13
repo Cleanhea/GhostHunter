@@ -797,7 +797,7 @@ namespace GhostHunter.DebugTools
                 return;
             }
             GUILayout.Label($"남은 얼룩: {_cleaning.DirtyCount}개");
-            GUILayout.Label("Tab → 대걸레 선택 → 얼룩 조준 후 좌클릭");
+            GUILayout.Label("대걸레가 퀵슬롯에서 빠져(2026-12-13) 지금은 닦을 수단이 없다 — 청소 처리 TBD");
             bool previousEnabled = GUI.enabled;
             GUI.enabled = previousEnabled && _cleaning.CanReset;
             if (GUILayout.Button("얼룩 초기화 · 랜덤 재배치"))

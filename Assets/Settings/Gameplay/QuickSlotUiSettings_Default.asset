@@ -12,16 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7dbd0df3c403fae4a8238b12f78c097a, type: 3}
   m_Name: QuickSlotUiSettings_Default
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Player.QuickSlotUiSettings
-  _outerRadius: 220
-  _ringThicknessRatio: 0.35
+  _outerRadius: 250
+  _innerRadius: 132
+  _wedgeGap: 7
+  _wedgeCornerRadius: 10
+  _hoverPop: 12
+  _wheelIconSize: 68
   _sensitivity: 0.6
   _deadZoneRadius: 24
-  _slotBaseColor: {r: 0.15686275, g: 0.15686275, b: 0.15686275, a: 0.78431374}
-  _slotHighlightColor: {r: 0.7764706, g: 0.23529412, b: 0.23529412, a: 0.9019608}
-  _emptySlotColor: {r: 0.078431375, g: 0.078431375, b: 0.078431375, a: 0.54901963}
-  _backgroundDimAlpha: 0.45
-  _titleFontSize: 24
-  _descriptionFontSize: 16
-  _textColor: {r: 1, g: 1, b: 1, a: 1}
-  _textureResolution: 256
+  _accentColor: {r: 1, g: 0.77, b: 0.34, a: 1}
+  _backgroundDimAlpha: 0.72
+  _openSeconds: 0.14
+  _hoverResponse: 18
+  _pickupToastSeconds: 3
+  _toastMargin: {x: 32, y: 28}
+  _titleFontSize: 26
+  _descriptionFontSize: 14
+  _textureResolution: 512
   _referenceResolution: {x: 1920, y: 1080}

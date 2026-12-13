@@ -37,3 +37,26 @@ MonoBehaviour:
   _blackjackDealCompleteHold: 0.55
   _dealerDrawInterval: 0.55
   _blackjackSettleHoldSeconds: 1.2
+  _rouletteChipValues:
+  - 1
+  - 5
+  - 10
+  - 25
+  - 50
+  _rouletteMaxInsidePerSpot: 50
+  _rouletteMaxOutsidePerSpot: 200
+  _rouletteMaxTotalPerSeat: 500
+  _rouletteCloseCountdownSeconds: 12
+  _rouletteNoMoreBetsSeconds: 1.1
+  _rouletteSpinSeconds: 7.2
+  _rouletteResultHoldSeconds: 4.5
+  _raceMinBet: 1
+  _raceMaxBetPerTicket: 200
+  _raceMaxTotalPerStation: 500
+  _raceMaxTicketsPerStation: 8
+  _raceHouseMargin: 0.05
+  _raceBettingSeconds: 25
+  _racePostSeconds: 3.2
+  _raceWinnerSeconds: 15
+  _racePhotoFinishHoldSeconds: 1.6
+  _raceResultHoldSeconds: 7

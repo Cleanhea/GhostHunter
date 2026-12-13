@@ -66,6 +66,11 @@ namespace GhostHunter.Gameplay.Player
         private readonly NetworkVariable<int> _itemDurability = new(100,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
 
+        // 드라이버를 가졌는가 — 시작 지급이 없어(2026-12-13 나무 드라이버 삭제) 드릴카 선반에서 철제를 꺼내야 생긴다.
+        // 퀵슬롯 칸 채우기(QuickSlotWheelUi)와 장착 검증이 읽는다. 서버가 스폰 때 판 사이 장비로 정한다.
+        private readonly NetworkVariable<bool> _hasDriver = new(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         private int _equippedSlot = -1;
         private int _serverSlot = -1;
 
@@ -88,6 +93,9 @@ namespace GhostHunter.Gameplay.Player
         public bool IsDriverEquipped => IsDriverSlot(_equippedSlot);
         public bool ServerHasDriver => IsServer && IsDriverSlot(_serverSlot);
         public int ItemDurability => _itemDurability.Value;
+
+        /// <summary>드라이버를 가졌는가. 없으면 퀵슬롯에 드라이버 칸이 없고 장착도 거절된다.</summary>
+        public bool HasDriver => _hasDriver.Value;
 
         public void CaptureStageState(ref StageRecoverySnapshot.PlayerState snapshot)
             => snapshot.DriverDurability = _itemDurability.Value;
@@ -166,22 +174,27 @@ namespace GhostHunter.Gameplay.Player
             {
                 _gearShop = shop;
                 _gearKey = memberKey;
+                _hasDriver.Value = gear.HasDriver;
                 _itemDurability.Value = gear.DriverDurability;
                 return;
             }
 
             _gearShop = null;
             _gearKey = 0;
+            _hasDriver.Value = gear.HasDriver;
             _itemDurability.Value = _settings != null ? _settings.StartingItemDurability : 100;
         }
 
         /// <summary>
-        /// 드릴카 선반에서 철제 드라이버를 꺼냈다 — 상점 서비스에는 이미 새 장비가 적혀 있고, 지금 판의 내구도만 최대로 맞춘다.
+        /// 드릴카 선반에서 철제 드라이버를 꺼냈다 — 상점 서비스에는 이미 새 장비가 적혀 있다. 지금 판부터 드라이버가 생기고
+        /// (퀵슬롯 빈 칸에 들어간다) 내구도는 최대로 맞춘다.
         /// </summary>
         public void ServerReplaceDriver()
         {
-            if (IsServer && IsSpawned)
-                _itemDurability.Value = StageShopRules.MaxDriverDurability;
+            if (!IsServer || !IsSpawned)
+                return;
+            _hasDriver.Value = true;
+            _itemDurability.Value = StageShopRules.MaxDriverDurability;
         }
 
         private void ServerConsumeDurability()
@@ -228,6 +241,7 @@ namespace GhostHunter.Gameplay.Player
         public bool EquipSlot(int index)
         {
             if (!IsSpawned || !IsOwner || _loadout == null || _loadout.GetSlot(index) == null
+                || (IsDriverSlot(index) && !_hasDriver.Value)
                 || _input == null || _input.IsGameplayInputLocked || _input.IsDeathInputLocked
                 || _input.IsSkillInputLocked || !CanUseGate())
                 return false;
@@ -252,7 +266,8 @@ namespace GhostHunter.Gameplay.Player
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId)
                 return;
-            if (_loadout != null && _loadout.GetSlot(index) != null && CanUseGate())
+            if (_loadout != null && _loadout.GetSlot(index) != null && CanUseGate()
+                && (!IsDriverSlot(index) || _hasDriver.Value))
                 _serverSlot = index;
             ConfirmEquipRpc(_serverSlot);
         }

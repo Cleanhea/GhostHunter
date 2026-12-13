@@ -10,9 +10,12 @@ namespace GhostHunter.Gameplay.Player
     /// </summary>
     internal static class PlayerGearSource
     {
-        /// <summary>상점 서비스가 없을 때 — 나무 드라이버 100, 라이터 있음(라이터를 시험할 수 있게).</summary>
+        /// <summary>
+        /// 상점 서비스가 없을 때(부트스트랩 없는 테스트 픽스처) — 드라이버 100·라이터를 가진 상태로 시작해 도구를 시험할 수 있게 한다.
+        /// 실제 세션의 시작 장비는 <see cref="MemberGear.Starting"/>(맨손)이다.
+        /// </summary>
         public static MemberGear NoShopFallback =>
-            new(DriverTier.Wood, StageShopRules.MaxDriverDurability, true);
+            new(DriverTier.Iron, StageShopRules.MaxDriverDurability, true);
 
         /// <summary>상점 세션의 참가자면 true 와 저장 장비를, 아니면 false 와 <see cref="NoShopFallback"/> 을 준다.</summary>
         public static bool TryGetGear(ulong ownerClientId, out IStageShopService shop,

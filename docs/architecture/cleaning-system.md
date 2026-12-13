@@ -10,7 +10,7 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| `Gameplay/Player/QuickSlotItemDefinition.cs` | 대걸레 여부(`IsMop`) |
+| `Gameplay/Player/QuickSlotItemDefinition.cs` | 대걸레 여부(`IsMop`) — **2026-12-13 `QuickSlotItem_Mop.asset` 삭제, 기본 카탈로그에 대걸레 없음.** 코드 경로(`IsMopEquipped`·청소 RPC·`MopView`)는 남아 있으나 쓰이지 않는다 → [quick-slot.md](quick-slot.md) |
 | `Gameplay/Player/PlayerCleaningController.cs` | 장착 요청·소유자 입력·서버 청소 검증·시점 대걸레 |
 | `Gameplay/Cleaning/CleaningStain.cs` | 위치·회전·배치 세대·제거 상태를 하나의 서버 쓰기 상태로 복제 |
 | `Gameplay/Cleaning/CleaningController.cs` | 씬 풀 랜덤 배치·HUD 초기화·첫 충돌 기준 얼룩 조준 |

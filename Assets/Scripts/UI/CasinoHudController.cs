@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace GhostHunter.UI
 {
     /// <summary>
-    /// 인게임 로비 카지노(슬롯머신 · 블랙잭) UGUI 오버레이 수명·입력 잠금·커서 전환을 총괄한다.
+    /// 인게임 로비 카지노(슬롯머신 · 블랙잭 · 룰렛 · 경마) UGUI 오버레이 수명·입력 잠금·커서 전환을 총괄한다.
     /// <see cref="PauseMenuController"/>(sortingOrder 100) 아래인 sortingOrder 80 으로 배치해
     /// 일시정지 메뉴가 열릴 때 자연스럽게 위에 표시되고, 커서가 다시 잠기면 카지노 창도 안전하게 닫힌다.
     /// </summary>
@@ -30,12 +30,16 @@ namespace GhostHunter.UI
         private CasinoJuiceOverlay _juiceOverlay;
         private CasinoSlotUi _slotUi;
         private CasinoBlackjackUi _blackjackUi;
+        private CasinoRouletteUi _rouletteUi;
+        private CasinoHorseRaceUi _raceUi;
         private bool _isOpen;
 
         public bool IsOpen => _isOpen;
         public bool IsSlotOpen => _slotUi != null && _slotUi.IsVisible;
         public bool IsBlackjackOpen => _blackjackUi != null && _blackjackUi.IsVisible;
         public bool IsBlackjackDealingViewVisible => _blackjackUi != null && _blackjackUi.IsDealingViewVisible;
+        public bool IsRouletteOpen => _rouletteUi != null && _rouletteUi.IsVisible;
+        public bool IsHorseRaceOpen => _raceUi != null && _raceUi.IsVisible;
 
         private void Awake()
         {
@@ -54,6 +58,8 @@ namespace GhostHunter.UI
             _worldDisplays = new CasinoWorldDisplays(_manager);
             _manager.LocalSlotOpened += HandleSlotOpened;
             _manager.LocalBlackjackOpened += HandleBlackjackOpened;
+            _manager.LocalRouletteOpened += HandleRouletteOpened;
+            _manager.LocalHorseRaceOpened += HandleHorseRaceOpened;
             _manager.LocalCasinoClosed += HandleCasinoClosed;
             _manager.LocalNoticeReceived += HandleNoticeReceived;
         }
@@ -70,6 +76,8 @@ namespace GhostHunter.UI
             {
                 _manager.LocalSlotOpened -= HandleSlotOpened;
                 _manager.LocalBlackjackOpened -= HandleBlackjackOpened;
+                _manager.LocalRouletteOpened -= HandleRouletteOpened;
+                _manager.LocalHorseRaceOpened -= HandleHorseRaceOpened;
                 _manager.LocalCasinoClosed -= HandleCasinoClosed;
                 _manager.LocalNoticeReceived -= HandleNoticeReceived;
             }
@@ -118,6 +126,10 @@ namespace GhostHunter.UI
                 _slotUi.Tick(dt, allowHotkeys);
             if (_blackjackUi != null && _blackjackUi.IsVisible)
                 _blackjackUi.Tick(dt, allowHotkeys);
+            if (_rouletteUi != null && _rouletteUi.IsVisible)
+                _rouletteUi.Tick(dt, allowHotkeys);
+            if (_raceUi != null && _raceUi.IsVisible)
+                _raceUi.Tick(dt, allowHotkeys);
         }
 
         public void Close()
@@ -151,6 +163,8 @@ namespace GhostHunter.UI
 
             _slotUi = new CasinoSlotUi(_canvasRoot.transform, _manager, Close);
             _blackjackUi = new CasinoBlackjackUi(_canvasRoot.transform, _manager, Close);
+            _rouletteUi = new CasinoRouletteUi(_canvasRoot.transform, _manager, Close);
+            _raceUi = new CasinoHorseRaceUi(_canvasRoot.transform, _manager, Close);
             _juiceOverlay = new CasinoJuiceOverlay(_canvasRoot.transform, _manager.Juice);
         }
 
@@ -160,7 +174,7 @@ namespace GhostHunter.UI
             if (_slotUi == null || machine == null)
                 return;
 
-            _blackjackUi?.Close();
+            CloseAllGameUis();
             _slotUi.Open(machine);
             EnterOpenState();
         }
@@ -171,9 +185,37 @@ namespace GhostHunter.UI
             if (_blackjackUi == null || table == null)
                 return;
 
-            _slotUi?.Close();
+            CloseAllGameUis();
             _blackjackUi.Open(table);
             EnterOpenState();
+        }
+
+        private void HandleRouletteOpened(CasinoRouletteTable table)
+        {
+            BuildCanvas();
+            if (_rouletteUi == null || table == null)
+                return;
+            CloseAllGameUis();
+            _rouletteUi.Open(table);
+            EnterOpenState();
+        }
+
+        private void HandleHorseRaceOpened(CasinoHorseRaceTrack track)
+        {
+            BuildCanvas();
+            if (_raceUi == null || track == null)
+                return;
+            CloseAllGameUis();
+            _raceUi.Open(track);
+            EnterOpenState();
+        }
+
+        private void CloseAllGameUis()
+        {
+            _slotUi?.Close();
+            _blackjackUi?.Close();
+            _rouletteUi?.Close();
+            _raceUi?.Close();
         }
 
         private void HandleCasinoClosed()
@@ -187,6 +229,10 @@ namespace GhostHunter.UI
                 _slotUi.ShowNotice(message);
             else if (_blackjackUi != null && _blackjackUi.IsVisible)
                 _blackjackUi.ShowNotice(message);
+            else if (_rouletteUi != null && _rouletteUi.IsVisible)
+                _rouletteUi.ShowNotice(message);
+            else if (_raceUi != null && _raceUi.IsVisible)
+                _raceUi.ShowNotice(message);
         }
 
         private void EnterOpenState()
@@ -199,15 +245,16 @@ namespace GhostHunter.UI
 
         private void CloseUiOnly(bool restoreCursor)
         {
-            _slotUi?.Close();
-            _blackjackUi?.Close();
+            CloseAllGameUis();
             _juiceOverlay?.HideImmediate();
             if (!_isOpen)
                 return;
 
             _isOpen = false;
-            SetGameplayLocked(false);
-            if (restoreCursor && (_pauseMenu == null || !_pauseMenu.IsOpen))
+            bool pauseClosed = _pauseMenu == null || !_pauseMenu.IsOpen;
+            if (pauseClosed)
+                SetGameplayLocked(false);
+            if (restoreCursor && pauseClosed)
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;

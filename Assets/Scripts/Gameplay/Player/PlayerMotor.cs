@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using GhostHunter.Core;
@@ -76,6 +77,29 @@ namespace GhostHunter.Gameplay.Player
         /// <summary>테스트·진단용 — 3인칭 밀치기 피격 몸 반동이 재생 중인가.</summary>
         public bool HasActiveShoveRecoil => _shoveRecoilActive;
 
+        /// <summary>
+        /// 로컬 소유 플레이어가 밀치기·배트 넉백을 받기 직전에 발생한다.
+        /// 카지노 착석처럼 넉백으로 강제 이탈해야 하는 시스템이 <see cref="MovementLocked"/> 검사 전에
+        /// 착석을 해제하고 자리를 비켜 줄 수 있게 한다(굴착 등 일반 잠금은 구독하지 않는다).
+        /// </summary>
+        public static event Action<PlayerMotor> LocalKnockbackIncoming;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            LocalKnockbackIncoming = null;
+        }
+
+        /// <summary>
+        /// 넉백과 함께 도착하는 피격 연출(카메라 펀치·몸 반동)이 <see cref="KnockbackRpc"/> 보다 먼저
+        /// 도착했을 때도 카지노 착석 해제와 <c>LookLocked</c> 복구가 선행되도록 알린다.
+        /// </summary>
+        internal void NotifyLocalKnockbackIncoming()
+        {
+            if (IsOwner)
+                LocalKnockbackIncoming?.Invoke(this);
+        }
+
         public bool IsCrouching => _isCrouching.Value;
 
         /// <summary>이번 세션에서 점프한 횟수(소유자 권위, 복제). 서버는 값이 바뀌면 점프로 본다.</summary>
@@ -153,7 +177,11 @@ namespace GhostHunter.Gameplay.Player
         [Rpc(SendTo.Owner)]
         private void KnockbackRpc(Vector3 velocity)
         {
-            if (!IsOwner || MovementLocked || !PlayerShoveRules.IsFinite(velocity))
+            if (!IsOwner || !PlayerShoveRules.IsFinite(velocity))
+                return;
+
+            LocalKnockbackIncoming?.Invoke(this);
+            if (MovementLocked)
                 return;
 
             _knockbackVelocity = new Vector3(velocity.x, 0f, velocity.z);

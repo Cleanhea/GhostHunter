@@ -12,6 +12,9 @@ namespace GhostHunter.Gameplay.Player
         public bool CanLook => _mode == Mode.Gameplay || _mode == Mode.Underground;
         public bool CanReadStance => _mode == Mode.Gameplay || _mode == Mode.Wheel;
         public bool CanReadWheel => _mode == Mode.Gameplay || _mode == Mode.Wheel;
+
+        /// <summary>휠이 열린 동안에만 좌클릭을 칸 옮기기(끌어 놓기)로 읽는다 — 일반 Attack 과 겹치지 않는다.</summary>
+        public bool CanGrabInWheel => _mode == Mode.Wheel;
         public bool CanBurrow => _mode == Mode.Gameplay || _mode == Mode.Frozen || _mode == Mode.Underground;
         public bool CanUseHeadlamp => CanBurrow || _mode == Mode.Wheel;
         public bool CanSpectate => _mode == Mode.Spectator;

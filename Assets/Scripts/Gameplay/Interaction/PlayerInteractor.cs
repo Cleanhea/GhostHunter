@@ -43,8 +43,13 @@ namespace GhostHunter.Gameplay.Interaction
         private StageLobbyTerminal _currentLobbyTerminal;
         private CasinoSlotMachine _currentSlotMachine;
         private CasinoBlackjackTable _currentBlackjackTable;
+        private CasinoRouletteTable _currentRouletteTable;
+        private CasinoHorseRaceTrack _currentHorseRace;
         private RevivalCandleSlot _currentCandleSlot;
         private DrillCarShelfItem _currentShelfItem;
+
+        /// <summary>지금 조준 중인 드릴카 선반 아이템(소유자). 선반이 그 품목을 강조할 때 읽는다. 없으면 null.</summary>
+        public DrillCarShelfItem CurrentShelfItem => _currentShelfItem;
         private string _shelfMessage = string.Empty;
         private float _shelfMessageUntil;
         private bool _confirmStageExit;
@@ -82,6 +87,8 @@ namespace GhostHunter.Gameplay.Interaction
             CurrentLiftButton = null;
             _currentSlotMachine = null;
             _currentBlackjackTable = null;
+            _currentRouletteTable = null;
+            _currentHorseRace = null;
         }
 
         private void Update()
@@ -127,6 +134,14 @@ namespace GhostHunter.Gameplay.Interaction
                 && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
                 _currentBlackjackTable.RequestInteract();
 
+            if (_currentRouletteTable != null && _input.InteractPressedThisFrame
+                && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                _currentRouletteTable.RequestInteract();
+
+            if (_currentHorseRace != null && _input.InteractPressedThisFrame
+                && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                _currentHorseRace.RequestInteract();
+
             // 부활 의식 촛불 자리(revival-system.md) — 놓기·점화 시작. 점화 중 E 는 의식 쪽 미니게임이 읽는다.
             if (_currentCandleSlot != null && _input.InteractPressedThisFrame
                 && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
@@ -149,6 +164,8 @@ namespace GhostHunter.Gameplay.Interaction
                 _currentLobbyTerminal = null;
                 _currentSlotMachine = null;
                 _currentBlackjackTable = null;
+                _currentRouletteTable = null;
+                _currentHorseRace = null;
                 _currentCandleSlot = null;
                 _currentShelfItem = null;
                 CurrentBatteryPack = null;
@@ -162,6 +179,8 @@ namespace GhostHunter.Gameplay.Interaction
             _currentLobbyTerminal = hit.collider.GetComponentInParent<StageLobbyTerminal>();
             _currentSlotMachine = hit.collider.GetComponentInParent<CasinoSlotMachine>();
             _currentBlackjackTable = hit.collider.GetComponentInParent<CasinoBlackjackTable>();
+            _currentRouletteTable = hit.collider.GetComponentInParent<CasinoRouletteTable>();
+            _currentHorseRace = hit.collider.GetComponentInParent<CasinoHorseRaceTrack>();
             _currentCandleSlot = hit.collider.GetComponent<RevivalCandleSlot>();
             _currentShelfItem = hit.collider.GetComponent<DrillCarShelfItem>();
             CurrentBatteryPack = hit.collider.GetComponentInParent<BatteryPack>();
@@ -245,6 +264,14 @@ namespace GhostHunter.Gameplay.Interaction
                     && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
                     GUI.Label(new Rect((Screen.width - 360f) * 0.5f,
                         Screen.height * 0.62f, 360f, 28f), _currentBlackjackTable.InteractionPrompt);
+                else if (_currentRouletteTable != null && _input != null
+                    && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                    GUI.Label(new Rect((Screen.width - 380f) * 0.5f,
+                        Screen.height * 0.62f, 380f, 28f), _currentRouletteTable.InteractionPrompt);
+                else if (_currentHorseRace != null && _input != null
+                    && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked)
+                    GUI.Label(new Rect((Screen.width - 440f) * 0.5f,
+                        Screen.height * 0.62f, 440f, 28f), _currentHorseRace.InteractionPrompt);
                 else if (_currentCandleSlot != null && _input != null
                     && !_input.IsDeathInputLocked && !_input.IsGameplayInputLocked
                     && !string.IsNullOrEmpty(_currentCandleSlot.Prompt))
@@ -294,8 +321,8 @@ namespace GhostHunter.Gameplay.Interaction
         }
 
         /// <summary>
-        /// 드릴카 선반에서 하나를 꺼낸다(2026-11-09). 살아 있고 선반 가까이 있어야 한다 — 2026-12-11 선반이 드릴카 밖 짐칸으로
-        /// 나가 '드릴카 안' 조건은 뺐다. 상점 서비스가 선반 재고를
+        /// 드릴카 선반에서 하나를 꺼낸다(2026-11-09). 살아 있고 드릴카 안 선반 가까이 있어야 한다(2026-12-13 전방 화물 컨테이너 증설 후
+        /// 선반을 다시 드릴카 실내 좌측 벽으로 복원). 상점 서비스가 선반 재고를
         /// 줄이고 장비를 적으면(판 사이 유지), 지금 판의 드라이버 내구도·라이터 보유도 바로 바꾼다. 촛불은 의식이 장비에서 읽는다.
         /// </summary>
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -304,7 +331,8 @@ namespace GhostHunter.Gameplay.Interaction
             DrillCarItemShelf shelf = FindFirstObjectByType<DrillCarItemShelf>();
             SanityNetworkState sanity = GetComponent<SanityNetworkState>();
             if (shelf == null || sanity == null || !sanity.HasSanity
-                || Vector3.Distance(transform.position, shelf.Anchor) > DrillCarItemShelf.InteractDistance)
+                || Vector3.Distance(transform.position, shelf.Anchor) > DrillCarItemShelf.InteractDistance
+                || !DrillCarSafeZone.Contains(transform.position))
                 return;
 
             if (!Services.TryGet(out IStageShopService shop) || !shop.IsAvailable

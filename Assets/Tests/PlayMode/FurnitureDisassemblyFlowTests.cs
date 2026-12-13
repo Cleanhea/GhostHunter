@@ -339,7 +339,7 @@ namespace GhostHunter.Tests.PlayMode
         {
             CreateScenario(equipDriver: false);
             QuickSlotWheelUi wheel = CreateWheel();
-            InvokePrivate(wheel, "Confirm", 0);
+            InvokePrivate(wheel, "EquipCatalogItem", 0);
             Assert.IsTrue(_driver.IsDriverEquipped);
             Assert.IsTrue(_driver.ServerHasDriver);
             Assert.AreEqual(0, _cleaning.EquippedSlot);
@@ -349,12 +349,36 @@ namespace GhostHunter.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator 드라이버가_없으면_퀵슬롯에서_장착할_수_없고_꺼내면_장착된다()
+        {
+            // 2026-12-13 나무 드라이버 시작 지급 삭제 — 드라이버는 드릴카 선반에서 꺼내야 생긴다.
+            CreateScenario(equipDriver: false);
+            GetPrivateField<NetworkVariable<bool>>(_driver, "_hasDriver").Value = false;
+            Assert.IsFalse(_driver.HasDriver);
+            Assert.IsFalse(_cleaning.IsSlotOwned(0), "드라이버가 없으면 드라이버 칸을 갖지 않은 것으로 본다");
+
+            QuickSlotWheelUi wheel = CreateWheel();
+            InvokePrivate(wheel, "EquipCatalogItem", 0);
+            Assert.IsFalse(_driver.IsDriverEquipped, "갖지 않은 드라이버는 장착되지 않는다");
+            Assert.IsFalse(_driver.ServerHasDriver);
+            Assert.IsFalse(_driver.EquipSlot(0), "드라이버 컨트롤러도 직접 장착을 거절한다");
+
+            _driver.ServerReplaceDriver();
+            Assert.IsTrue(_driver.HasDriver, "선반에서 꺼내면 드라이버가 생긴다");
+            Assert.AreEqual(100, _driver.ItemDurability);
+            InvokePrivate(wheel, "EquipCatalogItem", 0);
+            Assert.IsTrue(_driver.IsDriverEquipped);
+            Assert.IsTrue(_driver.ServerHasDriver);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator 대걸레로_바꾸면_드라이버를_해제하고_분해를_취소한다()
         {
             CreateScenario();
             QuickSlotWheelUi wheel = CreateWheel();
             BeginDisassemble();
-            InvokePrivate(wheel, "Confirm", 2);
+            InvokePrivate(wheel, "EquipCatalogItem", 2);
             Assert.IsTrue(_cleaning.ServerHasMop);
             Assert.IsFalse(_driver.IsDriverEquipped);
             Assert.IsFalse(_driver.ServerHasDriver);
@@ -369,7 +393,7 @@ namespace GhostHunter.Tests.PlayMode
         {
             CreateScenario();
             QuickSlotWheelUi wheel = CreateWheel();
-            InvokePrivate(wheel, "Confirm", 1);
+            InvokePrivate(wheel, "EquipCatalogItem", 1);
             Assert.IsFalse(_cleaning.ServerHasMop);
             Assert.IsFalse(_driver.ServerHasDriver);
             RequestDisassemble();

@@ -3885,6 +3885,11 @@ Transform:
   - {fileID: 700000058}
   - {fileID: 700000060}
   - {fileID: 700000062}
+  - {fileID: 710000002}
+  - {fileID: 710000004}
+  - {fileID: 710000006}
+  - {fileID: 710000008}
+  - {fileID: 710000010}
   m_Father: {fileID: 603505934}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &700000023
@@ -10352,6 +10357,316 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Casino.CasinoLobbyManager
   _settings: {fileID: 11400000, guid: a1c40003e7b24c389d11000000000003, type: 2}
+--- !u!1001 &710000001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 700000022}
+    m_Modifications:
+    - target: {fileID: 1000, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_Name
+      value: HorseRaceTrack
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 5.98
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a1c40021e7b24c389d11000000000021, type: 3}
+--- !u!4 &710000002 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1001, guid: a1c40021e7b24c389d11000000000021, type: 3}
+  m_PrefabInstance: {fileID: 710000001}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &710000003
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 700000022}
+    m_Modifications:
+    - target: {fileID: 1000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_Name
+      value: RaceStool_1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.875
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+--- !u!4 &710000004 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+  m_PrefabInstance: {fileID: 710000003}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &710000005
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 700000022}
+    m_Modifications:
+    - target: {fileID: 1000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_Name
+      value: RaceStool_2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5.525
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+--- !u!4 &710000006 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+  m_PrefabInstance: {fileID: 710000005}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &710000007
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 700000022}
+    m_Modifications:
+    - target: {fileID: 1000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_Name
+      value: RaceStool_3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 6.175
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+--- !u!4 &710000008 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+  m_PrefabInstance: {fileID: 710000007}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &710000009
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 700000022}
+    m_Modifications:
+    - target: {fileID: 1000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_Name
+      value: RaceStool_4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 6.825
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 4.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -180
+      objectReference: {fileID: 0}
+    - target: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+--- !u!4 &710000010 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1001, guid: 8d0e20f43c06a4827ff1a83f40f65f9d, type: 3}
+  m_PrefabInstance: {fileID: 710000009}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -303,8 +303,8 @@ namespace GhostHunter.Tests.PlayMode
                 PlayerShoveController.LocalShoveFeedback -= OnBatFeedback;
             }
 
-            // 5) 맨손 슬롯(2번)으로 바꾸면 1인칭 배트는 숨겨지고 보유는 유지된다.
-            Assert.IsTrue(cleaning.EquipSlot(2), "맨손 슬롯 전환");
+            // 5) 맨손(기본 로드아웃 카탈로그 0번)으로 바꾸면 1인칭 배트는 숨겨지고 보유는 유지된다.
+            Assert.IsTrue(cleaning.EquipSlot(0), "맨손 슬롯 전환");
             yield return null;
             Assert.IsTrue(shoveController.HasBat, "슬롯을 바꿔도 배트 보유는 유지된다");
             Assert.IsFalse(shoveController.IsBatEquipped, "맨손 슬롯에서는 배트 비장착");

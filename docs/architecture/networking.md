@@ -319,6 +319,8 @@ Facepunch 고유 `targetSteamId` 설정은 `ISteamLobbyService.TrySetConnectionT
 최종 갱신: 2026-09-13 (Local 3프로세스 실측 — §3.5 서버 측 씬 검증이 게스트 `Game` 동기화를 막던 결함 수정·확인,
 §3.6.1 자발적 종료 뒤 늦게 오는 자기 끊김 처리. 이전: 2026-09-04 §3.6.1 세션 종료 순서 신설)
 
+2026-12-13 퀵슬롯 개편·나무 드라이버 삭제: `PlayerFurnitureDriverController`에 드라이버 보유 복제(`NetworkVariable<bool> _hasDriver`, 서버 쓰기·전원 읽기 — 스폰 때 판 사이 장비로 정하고 선반에서 철제를 꺼내면 켠다)를 추가하고, 장착 요청(`EquipSlot`·`RequestEquipRpc`)이 드라이버 보유를 검사한다. `DriverTier` 의 0 이 `Wood` 에서 `None` 으로 바뀌어 로비 데이터 장비(`gh_gear_*`)의 의미가 달라졌다. 직렬화·의미 변경에 맞춰 `NetProtocolVersion` 17→18 → [quick-slot.md §3.3](quick-slot.md).
+
 2026-12-11 전체 가구 반출 통합·탐지 가치 등급: `FurnitureGrabTarget`에 독립 배치 가구 반출·프리셋 제외 상태 복제(`NetworkVariable<byte> _deliveryFlags`)를 추가하고 `StageRecoverySnapshot.DeliveredStandaloneFurniture`로 호스트 이전을 지원한다. `RandomFurnitureItem`·`FurnitureDriverPoolItem`·`FurnitureDeliveryTracker`·`FurnitureSpawnController.CountWorkTargets`가 설정된 모든 반출 가능 가구(리프트·분해 부품·미선택 프리셋·부활방 보관 제외)를 통합 집계·반출한다. `DetectionTargetMarker`는 로컬 전용(RPC/NetworkVariable 없음)으로 재물(가구·귀중품) 가치 4단계 색상(초록→하늘→보라→황금)을 표시한다. `NetProtocolVersion` 15→16 → [theft-system.md](../project/theft-system.md) · [mole-skill-system.md §4.5](../project/mole-skill-system.md).
 
 2026-12-11 상점 야구 배트: `PlayerShoveController`에 배트 보유·장착 상태 복제(`NetworkVariable<bool> _hasBat`, `_batEquipped`), 허공 스윙 동기화(`RequestBatSwingRpc` → `NotifyBatSwingRpc`), `NotifyShoveImpactRpc`의 `isBatHit` 플래그를 추가하고, 상점 선반(`ShelfStock`)·개인 장비(`MemberGear`) 직렬화에 배트 칸을 더했다(옛 3~4필드 형식 호환). `NetProtocolVersion` 14→15 → [stage-system.md §2.2](../project/stage-system.md) · [theft-system.md §3](theft-system.md).

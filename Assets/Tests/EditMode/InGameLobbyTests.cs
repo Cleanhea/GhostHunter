@@ -68,7 +68,7 @@ namespace GhostHunter.Tests.EditMode
             Assert.IsFalse(StageShopRules.CanRepair(true, SceneId.InGameLobby, false, 99,
                 new MemberGear(DriverTier.Iron, 100, false)), "닳지 않았다");
             Assert.IsFalse(StageShopRules.CanRepair(true, SceneId.InGameLobby, false, 99,
-                new MemberGear(DriverTier.Wood, 50, false)), "나무 드라이버는 수리하지 않는다");
+                new MemberGear(DriverTier.None, 50, false)), "드라이버가 없으면 수리하지 않는다");
             Assert.IsFalse(StageShopRules.CanRepair(false, SceneId.InGameLobby, false, 99, worn), "방장만");
         }
 
@@ -116,14 +116,14 @@ namespace GhostHunter.Tests.EditMode
         }
 
         [TestCase(ShopItem.IronDriver, 0, 2, 3, DriverTier.Iron, 100, false, 4)]
-        [TestCase(ShopItem.IronLighter, 1, 1, 3, DriverTier.Wood, 73, true, 4)]
-        [TestCase(ShopItem.CandleSet, 1, 2, 2, DriverTier.Wood, 73, false, 9)]
+        [TestCase(ShopItem.IronLighter, 1, 1, 3, DriverTier.None, 0, true, 4)]
+        [TestCase(ShopItem.CandleSet, 1, 2, 2, DriverTier.None, 0, false, 9)]
         public void 선반에서_꺼내면_재고가_줄고_꺼낸_사람이_갖는다(ShopItem item,
             int expectedDrivers, int expectedLighters, int expectedCandleSets,
             DriverTier expectedDriver, int expectedDurability, bool expectedLighter, int expectedCandles)
         {
             ShelfStock shelf = Stocked;
-            var gear = new MemberGear(DriverTier.Wood, 73, false, 4);
+            var gear = new MemberGear(DriverTier.None, 0, false, 4);
 
             Assert.IsTrue(StageShopRules.TryTakeFromShelf(item, ref shelf, ref gear));
             Assert.AreEqual(new ShelfStock(expectedDrivers, expectedLighters, expectedCandleSets), shelf);
@@ -150,7 +150,7 @@ namespace GhostHunter.Tests.EditMode
         {
             var empty = new ShelfStock(0, 2, 3);
             ShelfStock shelf = empty;
-            var initial = new MemberGear(DriverTier.Wood, 73, false, 1);
+            var initial = new MemberGear(DriverTier.None, 0, false, 1);
             MemberGear gear = initial;
 
             Assert.IsFalse(StageShopRules.TryTakeFromShelf(item, ref shelf, ref gear));
@@ -195,7 +195,7 @@ namespace GhostHunter.Tests.EditMode
         [TestCase(true, SceneId.Stage1, false, 100, DriverTier.Iron, 90)]
         [TestCase(true, SceneId.InGameLobby, true, 100, DriverTier.Iron, 90)]
         [TestCase(true, SceneId.InGameLobby, false, 4, DriverTier.Iron, 90)]
-        [TestCase(true, SceneId.InGameLobby, false, 100, DriverTier.Wood, 90)]
+        [TestCase(true, SceneId.InGameLobby, false, 100, DriverTier.None, 90)]
         [TestCase(true, SceneId.InGameLobby, false, 100, DriverTier.Iron, 100)]
         public void 수리가_거절되면_잔액과_장비를_보존한다(bool owner, SceneId scene,
             bool loading, int startingBalance, DriverTier driver, int durability)
@@ -223,13 +223,17 @@ namespace GhostHunter.Tests.EditMode
             Assert.AreEqual(0, legacy.Candles);
 
             Assert.IsFalse(MemberGear.TryFromLobbyData(null, out MemberGear missing));
-            Assert.AreEqual(DriverTier.Wood, missing.Driver, "기록이 없으면 시작 지급 — 나무 드라이버");
-            Assert.AreEqual(100, missing.DriverDurability);
+            Assert.AreEqual(DriverTier.None, missing.Driver, "기록이 없으면 맨손 시작 — 드라이버 없음");
+            Assert.IsFalse(missing.HasDriver);
+            Assert.AreEqual(0, missing.DriverDurability, "드라이버가 없으면 내구도도 없다");
             Assert.IsFalse(missing.HasLighter, "라이터는 꺼내야 생긴다");
             Assert.AreEqual(0, missing.Candles);
             Assert.IsFalse(MemberGear.TryFromLobbyData("1,50", out _));
             Assert.IsFalse(MemberGear.TryFromLobbyData("1,50,1,-2", out _));
             Assert.AreEqual(100, new MemberGear(DriverTier.Iron, 250, false).DriverDurability, "최대 내구도로 자른다");
+            Assert.AreEqual(0, new MemberGear(DriverTier.None, 80, false).DriverDurability, "드라이버 없이 내구도만 남지 않는다");
+            Assert.IsTrue(MemberGear.TryFromLobbyData(MemberGear.Starting.ToLobbyData(), out MemberGear start));
+            Assert.AreEqual(MemberGear.Starting, start, "맨손 시작 장비도 로비 데이터로 왕복한다");
         }
 
         [Test]

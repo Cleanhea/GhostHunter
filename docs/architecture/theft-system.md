@@ -118,9 +118,9 @@
   **벽에 걸려도 자동 해제 없이 플레이어가 가구에 묶임·외부 물리 충격 시 플레이어가 함께 끌림·난간 밖 낙하 시 플레이어도 딸려 떨어짐**, 밀쳐짐 1개·사망 전부, 풀로 돌아간 가구는 입 기록에서 빠짐.
 - PlayMode `TheftFlowTests`(실제 Tutorial 세션): 사거리 밖 거절 → 조준 안내·게이지 → 물기(수입 없음) → 구역 밖 뱉기(다시 놓임) → 반출 구역 뱉기 →
   잔액 +10·정신력 +15·"+ 10$"·테두리 → 2초 뒤 꺼짐 → 정산 `StolenMoney` 10.
-- EditMode `PlayerShoveRulesTests` + PlayMode `PlayerShoveEffectFlowTests`: 밀치기 타격점(`ComputeImpactPoint`)·설정 기본값·합성 PCM 효과음 유한/무음 아님/클리핑 없음 검증, 실제 호스트 세션에서 밀치기 시 3D 버스트 생성·3인칭 몸 반동·1인칭 카메라 펀치·`TheftHud` 가해자 히트마커/피해자 테두리 플래시 발동 및 종료 후 복구·예외 0건 검증.
+- EditMode `PlayerShoveRulesTests` + PlayMode `PlayerShoveEffectFlowTests` + PlayMode `CasinoFlowTests`: 밀치기 타격점(`ComputeImpactPoint`)·전면 기기 반사 방향(`DeflectFromFrontBlocker`)·설정 기본값·합성 PCM 효과음 유한/무음 아님/클리핑 없음 검증, 실제 호스트 세션에서 밀치기 시 3D 버스트 생성·3인칭 몸 반동·1인칭 카메라 펀치·`TheftHud` 가해자 히트마커/피해자 테두리 플래시 발동 및 종료 후 복구·예외 0건 검증, 슬롯머신(스핀 중 배당 보존·기기 정면 반사)·블랙잭(진행 중 소프트락 없음·의자 뒤 조준 통과·야구 배트 강타) 착석 강제 이탈 및 비카지노 `MovementLocked` 무영향 검증.
 - 결과는 [roadmap.md §0](../project/roadmap.md).
 
 ---
 
-최종 갱신: 2026-12-11 (물고 끄는 가구 반출 구역 0.2초 자동 반출 및 1인칭 두더지 주둥이·앞니 3D 뷰모델·카메라 턱 런지/장력 스웨이·3인칭 물기 자세·바닥 먼지·합성 효과음 풀세트 반영)
+최종 갱신: 2026-12-13 (카지노 착석 동료 밀치기·배트 강제 이탈·넉백 및 `DeflectFromFrontBlocker` · `CasinoFlowTests` 검증 반영)

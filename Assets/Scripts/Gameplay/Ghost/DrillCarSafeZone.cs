@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GhostHunter.Gameplay.Map;
 using UnityEngine;
 
 namespace GhostHunter.Gameplay.Ghost
@@ -42,6 +43,9 @@ namespace GhostHunter.Gameplay.Ghost
         [Tooltip("구매한 공동 아이템을 늘어놓을 선반 면. 로컬 X 로 늘어놓는다. 비우면 상자 가운데에 임시 선반을 만든다.")]
         [SerializeField] private Transform _itemShelfAnchor;
 
+        [Tooltip("선반 진열 보이기 설정(외곽선·라벨). 비우면 외곽선만 기본 셰이더로 그린다.")]
+        [SerializeField] private DrillCarShelfSettings _itemShelfSettings;
+
         /// <summary>상자 크기(m). <b>오브젝트 위치는 중심이지 바닥이 아니다</b> — 이 자리에 다른 것을
         /// 맞출 때 바닥 높이가 필요하다(조립 영역이 그렇다). 읽기 전용.</summary>
         public Vector3 Size => _size;
@@ -54,6 +58,9 @@ namespace GhostHunter.Gameplay.Ghost
 
         /// <summary>공동 아이템 선반 자리. 없으면 null.</summary>
         public Transform ItemShelfAnchor => _itemShelfAnchor;
+
+        /// <summary>선반 진열 보이기 설정. 없으면 null.</summary>
+        public DrillCarShelfSettings ItemShelfSettings => _itemShelfSettings;
 
         /// <summary>
         /// 임시 드릴카 구역을 스폰 줄 <b>뒤쪽</b>(스폰 지점이 바라보는 반대편)에 세운다. 스폰 자리에

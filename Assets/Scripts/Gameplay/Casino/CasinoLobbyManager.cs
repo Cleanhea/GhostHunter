@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GhostHunter.Core;
 using GhostHunter.Core.Scenes;
 using GhostHunter.Core.Steam;
+using GhostHunter.Gameplay.Interaction;
 using GhostHunter.Gameplay.Player;
 using Unity.Collections;
 using Unity.Netcode;
@@ -12,18 +13,25 @@ using UnityEngine.InputSystem;
 namespace GhostHunter.Gameplay.Casino
 {
     /// <summary>
-    /// 인게임 로비 카지노(슬롯머신 16대 · 블랙잭 테이블 2대)의 서버 권위 중앙 조정자.
+    /// 인게임 로비 카지노(슬롯머신 16대 · 블랙잭 테이블 2대 · 룰렛 테이블 2대 · 경마 기계 1대)의 서버 권위 중앙 조정자.
     /// 씬에 새 <see cref="NetworkObject"/> 를 추가하지 않고(GlobalObjectIdHash 함정 회피)
     /// <see cref="CustomMessagingManager"/> 명명 메시지로 Local UTP 와 Steam P2P 모두에서
     /// 슬롯 추첨·6덱 블랙잭 슈·공동 자금 정산을 서버에서만 확정하고 전원에게 브로드캐스트한다.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CasinoLobbyManager : MonoBehaviour
+    public sealed partial class CasinoLobbyManager : MonoBehaviour
     {
         private const string RequestMsg = "gh_casino_req";
         private const string SlotStateMsg = "gh_casino_slot";
         private const string BlackjackStateMsg = "gh_casino_bj";
         private const string NoticeMsg = "gh_casino_notice";
+        private const string ForceEjectNotice = "__FORCE_EJECT__";
+
+        // 착석 몸체가 스툴(높이 0.72m)·카지노 의자(1.0m)·블랙잭 테이블(0.9m) 콜라이더에 걸리지 않고
+        // 위로 튕겨 나오도록 이탈 시 발을 띄우는 최소 높이(기계·테이블 바닥 기준).
+        private const float SlotEjectClearanceY = 0.80f;
+        private const float BlackjackEjectClearanceY = 1.06f;
+        private const float PlayerCapsuleHeight = 1.3f;
 
         private enum RequestOp : byte
         {
@@ -42,6 +50,21 @@ namespace GhostHunter.Gameplay.Casino
             BjSurrender = 19,
             BjNewRound = 20,
             SyncAll = 30,
+            RlSit = 40,
+            RlLeave = 41,
+            RlPlace = 42,
+            RlRemove = 43,
+            RlUndo = 44,
+            RlClear = 45,
+            RlRebet = 46,
+            RlDouble = 47,
+            RlReady = 48,
+            RaceSit = 60,
+            RaceLeave = 61,
+            RaceBet = 62,
+            RaceCancel = 63,
+            RaceCancelAll = 64,
+            RaceReady = 65,
         }
 
         private sealed class PendingSlotPayout
@@ -92,6 +115,10 @@ namespace GhostHunter.Gameplay.Casino
         private float _freeLookYaw;
         private float _freeLookPitch;
         private bool _isSeated;
+        private bool _focusInit;
+        private Vector3 _focusPos;
+        private Quaternion _focusRot = Quaternion.identity;
+        private bool _flushedForSceneExit;
         private int _selectedSlotBetIndex;
         private bool _slotAutoSpin;
         private float _slotAutoNextAt;
@@ -112,6 +139,9 @@ namespace GhostHunter.Gameplay.Casino
 
         /// <summary>로컬 플레이어가 현재 착석한 블랙잭 테이블(없으면 null).</summary>
         public CasinoBlackjackTable ActiveBlackjack { get; private set; }
+
+        /// <summary>로컬 플레이어가 어느 카지노 게임이든 이용 중인지.</summary>
+        public bool HasAnyLocalGame => ActiveSlot != null || ActiveBlackjack != null || ActiveRoulette != null || ActiveHorseRace != null;
 
         /// <summary>플레이어가 3D 기기/테이블에 착석해 1인칭 포커스 카메라를 사용 중인지.</summary>
         public bool IsSeatedInWorld => _isSeated;
@@ -166,6 +196,10 @@ namespace GhostHunter.Gameplay.Casino
             Sound = new CasinoSoundBank(transform);
             Juice = new CasinoJuiceDirector(transform, Sound);
             DiscoverMachinesAndTables();
+            DiscoverRouletteTables();
+            DiscoverHorseRace();
+            PlayerShoveController.ServerBeforePlayerKnockback += HandleServerBeforePlayerKnockback;
+            PlayerMotor.LocalKnockbackIncoming += HandleLocalKnockbackIncoming;
         }
 
         private void Update()
@@ -176,11 +210,12 @@ namespace GhostHunter.Gameplay.Casino
             if (_sceneFlow != null && _sceneFlow.IsLoading)
             {
                 if (IsServer)
-                    FlushAllPendingSlotPayouts();
-                if (ActiveSlot != null || ActiveBlackjack != null)
+                    FlushServerStateForExit();
+                if (HasAnyLocalGame)
                     CloseLocalSession();
                 return;
             }
+            _flushedForSceneExit = false;
 
             if (IsServer)
                 TickServerTimers();
@@ -197,10 +232,12 @@ namespace GhostHunter.Gameplay.Casino
 
         private void OnDestroy()
         {
+            PlayerShoveController.ServerBeforePlayerKnockback -= HandleServerBeforePlayerKnockback;
+            PlayerMotor.LocalKnockbackIncoming -= HandleLocalKnockbackIncoming;
             if (_isSeated)
                 ExitInWorldSeat(restoreBody: false);
             if (IsServer)
-                FlushAllPendingSlotPayouts();
+                FlushServerStateForExit();
             if (_shop != null)
                 _shop.Changed -= HandleShopChanged;
             UnregisterNetwork();
@@ -211,13 +248,24 @@ namespace GhostHunter.Gameplay.Casino
 
         private void HandleShopChanged() => BalanceChanged?.Invoke();
 
+        /// <summary>씬 전환·파괴 시 한 번만: 슬롯 미지급 배당 지급, 룰렛·경마 베팅 환불 또는 즉시 정산.</summary>
+        private void FlushServerStateForExit()
+        {
+            FlushAllPendingSlotPayouts();
+            if (_flushedForSceneExit)
+                return;
+            _flushedForSceneExit = true;
+            FlushRouletteForExit();
+            FlushRaceForExit();
+        }
+
         // ───────────────────────── 로컬 UI 요청 진입점 ─────────────────────────
 
         public void RequestOpenSlot(CasinoSlotMachine machine)
         {
             if (machine == null || !IsSessionAvailable)
                 return;
-            if (ActiveBlackjack != null)
+            if (ActiveBlackjack != null || ActiveRoulette != null || ActiveHorseRace != null)
                 CloseLocalSession();
             if (ActiveSlot == machine)
                 return;
@@ -231,7 +279,7 @@ namespace GhostHunter.Gameplay.Casino
         {
             if (table == null || !IsSessionAvailable)
                 return;
-            if (ActiveSlot != null)
+            if (ActiveSlot != null || ActiveRoulette != null || ActiveHorseRace != null)
                 CloseLocalSession();
             if (ActiveBlackjack == table)
                 return;
@@ -259,6 +307,22 @@ namespace GhostHunter.Gameplay.Casino
                 int id = ActiveBlackjack.TableId;
                 ActiveBlackjack = null;
                 SendRequest(RequestOp.BjLeave, id, 0, 0);
+            }
+            if (ActiveRoulette != null)
+            {
+                CasinoRouletteTable rl = ActiveRoulette;
+                ActiveRoulette = null;
+                rl.SetHoveredSpot(-1, 0);
+                rl.SetLocalSeatedIndex(-1);
+                SendRequest(RequestOp.RlLeave, rl.TableId, 0, 0);
+            }
+            if (ActiveHorseRace != null)
+            {
+                CasinoHorseRaceTrack track = ActiveHorseRace;
+                ActiveHorseRace = null;
+                track.SetSelectionHighlight(-1, -1);
+                track.SetLocalStationIndex(-1);
+                SendRequest(RequestOp.RaceLeave, 0, 0, 0);
             }
             if (_isSeated)
                 ExitInWorldSeat(restoreBody: true);
@@ -452,6 +516,8 @@ namespace GhostHunter.Gameplay.Casino
                 _network.CustomMessagingManager.RegisterNamedMessageHandler(SlotStateMsg, OnClientReceiveSlotState);
                 _network.CustomMessagingManager.RegisterNamedMessageHandler(BlackjackStateMsg, OnClientReceiveBlackjackState);
                 _network.CustomMessagingManager.RegisterNamedMessageHandler(NoticeMsg, OnClientReceiveNotice);
+                _network.CustomMessagingManager.RegisterNamedMessageHandler(RouletteStateMsg, OnClientReceiveRouletteState);
+                _network.CustomMessagingManager.RegisterNamedMessageHandler(RaceStateMsg, OnClientReceiveRaceState);
                 _network.OnClientDisconnectCallback += HandleClientDisconnected;
 
                 if (!_network.IsServer)
@@ -477,6 +543,8 @@ namespace GhostHunter.Gameplay.Casino
                     _network.CustomMessagingManager.UnregisterNamedMessageHandler(SlotStateMsg);
                     _network.CustomMessagingManager.UnregisterNamedMessageHandler(BlackjackStateMsg);
                     _network.CustomMessagingManager.UnregisterNamedMessageHandler(NoticeMsg);
+                    _network.CustomMessagingManager.UnregisterNamedMessageHandler(RouletteStateMsg);
+                    _network.CustomMessagingManager.UnregisterNamedMessageHandler(RaceStateMsg);
                 }
             }
         }
@@ -498,6 +566,8 @@ namespace GhostHunter.Gameplay.Casino
                 if (_tables[i].FindSeatOf(clientId) >= 0)
                     ServerHandleBjLeave(clientId, i);
             }
+            ServerEjectFromRoulette(clientId);
+            ServerEjectFromRace(clientId);
         }
 
         private void SendRequest(RequestOp op, int targetId, int arg0, int arg1)
@@ -548,6 +618,9 @@ namespace GhostHunter.Gameplay.Casino
                         BroadcastSlotState(i, false, sender);
                     for (int i = 0; i < _tables.Count; i++)
                         BroadcastBlackjackState(i, false, sender);
+                    for (int i = 0; i < _roulettes.Count; i++)
+                        BroadcastRouletteState(i, false, sender);
+                    BroadcastRaceState(false, sender);
                     break;
                 case RequestOp.SlotOccupy:
                     ServerHandleSlotOccupy(sender, targetId);
@@ -590,6 +663,25 @@ namespace GhostHunter.Gameplay.Casino
                     break;
                 case RequestOp.BjNewRound:
                     ServerHandleBjNewRound(sender, targetId);
+                    break;
+                case RequestOp.RlSit:
+                case RequestOp.RlLeave:
+                case RequestOp.RlPlace:
+                case RequestOp.RlRemove:
+                case RequestOp.RlUndo:
+                case RequestOp.RlClear:
+                case RequestOp.RlRebet:
+                case RequestOp.RlDouble:
+                case RequestOp.RlReady:
+                    ServerHandleRouletteRequest(sender, op, targetId, arg0, arg1);
+                    break;
+                case RequestOp.RaceSit:
+                case RequestOp.RaceLeave:
+                case RequestOp.RaceBet:
+                case RequestOp.RaceCancel:
+                case RequestOp.RaceCancelAll:
+                case RequestOp.RaceReady:
+                    ServerHandleRaceRequest(sender, op, arg0, arg1);
                     break;
             }
         }
@@ -1304,6 +1396,8 @@ namespace GhostHunter.Gameplay.Casino
         private void TickServerTimers()
         {
             float now = Time.time;
+            TickRouletteServer(now);
+            TickRaceServer(now);
 
             // 1) 슬롯 3번 릴 정지 시점 배당 지급.
             for (int i = _pendingSlotPayouts.Count - 1; i >= 0; i--)
@@ -1716,6 +1810,11 @@ namespace GhostHunter.Gameplay.Casino
         {
             if (string.IsNullOrEmpty(msg))
                 return;
+            if (string.Equals(msg, ForceEjectNotice, StringComparison.Ordinal))
+            {
+                ForceEjectLocalForKnockback(notifyServer: false);
+                return;
+            }
             if (msg.StartsWith("__OPEN_SLOT__:", StringComparison.Ordinal)
                 && int.TryParse(msg.Substring("__OPEN_SLOT__:".Length), out int slotId)
                 && slotId >= 0 && slotId < _slots.Count)
@@ -1728,6 +1827,18 @@ namespace GhostHunter.Gameplay.Casino
                 && bjId >= 0 && bjId < _tables.Count)
             {
                 EnterLocalBlackjack(_tables[bjId]);
+                return;
+            }
+            if (msg.StartsWith("__OPEN_RL__:", StringComparison.Ordinal)
+                && int.TryParse(msg.Substring("__OPEN_RL__:".Length), out int rlId)
+                && rlId >= 0 && rlId < _roulettes.Count)
+            {
+                EnterLocalRoulette(_roulettes[rlId]);
+                return;
+            }
+            if (string.Equals(msg, "__OPEN_RACE__", StringComparison.Ordinal) && _race != null)
+            {
+                EnterLocalHorseRace(_race);
                 return;
             }
             LocalNoticeReceived?.Invoke(msg);
@@ -1799,6 +1910,7 @@ namespace GhostHunter.Gameplay.Casino
             _camBlend = 0f;
             _freeLookYaw = 0f;
             _freeLookPitch = 0f;
+            _focusInit = false;
             Juice?.ResetImmediate();
 
             if (_seatedMotor != null)
@@ -1839,6 +1951,150 @@ namespace GhostHunter.Gameplay.Casino
             _seatedMotor = null;
             _seatedLook = null;
             _seatedCamera = null;
+        }
+
+        private void HandleServerBeforePlayerKnockback(
+            ulong targetClientId,
+            ref Vector3 direction,
+            ref bool ejectedFromSeat)
+        {
+            if (!IsServer)
+                return;
+
+            bool ejected = false;
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                if (_slots[i].OccupantClientId != targetClientId)
+                    continue;
+
+                direction = PlayerShoveRules.DeflectFromFrontBlocker(direction, _slots[i].transform.forward);
+                ServerHandleSlotVacate(targetClientId, i);
+                ejected = true;
+            }
+
+            for (int i = 0; i < _tables.Count; i++)
+            {
+                if (_tables[i].FindSeatOf(targetClientId) < 0)
+                    continue;
+
+                ServerHandleBjLeave(targetClientId, i);
+                ejected = true;
+            }
+
+            if (ServerEjectFromRoulette(targetClientId))
+                ejected = true;
+
+            if (_race != null && _race.FindStationOf(targetClientId) >= 0)
+            {
+                // 스툴 앞은 경마 캐비닛이 막고 있으니 통로 쪽으로 튕겨 나오게 보정한다.
+                direction = PlayerShoveRules.DeflectFromFrontBlocker(direction, _race.transform.forward);
+                ServerEjectFromRace(targetClientId);
+                ejected = true;
+            }
+
+            if (!ejected)
+                return;
+
+            ejectedFromSeat = true;
+            SendNotice(targetClientId, ForceEjectNotice);
+        }
+
+        private void HandleLocalKnockbackIncoming(PlayerMotor motor)
+        {
+            if (!_isSeated || motor == null || _seatedMotor != motor)
+                return;
+            ForceEjectLocalForKnockback(notifyServer: true);
+        }
+
+        private void ForceEjectLocalForKnockback(bool notifyServer)
+        {
+            if (!_isSeated && !HasAnyLocalGame)
+                return;
+
+            float floorY = _savedBodyPos.y;
+            float clearanceY = SlotEjectClearanceY;
+            if (ActiveBlackjack != null)
+            {
+                floorY = ActiveBlackjack.transform.position.y;
+                clearanceY = BlackjackEjectClearanceY;
+            }
+            else if (ActiveRoulette != null)
+            {
+                floorY = ActiveRoulette.transform.position.y;
+                clearanceY = RouletteEjectClearanceY;
+            }
+            else if (ActiveHorseRace != null)
+            {
+                floorY = ActiveHorseRace.transform.position.y;
+                clearanceY = RaceEjectClearanceY;
+            }
+            else if (ActiveSlot != null)
+            {
+                floorY = ActiveSlot.transform.position.y;
+                clearanceY = SlotEjectClearanceY;
+            }
+
+            _slotAutoSpin = false;
+            HoverHint = string.Empty;
+            if (ActiveSlot != null)
+            {
+                ActiveSlot.SetInteractiveFeedback(Slot3DControlKind.None, -1, 0, false);
+                int id = ActiveSlot.MachineId;
+                ActiveSlot = null;
+                if (notifyServer)
+                    SendRequest(RequestOp.SlotVacate, id, 0, 0);
+            }
+            if (ActiveBlackjack != null)
+            {
+                ActiveBlackjack.SetHoveredChip(-1);
+                ActiveBlackjack.SetLocalSeatedIndex(-1);
+                int id = ActiveBlackjack.TableId;
+                ActiveBlackjack = null;
+                if (notifyServer)
+                    SendRequest(RequestOp.BjLeave, id, 0, 0);
+            }
+            if (ActiveRoulette != null)
+            {
+                CasinoRouletteTable rl = ActiveRoulette;
+                ActiveRoulette = null;
+                rl.SetHoveredSpot(-1, 0);
+                rl.SetLocalSeatedIndex(-1);
+                if (notifyServer)
+                    SendRequest(RequestOp.RlLeave, rl.TableId, 0, 0);
+            }
+            if (ActiveHorseRace != null)
+            {
+                CasinoHorseRaceTrack track = ActiveHorseRace;
+                ActiveHorseRace = null;
+                track.SetSelectionHighlight(-1, -1);
+                track.SetLocalStationIndex(-1);
+                if (notifyServer)
+                    SendRequest(RequestOp.RaceLeave, 0, 0, 0);
+            }
+
+            if (_isSeated)
+                ExitInWorldSeatForKnockback(floorY, clearanceY);
+
+            LocalCasinoClosed?.Invoke();
+        }
+
+        private void ExitInWorldSeatForKnockback(float floorY, float clearanceY)
+        {
+            PlayerMotor motor = _seatedMotor;
+            ExitInWorldSeat(restoreBody: false);
+            if (motor == null)
+                return;
+
+            Vector3 cur = motor.transform.position;
+            float targetY = Mathf.Max(cur.y, floorY + clearanceY);
+            Vector3 ceilingOrigin = new(cur.x, floorY + PlayerCapsuleHeight, cur.z);
+            if (Physics.Raycast(ceilingOrigin, Vector3.up, out RaycastHit ceilHit, 1.5f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                targetY = Mathf.Min(targetY, Mathf.Max(cur.y, ceilHit.point.y - PlayerCapsuleHeight - 0.05f));
+            }
+
+            motor.Teleport(new Vector3(cur.x, targetY, cur.z), motor.transform.rotation);
         }
 
         private void TickLocalSlotAutoSpin()
@@ -1890,14 +2146,37 @@ namespace GhostHunter.Gameplay.Casino
                 return;
 
             Pose targetPose;
+            float gameFov = 0f;
             if (ActiveSlot != null)
                 targetPose = ActiveSlot.GetCameraFocusPose();
             else if (ActiveBlackjack != null)
                 targetPose = ActiveBlackjack.GetSeatCameraPose(Math.Max(0, ActiveBlackjack.FindSeatOf(LocalClientId)));
+            else if (ActiveRoulette != null)
+                targetPose = ActiveRoulette.GetSeatCameraPose(Math.Max(0, ActiveRoulette.FindSeatOf(LocalClientId)));
+            else if (ActiveHorseRace != null)
+            {
+                targetPose = ActiveHorseRace.GetStationCameraPose(Math.Max(0, ActiveHorseRace.FindStationOf(LocalClientId)));
+                gameFov = ActiveHorseRace.CameraFovOffset;
+            }
             else
                 return;
 
             float dt = Time.unscaledDeltaTime;
+
+            // 같은 게임 안에서 시점이 바뀌면(룰렛 휠 근접·경마 중계) 부드럽게 따라간다.
+            if (!_focusInit)
+            {
+                _focusInit = true;
+                _focusPos = targetPose.position;
+                _focusRot = targetPose.rotation;
+            }
+            else
+            {
+                float follow = 1f - Mathf.Exp(-dt * 3.4f);
+                _focusPos = Vector3.Lerp(_focusPos, targetPose.position, follow);
+                _focusRot = Quaternion.Slerp(_focusRot, targetPose.rotation, follow);
+            }
+            targetPose = new Pose(_focusPos, _focusRot);
             _camBlend = Mathf.Min(1f, _camBlend + dt * 3.1f);
             float eased = 1f - Mathf.Pow(1f - _camBlend, 3f);
 
@@ -1935,23 +2214,54 @@ namespace GhostHunter.Gameplay.Casino
             {
                 desiredPos += desiredRot * Juice.CameraPosOffset;
                 desiredRot *= Juice.CameraRotOffset;
-                _seatedCamera.fieldOfView = Mathf.Clamp(_savedCamFov + Juice.FovOffset, 30f, 95f);
+                _seatedCamera.fieldOfView = Mathf.Clamp(_savedCamFov + Juice.FovOffset + gameFov, 30f, 95f);
+            }
+            else
+            {
+                _seatedCamera.fieldOfView = Mathf.Clamp(_savedCamFov + gameFov, 30f, 95f);
             }
             _seatedCamera.transform.SetPositionAndRotation(desiredPos, desiredRot);
 
             // 3D 직접 클릭 레이캐스트(HUD 버튼 위에 커서가 있을 때는 건너뛴다).
             HoverHint = string.Empty;
+            bool rightTapped = false;
+            if (mouse != null)
+            {
+                if (mouse.rightButton.wasPressedThisFrame)
+                {
+                    _rightPressTime = Time.unscaledTime;
+                    _rightPressPos = mouse.position.ReadValue();
+                }
+                else if (mouse.rightButton.wasReleasedThisFrame)
+                {
+                    rightTapped = Time.unscaledTime - _rightPressTime < 0.28f
+                        && (mouse.position.ReadValue() - _rightPressPos).sqrMagnitude < 64f;
+                }
+            }
             if (mouse == null || freeLooking || IsPointerOverHud || Cursor.lockState != CursorLockMode.None)
             {
                 if (ActiveSlot != null)
                     ActiveSlot.SetInteractiveFeedback(Slot3DControlKind.None, -1, _selectedSlotBetIndex, _slotAutoSpin);
                 if (ActiveBlackjack != null)
                     ActiveBlackjack.SetHoveredChip(-1);
+                if (ActiveRoulette != null)
+                    ActiveRoulette.SetHoveredSpot(-1, 0);
                 return;
             }
 
             Ray ray = _seatedCamera.ScreenPointToRay(mouse.position.ReadValue());
             bool clicked = mouse.leftButton.wasPressedThisFrame;
+
+            if (ActiveRoulette != null)
+            {
+                TickRoulette3DControls(ray, clicked, rightTapped, mouse.scroll.ReadValue().y);
+                return;
+            }
+            if (ActiveHorseRace != null)
+            {
+                TickHorseRace3DControls(ray, clicked);
+                return;
+            }
 
             if (ActiveSlot != null)
             {

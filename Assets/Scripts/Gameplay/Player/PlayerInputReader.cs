@@ -121,6 +121,18 @@ namespace GhostHunter.Gameplay.Player
         public bool QuickSlotReleasedThisFrame { get; private set; }
 
         /// <summary>
+        /// 휠이 열린 동안 좌클릭(Attack 액션)을 누르고 있는가 — 아이템을 끌어 다른 칸으로 옮긴다(quick-slot.md §4).
+        /// 휠 잠금 중에만 참이고, 그때 일반 <see cref="AttackPressedThisFrame"/> 은 막혀 있다.
+        /// </summary>
+        public bool WheelGrabHeld { get; private set; }
+
+        /// <summary>휠에서 좌클릭을 누른 프레임.</summary>
+        public bool WheelGrabPressedThisFrame { get; private set; }
+
+        /// <summary>휠에서 좌클릭을 뗀 프레임.</summary>
+        public bool WheelGrabReleasedThisFrame { get; private set; }
+
+        /// <summary>
         /// 엎드리기 토글 입력(Z) — 한 번 누르면 엎드리고, 다시 누르면 머리 위 공간이 있을 때 일어선다.
         /// 침대 밑으로 기어 들어가는 3번째 자세다 → player-controller.md.
         /// </summary>
@@ -220,6 +232,9 @@ namespace GhostHunter.Gameplay.Player
             QuickSlotHeld = false;
             QuickSlotPressedThisFrame = false;
             QuickSlotReleasedThisFrame = false;
+            WheelGrabHeld = false;
+            WheelGrabPressedThisFrame = false;
+            WheelGrabReleasedThisFrame = false;
             UseDriverPressedThisFrame = false;
             UseDriverHeld = false;
             InteractHeld = false;
@@ -406,6 +421,9 @@ namespace GhostHunter.Gameplay.Player
             QuickSlotHeld = policy.CanReadWheel && _quickSlotAction.IsPressed();
             QuickSlotPressedThisFrame = policy.CanReadWheel && _quickSlotAction.WasPressedThisFrame();
             QuickSlotReleasedThisFrame = policy.CanReadWheel && _quickSlotAction.WasReleasedThisFrame();
+            WheelGrabHeld = policy.CanGrabInWheel && _attackAction.IsPressed();
+            WheelGrabPressedThisFrame = policy.CanGrabInWheel && _attackAction.WasPressedThisFrame();
+            WheelGrabReleasedThisFrame = policy.CanGrabInWheel && _attackAction.WasReleasedThisFrame();
             BurrowPressedThisFrame = policy.CanBurrow && _burrowAction.WasPressedThisFrame();
             HeadlampPressedThisFrame = policy.CanUseHeadlamp && _headlampAction.WasPressedThisFrame();
 

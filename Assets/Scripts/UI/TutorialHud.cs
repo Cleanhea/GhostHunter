@@ -25,7 +25,6 @@ namespace GhostHunter.UI
         private static readonly string[] Titles =
         {
             "가구 물기",
-            "얼룩 청소",
             "가구 반출",
             "목표 완료",
         };
@@ -33,8 +32,7 @@ namespace GhostHunter.UI
         private static readonly string[] Bodies =
         {
             "가구를 조준하고 [F]로 물어 보세요. 작은 가구는 입 안에 넣고, 입에 안 들어가는 큰 가구는 한쪽을 물고 끕니다.\n[R]로 뱉거나 놓습니다. 많이 물수록 느려집니다.",
-            "[Tab] 대걸레를 고르고 얼룩을 조준해 좌클릭으로 닦으세요.\n[Q] 탐지로 얼룩(분홍)과 반출할 재물의 가치 등급(초록→하늘→보라→황금)을 확인할 수 있습니다.",
-            "반출할 가구를 [F]로 물어 드릴카 안 짐칸(반출 구역)까지 옮기고 [R]로 뱉어 내려놓으세요.\n귀중품도 반출 구역에 뱉어 넣으면 돈이 됩니다.",
+            "반출할 가구를 [F]로 물어 드릴카 안 짐칸(반출 구역)까지 옮기고 [R]로 뱉어 내려놓으세요.\n귀중품도 반출 구역에 뱉어 넣으면 돈이 됩니다. [Q] 탐지로 재물의 가치 등급(초록→하늘→보라→황금)을 확인할 수 있습니다.",
             "드릴카 출구에서 [E]로 정산하세요.\n정산이 끝나면 인게임 로비에서 Stage1 으로 출발합니다.",
         };
 
@@ -102,7 +100,10 @@ namespace GhostHunter.UI
                 _dismissedStep = _shownCard;
         }
 
-        /// <summary>팀 진행으로 지금 단계를 정한다. 단계는 앞으로만 간다(물기 연습 → 청소 → 반출 → 완료).</summary>
+        /// <summary>
+        /// 팀 진행으로 지금 단계를 정한다. 단계는 앞으로만 간다(물기 연습 → 반출 → 완료). 대걸레가 퀵슬롯에서 빠져(2026-12-13)
+        /// 얼룩 청소 단계는 안내하지 않는다 — 청소 코드는 남아 있다(tutorial-stage.md).
+        /// </summary>
         private void RefreshStep()
         {
             _refreshRemaining -= Time.unscaledDeltaTime;
@@ -119,8 +120,7 @@ namespace GhostHunter.UI
                     practiced = true;
 
             CleaningTaskProgress progress = _cleaning.TaskProgress;
-            _step = !practiced ? 0 : progress.CleanedStains < progress.TotalStains ? 1
-                : progress.DeliveredFurniture < progress.TotalFurniture ? 2 : 3;
+            _step = !practiced ? 0 : progress.DeliveredFurniture < progress.TotalFurniture ? 1 : 2;
         }
 
         /// <summary>
@@ -154,7 +154,7 @@ namespace GhostHunter.UI
             _eyebrow.text = intro ? "원룸 · 튜토리얼" : "원룸 · 튜토리얼  " + (card + 1) + " / " + Titles.Length;
             _title.text = intro ? "기본 조작" : Titles[card];
             _body.text = intro
-                ? "2~4명이 함께 원룸을 정리합니다. 얼룩을 닦고 가구를 드릴카 안 짐칸으로 옮기세요."
+                ? "2~4명이 함께 원룸을 정리합니다. 가구를 드릴카 안 짐칸으로 옮기세요."
                 : Bodies[card];
             _keyGrid.SetActive(intro);
             // 새 카드는 처음부터 다시 떠오른다.

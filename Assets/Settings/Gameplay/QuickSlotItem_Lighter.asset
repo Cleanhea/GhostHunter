@@ -14,9 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: GhostHunter.Gameplay::GhostHunter.Gameplay.Player.QuickSlotItemDefinition
   _id: lighter
   _displayName: "\uB77C\uC774\uD130"
+  _category: "\uAD11\uC6D0"
   _description: "\uB4E4\uACE0 \uC788\uB294 \uB3D9\uC548 \uBD88\uC774 \uBD99\uC5B4 \uC8FC\uBCC0\uC744 \uBE44\uCDA5\uB2C8\uB2E4. \uC5F0\uB8CC\uB97C \uC4F0\uBA70 \uB4DC\uB9B4\uCE74 \uC548\uC5D0\uC11C \uCC44\uC6CC\uC9D1\uB2C8\uB2E4. \uD5E4\uB4DC\uB77C\uC774\uD2B8\uC640 \uD568\uAED8 \uCF24 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-  _icon: {fileID: 0}
+  _useHint: "\uB4E4\uACE0 \uC788\uC73C\uBA74 \uC810\uB4F1"
+  _icon: {fileID: 21300000, guid: 19ce0b6eb8e44adca51576d7dddc187a, type: 3}
+  _isBareHands: 0
   _isMop: 0
   _isDriver: 0
   _isLighter: 1
+  _isBat: 0
   _placeholderColor: {r: 1, g: 0.55, b: 0.15, a: 1}

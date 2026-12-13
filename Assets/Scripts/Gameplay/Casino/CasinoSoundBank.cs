@@ -29,18 +29,30 @@ namespace GhostHunter.Gameplay.Casino
         JackpotSiren = 17,
         CashBurst = 18,
         CardSlap = 19,
+        RouletteBallLaunch = 20,
+        RouletteBallRoll = 21,
+        RouletteBallBounce = 22,
+        RouletteBallSettle = 23,
+        RouletteCroupierBell = 24,
+        RaceBugle = 25,
+        RaceGateClang = 26,
+        RaceGallopLoop = 27,
+        RaceCrowdRoar = 28,
+        RaceFinishBell = 29,
     }
 
     /// <summary>
     /// 카지노 전용 절차 합성 효과음 뱅크(레버·릴 틱/정지·서스펜스·잭팟 팡파르·코인·카드 슬라이드/플립/슬랩·세라믹 칩·서브베이스 임팩트·심박·사이렌).
     /// 오디오 파일 없이 런타임 PCM 합성으로 3D 공간 재생하며 사용자 SFX 볼륨(<see cref="IUserSettings.SfxVolume"/>)을 따른다.
     /// </summary>
-    public sealed class CasinoSoundBank : IDisposable
+    public sealed partial class CasinoSoundBank : IDisposable
     {
         private const int SampleRate = 44100;
         private const int VoicePoolSize = 24;
 
-        private readonly AudioClip[] _clips = new AudioClip[20];
+        private const int ClipCount = 30;
+
+        private readonly AudioClip[] _clips = new AudioClip[ClipCount];
         private readonly List<AudioSource> _voices = new();
         private readonly Transform _poolRoot;
         private readonly IUserSettings _userSettings;
@@ -98,6 +110,16 @@ namespace GhostHunter.Gameplay.Casino
             src.Play();
         }
 
+        /// <summary>루프 재생처럼 소품이 직접 AudioSource 를 쓰는 경우를 위한 원본 클립(없으면 null).</summary>
+        public AudioClip GetClip(CasinoSfx sfx)
+        {
+            int idx = (int)sfx;
+            return !_disposed && idx >= 0 && idx < _clips.Length ? _clips[idx] : null;
+        }
+
+        /// <summary>사용자 효과음 볼륨 배율(0~1).</summary>
+        public float SfxVolumeScale => _userSettings != null ? _userSettings.SfxVolume : 1f;
+
         /// <summary>로컬 플레이어 전용 2D 전면 타격음(공간 감쇠 없이 최대 펀치).</summary>
         public void Play2D(CasinoSfx sfx, float volume = 0.82f, float pitch = 1f)
         {
@@ -152,6 +174,16 @@ namespace GhostHunter.Gameplay.Casino
             _clips[(int)CasinoSfx.JackpotSiren] = BuildJackpotSiren();
             _clips[(int)CasinoSfx.CashBurst] = BuildCashBurst();
             _clips[(int)CasinoSfx.CardSlap] = BuildCardSlap();
+            _clips[(int)CasinoSfx.RouletteBallLaunch] = BuildBallLaunch();
+            _clips[(int)CasinoSfx.RouletteBallRoll] = BuildBallRoll();
+            _clips[(int)CasinoSfx.RouletteBallBounce] = BuildBallBounce(1);
+            _clips[(int)CasinoSfx.RouletteBallSettle] = BuildBallSettle();
+            _clips[(int)CasinoSfx.RouletteCroupierBell] = BuildCroupierBell();
+            _clips[(int)CasinoSfx.RaceBugle] = BuildRaceBugle();
+            _clips[(int)CasinoSfx.RaceGateClang] = BuildGateClang();
+            _clips[(int)CasinoSfx.RaceGallopLoop] = BuildGallopLoop();
+            _clips[(int)CasinoSfx.RaceCrowdRoar] = BuildCrowdRoar();
+            _clips[(int)CasinoSfx.RaceFinishBell] = BuildFinishBell();
         }
 
         private static AudioClip CreateClip(string name, float[] samples)
