@@ -20,10 +20,14 @@ namespace GhostHunter.UI
         [Header("표시")]
         [SerializeField] private Text _roomCodeText;
         [SerializeField] private Text _statusText;
+        [SerializeField] private Text _memberCountText;
+        [SerializeField] private Text _startHintText;
+        [SerializeField] private bool _roomCodeValueOnly;
 
         [Header("멤버 목록")]
         [SerializeField] private Transform _memberListRoot;
         [SerializeField] private LobbyMemberEntry _memberEntryTemplate;
+        [SerializeField] private GameObject _emptySlotTemplate;
 
         [Header("버튼")]
         [SerializeField] private Button _copyCodeButton;
@@ -32,11 +36,28 @@ namespace GhostHunter.UI
         [SerializeField] private Text _readyButtonLabel;
         [SerializeField] private Button _startButton;
         [SerializeField] private Button _leaveButton;
+        [SerializeField] private MenuButtonPolish _readyButtonPolish;
+        [SerializeField] private MenuButtonPolish _startButtonPolish;
+
+        private const int MaxSquadSlots = 4;
+
+        // 무채색만 쓴다: 주 동작은 흰 면 + 검은 글자, 보조 동작은 짙은 회색 면 + 흰 글자.
+        // 리니어 색 공간에서는 반투명 흰 면이 생각보다 밝게 뜨므로 보조 면은 불투명에 가까운 회색으로 둔다.
+        private static readonly Color Paper = new(0.93f, 0.92f, 0.89f, 1f);
+        private static readonly Color PaperHover = new(1f, 1f, 1f, 1f);
+        private static readonly Color PaperPress = new(0.78f, 0.77f, 0.74f, 1f);
+        private static readonly Color InkText = new(0.07f, 0.07f, 0.07f, 1f);
+        private static readonly Color QuietBg = new(0.13f, 0.13f, 0.13f, 0.92f);
+        private static readonly Color QuietHoverBg = new(0.21f, 0.21f, 0.21f, 0.95f);
+        private static readonly Color QuietPressBg = new(0.09f, 0.09f, 0.09f, 0.95f);
+        private static readonly Color HintReadyColor = new(0.93f, 0.92f, 0.89f, 1f);
+        private static readonly Color HintWaitColor = new(0.58f, 0.58f, 0.56f, 1f);
 
         private ISteamLobbyService _lobby;
         private IConnectionService _connection;
         private ISceneFlow _sceneFlow;
         private readonly List<LobbyMemberEntry> _entries = new();
+        private readonly List<GameObject> _emptySlots = new();
         private bool _localReady;
         private bool _departing; // 게임 시작 또는 접속 절차에 들어갔다.
 
@@ -59,6 +80,8 @@ namespace GhostHunter.UI
             _leaveButton.onClick.AddListener(HandleLeaveClicked);
 
             _memberEntryTemplate.gameObject.SetActive(false);
+            if (_emptySlotTemplate != null)
+                _emptySlotTemplate.SetActive(false);
 
             if (_lobby == null || !_lobby.IsInLobby)
             {
@@ -68,7 +91,15 @@ namespace GhostHunter.UI
                 _inviteButton.interactable = false;
                 _readyButton.interactable = false;
                 _startButton.gameObject.SetActive(false);
-                _roomCodeText.text = "방 코드: -";
+                _roomCodeText.text = _roomCodeValueOnly ? "------" : "방 코드: -";
+                if (_memberCountText != null)
+                    _memberCountText.text = $"0 / {MaxSquadSlots}명";
+                if (_startHintText != null)
+                {
+                    _startHintText.text = "로비에 연결되어 있지 않습니다";
+                    _startHintText.color = HintWaitColor;
+                }
+                RebuildEmptySlots(0);
                 return;
             }
 
@@ -81,8 +112,8 @@ namespace GhostHunter.UI
             _lobby.SetLocalReady(false);
 
             SetStatus(_lobby.IsLobbyOwner
-                ? "방 코드를 공유하거나 친구를 초대하세요."
-                : "호스트가 시작할 때까지 기다리는 중입니다. 준비를 눌러주세요.");
+                ? "방 코드를 알려 주거나 친구를 초대하세요."
+                : "방에 들어왔습니다.");
 
             Refresh();
             TryResumeLoadingAsHost();
@@ -194,7 +225,7 @@ namespace GhostHunter.UI
                 return;
 
             GUIUtility.systemCopyBuffer = _lobby.CurrentRoomCode;
-            SetStatus($"방 코드 {_lobby.CurrentRoomCode} 를 클립보드에 복사했습니다.");
+            SetStatus($"방 코드 {_lobby.CurrentRoomCode} 를 복사했습니다.");
         }
 
         private void HandleLeaveClicked()
@@ -223,22 +254,67 @@ namespace GhostHunter.UI
             if (_lobby == null || !_lobby.IsInLobby)
                 return;
 
-            _roomCodeText.text = string.IsNullOrEmpty(_lobby.CurrentRoomCode)
-                ? "방 코드: (없음)"
-                : $"방 코드: {_lobby.CurrentRoomCode}";
+            if (_roomCodeValueOnly)
+            {
+                _roomCodeText.text = string.IsNullOrEmpty(_lobby.CurrentRoomCode)
+                    ? "------"
+                    : _lobby.CurrentRoomCode;
+            }
+            else
+            {
+                _roomCodeText.text = string.IsNullOrEmpty(_lobby.CurrentRoomCode)
+                    ? "방 코드: (없음)"
+                    : $"방 코드: {_lobby.CurrentRoomCode}";
+            }
 
             bool isOwner = _lobby.IsLobbyOwner;
+            bool allGuestsReady = _lobby.AllGuestsReady();
+            bool canStart = !_departing && allGuestsReady;
 
             // 방장은 준비 개념이 없고(시작 버튼이 그 역할), 게스트에게는 시작 버튼이 없다.
             _readyButton.gameObject.SetActive(!isOwner);
             _startButton.gameObject.SetActive(isOwner);
-            _startButton.interactable = !_departing && _lobby.AllGuestsReady();
-            _readyButtonLabel.text = _localReady ? "준비 해제" : "준비";
+            _startButton.interactable = canStart;
+            _readyButtonLabel.text = _localReady ? "준비 해제" : "준비 완료";
 
-            RebuildMemberList();
+            // 준비 전에는 눌러야 할 주 버튼, 준비 뒤에는 되돌리기용 보조 버튼으로 보인다.
+            if (_readyButtonPolish != null)
+            {
+                if (_localReady)
+                    _readyButtonPolish.SetPalette(QuietBg, QuietHoverBg, QuietPressBg, Paper, PaperHover);
+                else
+                    _readyButtonPolish.SetPalette(Paper, PaperHover, PaperPress, InkText, InkText);
+            }
+            if (_startButtonPolish != null)
+                _startButtonPolish.SetPalette(Paper, PaperHover, PaperPress, InkText, InkText);
+
+            int memberCount = RebuildMemberList();
+
+            if (_memberCountText != null)
+                _memberCountText.text = $"{memberCount} / {MaxSquadSlots}명";
+
+            if (_startHintText != null)
+            {
+                if (isOwner)
+                {
+                    _startHintText.text = canStart
+                        ? "모두 준비됐습니다"
+                        : memberCount < 2
+                            ? "2명 이상 모여야 시작할 수 있습니다"
+                            : "모든 대원이 준비하면 시작할 수 있습니다";
+                    _startHintText.color = canStart ? HintReadyColor : HintWaitColor;
+                }
+                else
+                {
+                    _startHintText.text = _localReady
+                        ? "방장이 시작하기를 기다리는 중"
+                        : "준비되면 준비 완료를 눌러 주세요";
+                    _startHintText.color = _localReady ? HintReadyColor : HintWaitColor;
+                }
+            }
         }
 
-        private void RebuildMemberList()
+        private int RebuildMemberList()
         {
             foreach (LobbyMemberEntry entry in _entries)
             {
@@ -249,12 +325,37 @@ namespace GhostHunter.UI
             _entries.Clear();
 
             // 정렬(방장 우선)은 서비스가 이미 해서 넘겨준다.
-            foreach (LobbyMemberInfo member in _lobby.GetMembers())
+            IReadOnlyList<LobbyMemberInfo> members = _lobby.GetMembers();
+            foreach (LobbyMemberInfo member in members)
             {
                 LobbyMemberEntry entry = Instantiate(_memberEntryTemplate, _memberListRoot);
                 entry.gameObject.SetActive(true);
                 entry.Bind(member, _lobby);
                 _entries.Add(entry);
+            }
+
+            RebuildEmptySlots(members.Count);
+            return members.Count;
+        }
+
+        private void RebuildEmptySlots(int activeCount)
+        {
+            foreach (GameObject slot in _emptySlots)
+            {
+                if (slot != null)
+                    Destroy(slot);
+            }
+            _emptySlots.Clear();
+
+            if (_emptySlotTemplate == null || _memberListRoot == null)
+                return;
+
+            int missing = Mathf.Max(0, MaxSquadSlots - activeCount);
+            for (int i = 0; i < missing; i++)
+            {
+                GameObject slot = Instantiate(_emptySlotTemplate, _memberListRoot);
+                slot.SetActive(true);
+                _emptySlots.Add(slot);
             }
         }
 

@@ -4,6 +4,7 @@ using GhostHunter.Core;
 using GhostHunter.Core.Scenes;
 using GhostHunter.Core.Steam;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace GhostHunter.UI
@@ -34,6 +35,7 @@ namespace GhostHunter.UI
 
         [Header("상태 표시")]
         [SerializeField] private Text _statusText;
+        [SerializeField] private MenuUiAudio _uiAudio;
 
         private ISteamLobbyService _lobby;
         private ISceneFlow _sceneFlow;
@@ -82,8 +84,32 @@ namespace GhostHunter.UI
             RefreshReturnToLobby();
 
             SetStatus(_lobby.IsSteamReady
-                ? $"Steam: {_lobby.LocalName}"
-                : "Steam 미초기화 — Steam 클라이언트 실행 후 게임을 다시 시작하세요.");
+                ? $"Steam 연결됨 · {_lobby.LocalName}"
+                : "Steam 에 연결되지 않았습니다. Steam 을 켠 뒤 게임을 다시 시작하세요.");
+        }
+
+        private void Update()
+        {
+            if (_joinPanel == null || !_joinPanel.activeSelf)
+                return;
+            if (_settingsView != null && _settingsView.IsOpen)
+                return;
+
+            Keyboard kb = Keyboard.current;
+            if (kb == null)
+                return;
+
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                _uiAudio?.Play(MenuSoundKind.Cancel);
+                HandleJoinCancelClicked();
+            }
+            else if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+                     && _joinConfirmButton != null && _joinConfirmButton.interactable)
+            {
+                _uiAudio?.Play(MenuSoundKind.Confirm);
+                HandleJoinConfirmClicked();
+            }
         }
 
         private void OnDestroy()
